@@ -31,7 +31,7 @@ internal sealed partial class Preview
 
     private async Task JoinServer(ServerTarget? server = null)
     {
-        if (networkBusy || soloStarting || startingManagedHost)
+        if (networkBusy || soloStarting || startingManagedHost || !ConfirmAccountName())
             return;
         var selected = server ?? ServerTarget.Local;
         var epoch = networkEpoch;
@@ -40,6 +40,14 @@ internal sealed partial class Preview
         try
         {
             var snapshot = await ConstructionWire.RequestAsync(BuildAction.Read, server: selected);
+            if (epoch != networkEpoch || playing)
+                return;
+            try { await RegisterAccountName(selected); }
+            catch (IOException error)
+            {
+                joinStatus.Text = error.Message;
+                return;
+            }
             if (epoch != networkEpoch || playing)
                 return;
             BeginWorld(selected, snapshot);

@@ -60,6 +60,7 @@ internal sealed partial class Preview
         pendingCombatText = "";
         sparringNotice = "";
         combatSkills = default;
+        tradeSkills = default;
         skillNotice = "";
         isOperator = creativeMode = false;
         sparringHud.Visibility = Visibility.Collapsed;
@@ -105,9 +106,9 @@ internal sealed partial class Preview
                 CombatNotice.TownPurchase => "Purchase complete.",
                 CombatNotice.MeatEaten => "Cooked meat restored health and stamina.",
                 CombatNotice.CampfireRequired => "Stand beside an accessible campfire.",
-                CombatNotice.ChaosHallEntered => "You descended into the Old Hall.",
-                CombatNotice.ChaosHallLeft => "You returned to the Chaos refuge.",
-                CombatNotice.ChaosStairRequired => "Stand beside the Old Hall stair.",
+                CombatNotice.ChaosHallEntered => "You descended into Chaos.",
+                CombatNotice.ChaosHallLeft => "You reached the surface.",
+                CombatNotice.ChaosStairRequired => "Stand beside the Skull Gate or Back Passage.",
                 CombatNotice.ToolHit => "Tool strike landed.",
                 CombatNotice.MiningChipped => "The deposit is cracking. Keep mining.",
                 CombatNotice.Cast => "Casting Firebolt...",

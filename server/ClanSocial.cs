@@ -20,7 +20,7 @@ internal sealed partial class PresenceRoster
             if (!players.TryGetValue(query.Identity, out var fighter) || now - fighter.Received > 2500)
                 return new ClanSocialSnapshot(ClanSocialResult.NoSession, default, false, [], []);
 
-            if (ClanRules.ValidName(query.Alias))
+            if (fighter.RegisteredName is null && ClanRules.ValidName(query.Alias))
                 fighter.Alias = query.Alias;
             if (query.Action is ClanSocialAction.ReadPublic or ClanSocialAction.SpeakPublic)
             {

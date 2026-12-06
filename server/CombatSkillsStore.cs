@@ -8,6 +8,12 @@ internal sealed partial class ConstructionStore
             return Profile(player).Skills.Normalize();
     }
 
+    public TradeSkills ReadTradeSkills(Guid player)
+    {
+        lock (gate)
+            return Profile(player).TradeSkills;
+    }
+
     public (CombatSkills Skills, CombatNotice Notice) ChangeCombatSkill(Guid player, CombatSkill skill, bool lower = false)
     {
         lock (gate)

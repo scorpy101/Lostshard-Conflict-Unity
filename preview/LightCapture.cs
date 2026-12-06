@@ -95,7 +95,7 @@ internal sealed partial class Preview
                     if (!host.WaitForExit(6000) || host.ExitCode != 0)
                         throw new InvalidOperationException("The Light test host did not close cleanly.");
                     sessionServer = OpenSoloHost(save).GetAwaiter().GetResult();
-                    var entry = ChaosHall.Entry;
+                    var entry = ChaosCavern.Back.Surface;
                     position = new Point3D(entry.X, entry.Y, entry.Z);
                     QueueCombat(CombatIntent.UseChaosStair);
                     var entered = ExchangeCaptureAction(CombatNotice.ChaosHallEntered);
@@ -131,7 +131,11 @@ internal sealed partial class Preview
                         throw new InvalidOperationException("A refused recast spent coal.");
                 }
                 if (frame is > 40 and < 56)
-                    WalkHallToward(ChaosHall.AtSource(389, 42, 83));
+                {
+                    yaw = -Math.PI / 2;
+                    for (var tick = 0; tick < 8; tick++)
+                        Step(1, 0, 2.4, 0.0125);
+                }
                 if (frame == 57)
                 {
                     while (Environment.TickCount64 - litAt < 10_220)

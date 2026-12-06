@@ -11,8 +11,9 @@ internal sealed partial class Preview
         var bank = TownBanks.Order;
         var guest = Guid.NewGuid();
         var iron = (int)ChestItem.Iron;
-        position = new Point3D(bank.X, bank.Floor, bank.DoorZ + 1.6);
-        yaw = Math.PI;
+        var (x, z) = bank.Point(0, TownBank.Depth / 2 + 1.6);
+        position = new Point3D(x, bank.Floor, z);
+        yaw = Math.PI + bank.Facing * Math.PI / 180;
         pitch = -0.03;
         var onset = position;
         Capture(directory, frame =>

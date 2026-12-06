@@ -36,6 +36,8 @@ internal sealed partial class Preview
                         (22.6, -39.0), (23.1, -46.7), (23.2, -53.6), (24.4, -53.7));
                     WalkFromChaosSpawn(ChaosCavern.Back, (27.5, -14.0), (31.4, -10.8),
                         (44.7, -10.8), (47.1, -10.875));
+                    WalkSupportedFloor((27.5, -14.0), (31.4, -10.8), (45.4, -11.0), (45.4, -15.4),
+                        (45.4, -11.0), (47.1, -10.875));
                     SetPoint(ChaosCavern.Spawn);
                 }
                 if (frame is > 0 and < 13)
@@ -175,6 +177,13 @@ internal sealed partial class Preview
 
     private void WalkFromChaosSpawn(ChaosPassage passage, params (double X, double Z)[] through)
     {
+        WalkSupportedFloor(through);
+        if (!ChaosHall.Near(HallPosition(), passage.Cavern, 1.45f))
+            throw new InvalidOperationException($"The path to {passage.Name} did not reach its door.");
+    }
+
+    private void WalkSupportedFloor(params (double X, double Z)[] through)
+    {
         var spawn = ChaosCavern.Spawn;
         position = new Point3D(spawn.X, spawn.Y, spawn.Z);
         grounded = true;
@@ -189,11 +198,9 @@ internal sealed partial class Preview
                 Step(1, 0, 3.6, 0.0125);
             if (Math.Abs(position.X - next.X) > 0.10 || Math.Abs(position.Z - next.Z) > 0.10 ||
                 Math.Abs(position.Y - ChaosCavern.Floor) > 0.08)
-                throw new InvalidOperationException($"The path to {passage.Name} stopped at {position} before {next}.");
+                throw new InvalidOperationException($"The Chaos floor route stopped at {position} before {next}.");
         }
 
-        if (!ChaosHall.Near(HallPosition(), passage.Cavern, 1.45f))
-            throw new InvalidOperationException($"The path to {passage.Name} did not reach its door.");
     }
 
     private void CheckCavernFloor()
@@ -203,5 +210,15 @@ internal sealed partial class Preview
             TerrainBodyBlocked(spawn.X, spawn.Y, spawn.Z) ||
             !ExcavationRules.NaturalAt(spawn.X, ChaosCavern.Ceiling + 0.1, spawn.Z))
             throw new InvalidOperationException("The Chaos spawn did not have a valid floor or solid ceiling.");
+        for (var x = ChaosCavern.Left + 0.6; x < ChaosCavern.Right - 0.6; x += 0.5)
+        for (var z = ChaosCavern.Near + 0.6; z < ChaosCavern.Far - 0.6; z += 0.5)
+        {
+            var floor = ChaosCavern.Floor;
+            if (!ChaosCavern.IsOpen(x, floor + 0.1, z) || ChaosStairs.Contains(x, z))
+                continue;
+            if (WalkingSurface(x, z, floor + 0.15) < floor - 0.02 ||
+                !ExcavationRules.NaturalAt(x, floor - 0.05, z))
+                throw new InvalidOperationException($"Missing Chaos support at {x:F1}, {z:F1}.");
+        }
     }
 }

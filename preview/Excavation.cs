@@ -68,8 +68,6 @@ internal sealed partial class Preview
             return stairFloor;
         if (ChaosCavern.TryFloor(x, z, ceiling, out var caveFloor))
             return caveFloor;
-        if (ChaosHall.TryFloor(x, z, ceiling, out var hallFloor))
-            return hallFloor;
         var slope = GroundAt(x, z);
         if (!dugColumns.TryGetValue((TerrainCell.Index(x), TerrainCell.Index(z)), out var column))
             return slope <= ceiling ? slope : double.NegativeInfinity;

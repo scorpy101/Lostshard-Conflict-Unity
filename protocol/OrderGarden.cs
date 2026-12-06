@@ -29,7 +29,7 @@ public static class OrderGarden
         foreach (var (x, z, _) in nativeTrees)
             if (Math.Abs(voxel.X - x) <= radius && Math.Abs(voxel.Z - z) <= radius)
                 return false;
-        return true;
+        return voxel.Material != 32;
     }
 
     internal static bool Solid(double x, double y, double z, double margin)

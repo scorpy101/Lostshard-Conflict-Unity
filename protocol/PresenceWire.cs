@@ -43,7 +43,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     Harvest, CraftStoneAxe, CraftStonePick, CraftCopperPick, CraftTimberBlocks, CraftStoneBlocks,
     CraftTerracotta, EatBerries, DepositGold, WithdrawGold, RecoverGold, LootCreature, LearnMend, Mend,
     ClanFound, ClanInvite, ClanAccept, ClanDecline, ClanLeave, ClanMakeHeadquarters, HillClaim, Teleport, LowerSwordsmanship, LowerMagery, ChopTree, LootTree, CraftSticks, CraftWoodenAxe, CraftWoodenPick, CraftWoodenSword,
-    CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew }
+    CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -53,9 +53,9 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     CreatureHit, CreatureDefeated, CreatureAttack, MendLearned, MendLocked, MendCast, MendHealed, NeedPetal, ClanFormed, ClanNameInvalid, ClanNameTaken, ClanAlreadyMember,
     ClanLeaderOnly, ClanInviteSent, ClanNoGuest, ClanNoInvite, ClanJoined, ClanLeft, ClanFull,
     ClanNeedsPlot, ClanHeadquartersSet, HillStandOnPoint, HillNeedsClan, HillOccupied,
-    HillClaimStarted, HillClaimBroken, HillClaimScored, HillWon, Rallied, RallyLost, Teleported, NoFeather, NoTeleportPath, SkillLowered, SkillAtZero, TreeChopped, TreeTopFell, TreeFelled, TimberCollected, LootAlreadyOwned, HarvestNeedStonePick, FistHit, ToolHit, MiningChipped, ChaosHallEntered, ChaosHallLeft, ChaosStairRequired, ArmorEquipped, ArmorRemoved, LightLearned, LightLocked, LightCast, NeedCoal, LightCooldown, FireDoused, CampfireRequired, MeatCooked, MeatEaten, ScreechLearned, ScreechLocked, ScreechCast, ScreechCooldown, ScreechNeedsReagents, GuardCalled, GuardNeedsOrder, GuardNeedsLawful, GuardNoEnemy, TownPurchase, AteStew }
+    HillClaimStarted, HillClaimBroken, HillClaimScored, HillWon, Rallied, RallyLost, Teleported, NoFeather, NoTeleportPath, SkillLowered, SkillAtZero, TreeChopped, TreeTopFell, TreeFelled, TimberCollected, LootAlreadyOwned, HarvestNeedStonePick, FistHit, ToolHit, MiningChipped, ChaosHallEntered, ChaosHallLeft, ChaosStairRequired, ArmorEquipped, ArmorRemoved, LightLearned, LightLocked, LightCast, NeedCoal, LightCooldown, FireDoused, CampfireRequired, MeatCooked, MeatEaten, ScreechLearned, ScreechLocked, ScreechCast, ScreechCooldown, ScreechNeedsReagents, GuardCalled, GuardNeedsOrder, GuardNeedsLawful, GuardNoEnemy, TownPurchase, AteStew, NameRegistered, NameRejected }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
-    bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false);
+    bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default);
 public readonly record struct TravelPoint(float X, float Y, float Z)
 {
     public bool IsValid => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) &&
@@ -70,7 +70,8 @@ public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Pri
 }
 public readonly record struct BankStatus(bool AtBank, int CarriedGold, int NearbyGold, TravelPoint? Purse,
     bool NearbySupplies = false);
-public sealed record PresenceUpdate(PlayerPose[] Players, CombatStatus Combat, CreaturePose[] Creatures, TreeState[] Trees);
+public sealed record PresenceUpdate(PlayerPose[] Players, CombatStatus Combat, CreaturePose[] Creatures, TreeState[] Trees,
+    byte SkyPhase = Daylight.Noon);
 
 public static class PresenceWire
 {
@@ -78,7 +79,7 @@ public static class PresenceWire
     public const byte StreamCommand = 13;
     public const int MaxPlayers = 16;
     private const int PoseBytes = 46;
-    private const int HeaderBytes = 210;
+    private const int HeaderBytes = 213;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -169,7 +170,8 @@ public static class PresenceWire
             new HillStatus(ClanRules.ReadName(header.AsSpan(126, 16)), ClanRules.ReadName(header.AsSpan(142, 16)),
                 ClanRules.ReadName(header.AsSpan(158, 16)), header[174],
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(175)), (header[179] & 1) != 0,
-                (header[179] & 2) != 0), header[198], HasLight: (header[202] & 2) != 0, HasScreech: (header[202] & 8) != 0);
+                (header[179] & 2) != 0), header[198], HasLight: (header[202] & 2) != 0, HasScreech: (header[202] & 8) != 0,
+            TradeSkills: new TradeSkills(header[211], header[212]));
         var creatures = new CreaturePose[creatureCount];
         var creatureStart = players.Length * PoseBytes;
         for (var i = 0; i < creatures.Length; i++)
@@ -187,7 +189,7 @@ public static class PresenceWire
             status = status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0,
                 OperatorReply = ClanRules.ReadName(payload.AsSpan(opStart + 1)) };
         }
-        return new PresenceUpdate(players, status, creatures, trees);
+        return new PresenceUpdate(players, status, creatures, trees, header[210]);
     }
 
     public static async Task<bool> ServeAsync(Stream stream, Func<PlayerPose, CombatIntent, string, PresenceUpdate?> resolve,
@@ -302,6 +304,9 @@ public static class PresenceWire
         for (var i = 0; i < creatures.Length; i++)
             WriteCreature(response.AsSpan(creatureStart + i * CreatureBytes, CreatureBytes), creatures[i]);
         BinaryPrimitives.WriteUInt16LittleEndian(response.AsSpan(196), (ushort)update.Trees.Length);
+        response[210] = update.SkyPhase;
+        response[211] = status.TradeSkills.Blacksmithy;
+        response[212] = status.TradeSkills.Survivalism;
         response[198] = status.Brawling;
         response[199] = (byte)(survival.Doors | (hasOperatorState ? 128 : 0));
         if (hasOperatorState)

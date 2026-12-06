@@ -11,6 +11,8 @@ internal sealed partial class Preview
     private readonly AmbientLight worldFill = new(Color.FromRgb(134, 147, 166));
     private readonly DirectionalLight sunlight = new(Color.FromRgb(255, 229, 192), new Vector3D(-2, -3.7, -2));
     private bool underworldLighting;
+    private byte skyPhase = Daylight.Noon;
+    private double renderedDaylight = -1;
     private readonly TranslateTransform3D cloudMotion = new();
     private readonly ModelVisual3D nearbyLamp = new();
     private static readonly Model3D cloudField = MakeClouds();
@@ -22,13 +24,18 @@ internal sealed partial class Preview
     private long nextLightUpdate;
     private double nextCloudUpdate;
 
-    private static LinearGradientBrush SkyBackground()
+    private static LinearGradientBrush SkyBackground(double brightness = 1)
     {
         var sky = new LinearGradientBrush(
-            Color.FromRgb(113, 189, 222), Color.FromRgb(199, 232, 222), new Point(0, 0), new Point(0, 0.95));
+            Blend(Color.FromRgb(12, 18, 44), Color.FromRgb(113, 189, 222), brightness),
+            Blend(Color.FromRgb(46, 53, 89), Color.FromRgb(199, 232, 222), brightness),
+            new Point(0, 0), new Point(0, 0.95));
         sky.Freeze();
         return sky;
     }
+
+    private static Color Blend(Color a, Color b, double t) => Color.FromRgb(
+        (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
     private void AddSky()
     {
@@ -68,14 +75,10 @@ internal sealed partial class Preview
 
     private static (double X, double Y, double Z)[] MakeCaveLanterns()
     {
-        var landing = ChaosHall.Landing;
-        var gallery = ChaosHall.AtSource(387, 42, 83);
         var smith = ChaosHall.Smith;
         var market = ChaosHall.MagicShop;
         return
         [
-            (landing.X, landing.Y + 1.60, landing.Z + 0.70),
-            (gallery.X, gallery.Y + 1.80, gallery.Z),
             (smith.X, smith.Y + 1.65, smith.Z + 0.82),
             (market.X, market.Y + 1.65, market.Z + 0.82)
         ];
@@ -83,11 +86,17 @@ internal sealed partial class Preview
 
     private void SetUnderworldLighting(bool underground)
     {
-        if (underground == underworldLighting)
+        var brightness = Daylight.Brightness(playing ? skyPhase : Daylight.Noon);
+        if (underground == underworldLighting && (underground || renderedDaylight == brightness))
             return;
         underworldLighting = underground;
-        worldFill.Color = underground ? Color.FromRgb(144, 111, 134) : Color.FromRgb(134, 147, 166);
-        sunlight.Color = underground ? Color.FromRgb(35, 24, 39) : Color.FromRgb(255, 229, 192);
+        renderedDaylight = brightness;
+        worldFill.Color = underground ? Color.FromRgb(144, 111, 134) :
+            Blend(Color.FromRgb(86, 95, 131), Color.FromRgb(134, 147, 166), brightness);
+        sunlight.Color = underground ? Color.FromRgb(35, 24, 39) :
+            Blend(Color.FromRgb(30, 36, 63), Color.FromRgb(255, 229, 192), brightness);
+        if (!underground)
+            root.Background = SkyBackground(brightness);
         skyClouds.Content = underground ? null : cloudField;
     }
 

@@ -91,11 +91,11 @@ internal sealed partial class Preview
     private static double SwordStroke(double remaining)
     {
         var phase = Math.Clamp(1 - remaining / MeleeSwingDuration, 0, 1);
-        if (phase < 0.19)
-            return -0.42 * Ease(phase / 0.19);
-        if (phase < 0.64)
-            return -0.42 + 1.42 * Ease((phase - 0.19) / 0.45);
-        return 1 - Ease((phase - 0.64) / 0.36);
+        if (phase < 0.26)
+            return -0.55 * Ease(phase / 0.26);
+        if (phase < 0.59)
+            return -0.55 + 1.55 * Ease((phase - 0.26) / 0.33);
+        return 1 - Ease((phase - 0.59) / 0.41);
 
         static double Ease(double t) => t * t * (3 - 2 * t);
     }
@@ -104,12 +104,20 @@ internal sealed partial class Preview
     {
         var right = new Vector3D(-Math.Cos(yaw), 0, Math.Sin(yaw));
         var swordInHand = mesh == sword || mesh == woodenSword;
-        var stroke = swordInHand ? SwordStroke(swordTime) : swing;
-        var hand = CombatEye() + LookDirection() * 0.96 + right * (0.48 - stroke * (swordInHand ? 0.30 : 0.38))
-            + new Vector3D(0, -0.48 - stroke * (swordInHand ? 0.24 : 0.10), 0);
+        if (swordInHand)
+        {
+            var cut = SwordStroke(swordTime);
+            var grip = CombatEye() + LookDirection() * (1.16 + 0.20 * cut)
+                + right * (0.48 - 0.79 * cut) + new Vector3D(0, -0.44 - 0.32 * cut, 0);
+            return (reusable ?? new GripTransform()).Set(grip, -22 - cut * 57,
+                18 + cut * 63, yaw * 180 / Math.PI - 8 - cut * 39);
+        }
+        var stroke = swing;
+        var hand = CombatEye() + LookDirection() * 0.96 + right * (0.48 - stroke * 0.38)
+            + new Vector3D(0, -0.48 - stroke * 0.10, 0);
         var isAxe = mesh == stoneAxe || mesh == woodenAxe;
         return (reusable ?? new GripTransform()).Set(hand, (isAxe ? -13 : -22) + stroke * 15,
-            23 + stroke * (swordInHand ? 83 : 52), yaw * 180 / Math.PI + (isAxe ? 55 : -8) - stroke * 36);
+            23 + stroke * 52, yaw * 180 / Math.PI + (isAxe ? 55 : -8) - stroke * 36);
     }
 
     private sealed class GripTransform

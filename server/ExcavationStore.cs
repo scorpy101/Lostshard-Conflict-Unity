@@ -14,8 +14,6 @@ internal sealed partial class ConstructionStore
             return stairFloor;
         if (ChaosCavern.TryFloor(point.X, point.Z, point.Y + 0.15, out var caveFloor))
             return caveFloor;
-        if (ChaosHall.TryFloor(point.X, point.Z, point.Y + 0.15, out var hallFloor))
-            return hallFloor;
         var natural = WorldTerrain.GroundAt(point.X, point.Z);
         var surface = TerrainCell.At(point.X, natural - 0.02, point.Z);
         var standing = TerrainCell.At(point.X, point.Y + 0.02, point.Z);

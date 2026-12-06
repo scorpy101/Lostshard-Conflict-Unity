@@ -85,11 +85,11 @@ internal sealed partial class Preview
         {
             var shift = (index++ % 5 - 2) * 0.083;
             trees.Form(x, floor - 0.08, z, 0.27, 2.58 + shift, 0.27, "#775646", 8);
-            trees.Form(x - 0.43, floor + 1.83, z + shift, 0.91, 1.56,
+            trees.Rounded(x - 0.43, floor + 1.83, z + shift, 0.91, 1.56,
                 0.90, "#568452", 9);
-            trees.Form(x + 0.43, floor + 1.99 + shift, z + 0.27, 0.93, 1.62,
+            trees.Rounded(x + 0.43, floor + 1.99 + shift, z + 0.27, 0.93, 1.62,
                 0.89, "#699553", 9);
-            trees.Form(x + shift, floor + 2.60, z - 0.28, 1.12, 1.47 + shift,
+            trees.Rounded(x + shift, floor + 2.60, z - 0.28, 1.12, 1.47 + shift,
                 1.04, "#82A962", 10);
         }
         return trees.Build();

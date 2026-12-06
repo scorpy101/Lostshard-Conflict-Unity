@@ -119,6 +119,7 @@ internal sealed partial class Preview
                 SetRemotePlayers(update.Players);
 
                 SetWildlife(update.Creatures);
+                skyPhase = update.SkyPhase;
                 PresentTrees(update.Trees);
 
                 PresentSparring(update.Combat);

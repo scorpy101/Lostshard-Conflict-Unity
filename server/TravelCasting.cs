@@ -106,22 +106,15 @@ internal sealed partial class PresenceRoster
         fighter.Pose = fighter.Pose with { X = point.X, Y = point.Y, Z = point.Z };
     }
 
-    private static void UseChaosStair(Fighter fighter, long now)
+    private void UseChaosStair(Fighter fighter, long now)
     {
         var location = Location(fighter.Pose);
-        if (ChaosCavern.TryPassage(location, out var passage, out _))
+        if (ChaosCavern.TryPassage(location, out var passage, out _) && construction.ValidOperatorDestination(passage))
         {
             Move(passage, passage.Y < 0);
             return;
         }
-        var entering = ChaosHall.Near(location, ChaosHall.Entry);
-        if (!entering && !ChaosHall.Near(location, ChaosHall.Landing))
-        {
-            fighter.Notice = CombatNotice.ChaosStairRequired;
-            return;
-        }
-
-        Move(entering ? ChaosHall.Landing : ChaosHall.Entry, entering);
+        fighter.Notice = CombatNotice.ChaosStairRequired;
 
         void Move(TravelPoint destination, bool goingDown)
         {

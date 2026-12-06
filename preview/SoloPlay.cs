@@ -16,7 +16,7 @@ internal sealed partial class Preview
 
     private async Task JoinSolo(string? world = null)
     {
-        if (networkBusy || soloStarting || startingManagedHost)
+        if (networkBusy || soloStarting || startingManagedHost || !ConfirmAccountName())
             return;
         soloStarting = true;
         joinStatus.Text = "Opening your solo world…";
@@ -26,6 +26,7 @@ internal sealed partial class Preview
             var save = SoloSavePath(world);
             var target = await OpenSoloHost(save);
             var snapshot = await ConstructionWire.RequestAsync(BuildAction.Read, server: target);
+            await RegisterAccountName(target);
             if (epoch == networkEpoch && !playing)
                 BeginWorld(target, snapshot, world);
             else
@@ -112,6 +113,12 @@ internal sealed partial class Preview
                 throw new InvalidOperationException("The solo host admitted another identity.");
             }
             catch (IOException) { }
+            clanAlias = "Solo Tester";
+            RegisterAccountName(sessionServer).GetAwaiter().GetResult();
+            var rename = PresenceWire.ExchangeAsync(LocalPose(), CombatIntent.RegisterName, "Other Name", sessionServer)
+                .GetAwaiter().GetResult();
+            if (rename.Combat.Notice != CombatNotice.NameRejected)
+                throw new InvalidOperationException("The profile allowed an immediate second name.");
             Capture(directory, CaptureControlsFrame);
             Thread.Sleep(2600);
             position = new System.Windows.Media.Media3D.Point3D(-11.2, GroundAt(-11.2, 5.4), 5.4);
@@ -130,9 +137,11 @@ internal sealed partial class Preview
                     throw new InvalidOperationException("The solo host did not shut down cleanly.");
             }
             sessionServer = OpenSoloHost(save).GetAwaiter().GetResult();
+            RegisterAccountName(sessionServer).GetAwaiter().GetResult();
             var reopened = ExchangeCaptureAction();
             var world = ConstructionWire.RequestAsync(BuildAction.Read, server: sessionServer).GetAwaiter().GetResult();
             if ((reopened.Combat.Survival.Tools & ToolsOwned.StonePick) == 0 || reopened.Combat.Survival.Mining != 1 ||
+                reopened.Combat.TradeSkills.Blacksmithy == 0 ||
                 world.Blocks?.Contains(block) != true ||
                 world.Plots?.Any(plot => plot.Owner == PlayerIdentity.PublicId(localPlayerId)) != true)
                 throw new InvalidOperationException("Solo progression, construction, or claim did not survive restarting the host.");

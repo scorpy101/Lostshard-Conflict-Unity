@@ -68,7 +68,8 @@ internal sealed partial class Preview
         {
             var spread = 0.65 + Math.Abs(Math.Sin(z * 1.88)) * 0.92;
             stone.Form(left + 0.32, floor - 0.22, z, spread, 1.75 + spread * 0.45, 1.30, basalt[(int)z & 3], 5);
-            stone.Form(right - 0.31, floor - 0.16, z, 1.4, 2.18 + spread, spread, basalt[((int)z + 1) & 3], 6);
+            if (z < ChaosStairs.Back.Left - 1.5 || z > ChaosStairs.Back.Right + 1.5)
+                stone.Form(right - 0.31, floor - 0.16, z, 1.4, 2.18 + spread, spread, basalt[((int)z + 1) & 3], 6);
         }
         for (var x = 14.0; x < 50.0; x += 2.2)
         {
@@ -82,6 +83,8 @@ internal sealed partial class Preview
         Road(21.0, -37.4, 23.0, 3.1);
         Road(47.4, -19.0, 4.8, 6.8);
         Road(34.9, -35.7, 5.5, 21.5);
+        Road(41.3, -11.0, 17.5, 1.9);
+        Road(45.4, -15.25, 2.5, 8.1);
         for (var i = 0; i < 12; i++)
         {
             var z = -52.8 + i * 1.78;

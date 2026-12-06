@@ -397,6 +397,8 @@ internal sealed partial class Preview
         var stepHeight = grounded || swimming ? 0.51 : 0.01;
         var ceiling = position.Y + stepHeight;
         var ground = WalkingSurface(x, z, ceiling);
+        if (NearChaosInterior && !double.IsFinite(ground) && grounded)
+            return;
         if (!NearChaosInterior && (grounded || swimming) && Math.Abs(z - WorldTerrain.River(x)) <= WorldTerrain.RiverHalfWidth + 0.65)
         {
             // Lead the feet up a bank before the collision samples reach its slope.

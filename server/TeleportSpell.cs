@@ -21,14 +21,16 @@ internal sealed partial class ConstructionStore
                 var solidBlock = blocks.ContainsKey((cell.X, cell.Y, cell.Z));
                 var wall = TownLayout.SolidStructure(point.X, point.Y, point.Z, 0.12) ||
                     WorldSites.InWillowbankShelter(point.X, point.Y, point.Z);
-                var ground = ChaosHall.TryFloor(point.X, point.Z, point.Y + 0.17, out var hallFloor)
-                    ? (float)hallFloor : (float)WorldTerrain.GroundAt(point.X, point.Z);
+                var sampled = new TravelPoint(point.X, point.Y + 0.15f, point.Z);
+                var natural = NaturalSupportNear(sampled);
+                var landmark = TownLandmarks.Support(point.X, point.Z, sampled.Y);
+                var ground = (float)Math.Max(double.IsFinite(natural) ? natural : double.NegativeInfinity, landmark);
                 if (wall || solidBlock || IsNaturalSolid(point.X, point.Y, point.Z))
                 {
                     metSurface = true;
                     var top = solidBlock ? (float)((cell.Y + 1) * TerrainCell.Size) : ground;
                     var destination = new TravelPoint(point.X, top, point.Z);
-                    if (!wall && distance >= 0.85f && top <= point.Y + 0.83f &&
+                    if (!wall && float.IsFinite(top) && distance >= 0.85f && top <= point.Y + 0.83f &&
                         !BlockedClaim(player, destination) && CanLand(destination))
                         landing = destination;
                     break;
@@ -37,7 +39,7 @@ internal sealed partial class ConstructionStore
                 if (distance < 0.85f)
                     continue;
                 var column = new TravelPoint(point.X, ground, point.Z);
-                if (ground <= point.Y + 0.27f && point.Y - ground < 2.1f &&
+                if (float.IsFinite(ground) && ground <= point.Y + 0.27f && point.Y - ground < 2.1f &&
                     !BlockedClaim(player, column) && CanLand(column))
                     landing = column;
             }

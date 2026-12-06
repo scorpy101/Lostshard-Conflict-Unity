@@ -35,6 +35,9 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                     return null;
                 fighter = new Fighter(pose, now);
                 fighter.Skills = construction.ReadCombatSkills(fighter.PublicId);
+                fighter.RegisteredName = construction.CharacterName(fighter.PublicId);
+                if (fighter.RegisteredName is { } name)
+                    fighter.Alias = name;
                 RestoreLaw(fighter, now);
                 if (GetAlignment(fighter, now) != Alignment.Lawful &&
                     ChaosHall.Near(Location(pose), WorldSites.BlueSpawn, 3))
@@ -53,9 +56,15 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             TickWildlife(now);
             CheckGuard(fighter, now);
             TickHill(now);
-            if (intent == CombatIntent.None && ClanRules.ValidName(text))
+            if (intent == CombatIntent.None && fighter.RegisteredName is null && ClanRules.ValidName(text))
                 fighter.Alias = text;
-            if (intent == CombatIntent.Operator)
+            if (intent == CombatIntent.RegisterName)
+            {
+                fighter.Notice = construction.RegisterCharacterName(fighter.PublicId, text);
+                if (fighter.Notice == CombatNotice.NameRegistered)
+                    fighter.Alias = fighter.RegisteredName = text;
+            }
+            else if (intent == CombatIntent.Operator)
                 fighter.OperatorReply = ExecuteOperator(fighter, text, now);
             else if (intent == CombatIntent.CallGuards)
                 CallGuards(fighter, now);
@@ -83,10 +92,11 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadBank(fighter.PublicId, Location(fighter.Pose)),
                 construction.ReadHunt(fighter.PublicId, NearbyLoot(fighter) is not null),
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
-                operators?.Contains(fighter.Pose.Id) == true, fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil, now < fighter.ScreechUntil);
+                operators?.Contains(fighter.Pose.Id) == true, fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
+                now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId));
             fighter.Notice = CombatNotice.None;
             fighter.OperatorReply = "";
-            return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now));
+            return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now), skyPhase);
         }
     }
 
@@ -470,6 +480,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public bool AcceptsRally = true;
         public long NextClanMessage;
         public string Alias = "";
+        public string? RegisteredName;
         public string OperatorReply = "";
         public bool Creative;
         public TravelPoint? Relocation;

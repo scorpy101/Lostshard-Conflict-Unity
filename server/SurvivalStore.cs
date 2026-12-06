@@ -199,7 +199,13 @@ internal sealed partial class ConstructionStore
             };
             if (updated is null)
                 return CombatNotice.CraftMissing;
-            return ReplaceProfile(profile with { Survival = updated })
+            var skill = profile.TradeSkills;
+            if ((recipe.Tool & (ToolsOwned.StoneAxe | ToolsOwned.StonePick | ToolsOwned.CopperPick | ToolsOwned.StoneSword)) != 0 ||
+                intent == CombatIntent.CraftBrigandine)
+                skill = skill with { Blacksmithy = TradeSkills.Gain(skill.Blacksmithy) };
+            if (intent is CombatIntent.CraftCampfire or CombatIntent.CookMeat)
+                skill = skill with { Survivalism = TradeSkills.Gain(skill.Survivalism) };
+            return ReplaceProfile(profile with { Survival = updated, TradeSkills = skill })
                 ? intent == CombatIntent.CookMeat ? CombatNotice.MeatCooked : CombatNotice.Crafted
                 : CombatNotice.TravelSaveFailed;
         }

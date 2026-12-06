@@ -9,8 +9,9 @@ public static class OrderBankCanopy
 
     public static bool Covers(double x, double z, TownBank bank)
     {
-        var sx = (int)Math.Floor((x - bank.X + TownBank.Width / 2) * Columns / TownBank.Width);
-        var sz = (int)Math.Floor((z - bank.Z + TownBank.Depth / 2) * Rows / TownBank.Depth);
+        var (across, forward) = bank.Local(x, z);
+        var sx = (int)Math.Floor((across + TownBank.Width / 2) * Columns / TownBank.Width);
+        var sz = (int)Math.Floor((forward + TownBank.Depth / 2) * Rows / TownBank.Depth);
         return sx is >= 0 and < Columns && sz is >= 0 and < Rows && Tile(sx, sz) != 0;
     }
 

@@ -118,6 +118,8 @@ internal sealed partial class Preview
                         bank.Z - depth / 2 + iz * row, span, 0.14, row, "#809FCDD4");
             result.Children.Add(panes.Build());
         }
+        result.Transform = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), bank.Facing),
+            new Point3D(bank.X, bank.Floor, bank.Z));
         result.Freeze();
         return result;
 

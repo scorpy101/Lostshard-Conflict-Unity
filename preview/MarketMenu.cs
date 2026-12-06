@@ -52,7 +52,7 @@ internal sealed partial class Preview
         {
             MarketKind.Hub when marketStatus.X == ChaosHall.MagicShop.X && marketStatus.Z == ChaosHall.MagicShop.Z =>
                 "Marvin’s Magic Shop",
-            MarketKind.Hub => "Settlement outfitter",
+            MarketKind.Hub => "Town vendor",
             MarketKind.OwnPlot => "Your plot vendor",
             MarketKind.PlayerPlot => "Player vendor",
             _ => "Vendors"
@@ -90,7 +90,7 @@ internal sealed partial class Preview
                 AddInventoryAction(controls, $"Buy rune dust • {marketStatus.Price} gold", () => MarketAction(intent));
                 break;
             default:
-                controls.Children.Add(Label("Visit the Blue Gate outfitter or a stocked plot vendor.", 13, "#E8F3EF"));
+                controls.Children.Add(Label("Visit a town merchant or a stocked plot vendor.", 13, "#E8F3EF"));
                 break;
         }
 

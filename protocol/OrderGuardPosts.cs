@@ -37,9 +37,9 @@ public static class OrderGuardPosts
         if (guard.Name is "Isaac" or "John")
         {
             var bank = TownBanks.Order;
-            var xAtDoor = bank.X + (guard.Name == "Isaac" ? 1 : -1) * (TownBank.Width / 2 - 0.40);
-            var zAtDoor = bank.DoorZ + 0.85;
-            return new GuardPost(guard.Name, xAtDoor, WorldTerrain.GroundAt(xAtDoor, zAtDoor), zAtDoor, 0);
+            var (xAtDoor, zAtDoor) = bank.Point((guard.Name == "Isaac" ? 1 : -1) * (TownBank.Width / 2 - 0.40),
+                TownBank.Depth / 2 + 0.85);
+            return new GuardPost(guard.Name, xAtDoor, WorldTerrain.GroundAt(xAtDoor, zAtDoor), zAtDoor, bank.Facing);
         }
 
         var dx = guard.X - 3781;

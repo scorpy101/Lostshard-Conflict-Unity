@@ -145,17 +145,8 @@ internal sealed partial class ConstructionStore
 
     private (MarketStatus Market, Guid Owner) GetMarket(Guid player, TravelPoint position)
     {
-        if (WorldSites.Within(position.X, position.Z, MarketStatus.ShopX, MarketStatus.ShopZ, 3.25f) &&
-            Math.Abs(position.Y - WorldTerrain.GroundAt(MarketStatus.ShopX, MarketStatus.ShopZ)) <= 2.5)
-            return (new MarketStatus(MarketKind.Hub, 0, MarketStatus.HubPrice,
-                MarketStatus.ShopX, MarketStatus.ShopZ), Guid.Empty);
-
         if (OrderVendors.Near(position) is { } vendor && SeesVendor(position, vendor))
             return (new MarketStatus(MarketKind.Hub, 0, MarketStatus.HubPrice, vendor.X, vendor.Z), Guid.Empty);
-
-        if (TownLayout.Near(position.X, position.Y, position.Z, TownLayout.AshShopX, TownLayout.AshShopZ, 3.25))
-            return (new MarketStatus(MarketKind.Hub, 0, MarketStatus.HubPrice,
-                TownLayout.AshShopX, TownLayout.AshShopZ), Guid.Empty);
 
         var magicShop = ChaosHall.MagicShop;
         if (ChaosHall.Near(position, magicShop, 1.6f))

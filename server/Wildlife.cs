@@ -15,9 +15,45 @@ internal sealed partial class PresenceRoster
         new(7, CreatureKind.Fieldhen, -4.5f, 8.7f),
         new(8, CreatureKind.Fieldhen, 12.0f, 15.6f),
         new(9, CreatureKind.Cragwolf, -26.0f, -13.5f),
-        new(10, CreatureKind.Cragwolf, 38.5f, -39.5f)
+        new(10, CreatureKind.Cragwolf, 38.5f, -39.5f),
+        .. RegionalWildlife()
     ];
     private long lastWildlifeTick;
+    private byte skyPhase = Daylight.Noon;
+
+    private static IEnumerable<Wildlife> RegionalWildlife()
+    {
+        var random = new Random(8024);
+        var uncutForest = new Dictionary<ushort, TreeState>();
+        byte id = 11;
+        for (var z = -121; z <= 121; z += 34)
+        for (var x = -121; x <= 121; x += 34)
+        {
+            Add(CreatureKind.MeadowHare, CreatureKind.Fieldhen, false, out var animal);
+            if (animal is not null)
+                yield return animal;
+            Add(CreatureKind.Cragwolf, CreatureKind.Emberwisp, true, out var monster);
+            if (monster is not null)
+                yield return monster;
+
+            void Add(CreatureKind west, CreatureKind east, bool night, out Wildlife? spawn)
+            {
+                spawn = null;
+                for (var attempt = 0; attempt < 12; attempt++)
+                {
+                    var px = x + random.Next(-13, 14) + 0.5f;
+                    var pz = z + random.Next(-13, 14) + 0.5f;
+                    var height = WorldTerrain.GroundAt(px, pz);
+                    if (height < 0 || TownLayout.Reserved(px, pz, 1.0) ||
+                        TownLayout.SolidStructure(px, height + 0.65, pz, 0.4) ||
+                        ForestRules.BlocksBody(px, height, pz, uncutForest))
+                        continue;
+                    spawn = new Wildlife(id++, px < 0 ? west : east, px, pz, night);
+                    return;
+                }
+            }
+        }
+    }
 
     private void ApplyHuntIntent(Fighter fighter, CombatIntent intent, long now)
     {
@@ -61,6 +97,8 @@ internal sealed partial class PresenceRoster
 
     private CreaturePose[] VisibleWildlife(Fighter fighter) => wildlife
         .Where(mob => mob.Mode != CreatureMode.Hidden && Vector3.DistanceSquared(mob.Location, Position(fighter.Pose)) <= 48 * 48)
+        .OrderBy(mob => Vector3.DistanceSquared(mob.Location, Position(fighter.Pose)))
+        .Take(HuntRules.MaxCreatures)
         .Select(mob => new CreaturePose(mob.Id, mob.Kind, mob.Mode, (byte)mob.Health,
             mob.Location.X, mob.Location.Y, mob.Location.Z, mob.Yaw)).ToArray();
 
@@ -118,8 +156,21 @@ internal sealed partial class PresenceRoster
         if (elapsed < 0.035f)
             return;
         lastWildlifeTick = now;
+        skyPhase = Daylight.Phase(DateTimeOffset.UtcNow);
+        var night = Daylight.IsNight(skyPhase);
         foreach (var mob in wildlife)
         {
+            if (mob.AtNight && mob.Mode != CreatureMode.Dropped)
+            {
+                if (!night)
+                {
+                    mob.Health = 0;
+                    mob.Mode = CreatureMode.Hidden;
+                    continue;
+                }
+                if (mob.Mode == CreatureMode.Hidden && now >= mob.TransitionAt)
+                    mob.Reset();
+            }
             if (now < mob.StaggerUntil)
             {
                 MoveWildlife(mob, mob.Recoil * Math.Min(elapsed, 0.05f));
@@ -310,10 +361,11 @@ internal sealed partial class PresenceRoster
             mob.Location = next;
     }
 
-    private sealed class Wildlife(byte id, CreatureKind kind, float x, float z)
+    private sealed class Wildlife(byte id, CreatureKind kind, float x, float z, bool atNight = false)
     {
         public byte Id { get; } = id;
         public CreatureKind Kind { get; } = kind;
+        public bool AtNight { get; } = atNight;
         public Vector3 Home { get; } = new(x, (float)WorldTerrain.GroundAt(x, z), z);
         public Vector3 Location = new(x, (float)WorldTerrain.GroundAt(x, z), z);
         public CreatureMode Mode;

@@ -6,6 +6,7 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private CombatSkills combatSkills;
+    private TradeSkills tradeSkills;
     private bool skillsOpen;
     private string skillNotice = "";
 
@@ -23,11 +24,15 @@ internal sealed partial class Preview
         AddSkillRow("✊", "Brawling", combatSkills.Brawling, () => QueueCombat(CombatIntent.LowerBrawling));
         panel.Children.Add(Label("Gathering", 17, "#F2E2B4"));
         panel.Children.Add(Label($"◆ Mining {survivalStatus.Mining}/20 • Train by mining deposits.", 12, "#CDE4D9"));
-        panel.Children.Add(Label($"◆ Woodcutting {survivalStatus.Woodcutting}/20 • Train by felling trunks.", 12, "#CDE4D9"));
+        panel.Children.Add(Label($"◆ Lumberjacking {survivalStatus.Woodcutting}/20 • Train by felling trunks.", 12, "#CDE4D9"));
+        panel.Children.Add(Label($"◆ Blacksmithy {tradeSkills.Blacksmithy}/20 • Craft stone and metal equipment.", 12, "#CDE4D9"));
+        panel.Children.Add(Label($"◆ Survivalism {tradeSkills.Survivalism}/20 • Craft campfires and cook meat.", 12, "#CDE4D9"));
+        panel.Children.Add(Label("Still in development", 17, "#F2E2B4"));
+        panel.Children.Add(Label("Archery, Fishing, and Taming", 12, "#CDE4D9"));
         if (skillNotice.Length > 0)
             panel.Children.Add(Label(skillNotice, 13, "#FFD597"));
         AddInventoryAction(panel, "Back to inventory", UpdateInventory);
-        inventoryPanel.Child = panel;
+        inventoryPanel.Child = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         void AddSkillRow(string icon, string name, int points, Action lower)
         {
@@ -46,8 +51,9 @@ internal sealed partial class Preview
     private void PresentSkills(CombatStatus status)
     {
         var current = new CombatSkills(status.Swordsmanship, status.Magery, status.Brawling);
-        var changed = current != combatSkills;
+        var changed = current != combatSkills || status.TradeSkills != tradeSkills;
         combatSkills = current;
+        tradeSkills = status.TradeSkills;
         if (!skillsOpen)
             return;
         var notice = status.Notice switch

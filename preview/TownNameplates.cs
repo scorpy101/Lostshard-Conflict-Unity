@@ -11,7 +11,10 @@ internal sealed partial class Preview
     private readonly Dictionary<TownName, Border> townLabels = [];
     private static readonly Lazy<TownName[]> townNames = new(CreateTownNames);
 
-    private readonly record struct TownName(string Text, Point3D Anchor);
+    private readonly record struct TownName(string Text, Point3D Anchor, TownRole Role)
+    {
+        public string Caption => $"{Text} [{Role}]";
+    }
 
     private static TownName[] CreateTownNames()
     {
@@ -22,17 +25,16 @@ internal sealed partial class Preview
             Add(shop.Name, shop.X, shop.Floor + 0.28, shop.Z, TownRole.Vendor);
         foreach (var bank in new[] { TownBanks.Order, TownBanks.Chaos })
             for (var i = 0; i < bank.Counters.Length; i++)
-                Add(bank.TellerNames[i], bank.X + bank.Counters[i], bank.Floor + TownBank.TellerPlatform,
-                    bank.Z - 0.84, TownRole.Vendor);
+            {
+                var (x, z) = bank.Point(bank.Counters[i], -0.84);
+                Add(bank.TellerNames[i], x, bank.Floor + TownBank.TellerPlatform, z, TownRole.Vendor);
+            }
         Add("Bunt", ChaosHall.Smith.X, ChaosHall.Smith.Y, ChaosHall.Smith.Z - 0.12, TownRole.Vendor);
         Add("Marvin", ChaosHall.MagicShop.X, ChaosHall.MagicShop.Y, ChaosHall.MagicShop.Z - 0.12, TownRole.Vendor);
-        Add("Ashwatch outfitter", TownLayout.AshShopX, ChaosCavern.Floor, TownLayout.AshShopZ - 0.76, TownRole.Vendor);
-        Add("Willowbank outfitter", MarketStatus.ShopX, GroundAt(MarketStatus.ShopX, MarketStatus.ShopZ - 0.78),
-            MarketStatus.ShopZ - 0.78, TownRole.Vendor);
         return names.ToArray();
 
         void Add(string name, double x, double y, double z, TownRole role) =>
-            names.Add(new TownName(name, new Point3D(x, y + NameHeight(NpcSpecies(name), role), z)));
+            names.Add(new TownName(name, new Point3D(x, y + NameHeight(NpcSpecies(name), role), z), role));
     }
 
     private void PresentTownNames(Point3D eye, Vector3D look, double fov)
@@ -73,7 +75,7 @@ internal sealed partial class Preview
                 label = new Border
                 {
                     Background = Brush("#BB191923"), Padding = new Thickness(5, 1, 5, 1),
-                    CornerRadius = new CornerRadius(2), Child = Label(name.Text, 13, "#FFF6DD")
+                    CornerRadius = new CornerRadius(2), Child = Label(name.Caption, 13, "#FFF6DD")
                 };
                 label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 townLabels.Add(name, label);

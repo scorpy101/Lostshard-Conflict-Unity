@@ -17,7 +17,7 @@ public static class ExcavationRules
     public const double Floor = TerrainCell.MinimumY * TerrainCell.Size;
 
     public static bool NaturalAt(double x, double y, double z) =>
-        y <= WorldTerrain.Height(x, z) && !ChaosHall.IsOpen(x, y, z) && !ChaosCavern.IsOpen(x, y, z) && !ChaosStairs.IsOpen(x, y, z);
+        y <= WorldTerrain.Height(x, z) && !ChaosCavern.IsOpen(x, y, z) && !ChaosStairs.IsOpen(x, y, z);
 
     public static double MaxNaturalHeight(int x, int z)
     {

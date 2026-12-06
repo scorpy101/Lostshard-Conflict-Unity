@@ -58,15 +58,9 @@ internal sealed partial class Preview
         if (WithinChunk(TownLayout.AshBankX, TownLayout.AshBankZ, chunkX, chunkZ))
         {
             AddBank(TownBanks.Chaos);
-            district.Children.Add(DrawChaosHall());
             district.Children.Add(DrawChaosRelics());
-            district.Children.Add(MarkChaosStair(ChaosHall.Entry));
-            district.Children.Add(MarkChaosStair(ChaosHall.Landing));
             district.Children.Add(HallMerchant(ChaosHall.Smith, smith: true));
             district.Children.Add(HallMerchant(ChaosHall.MagicShop, smith: false));
-            district.Children.Add(AtTownPoint(VendorModel("#824A52"), TownLayout.AshShopX, TownLayout.AshShopZ, floor: ChaosCavern.Floor));
-            district.Children.Add(AtTownPoint(Character(NpcSpecies("Ashwatch outfitter"), TownRole.Vendor, detail: 16).Model,
-                TownLayout.AshShopX, TownLayout.AshShopZ - 0.76, playerScale: true, floor: ChaosCavern.Floor));
             district.Children.Add(AtTownPoint(WorkbenchModel(), TownLayout.AshBenchX, TownLayout.AshBenchZ, floor: ChaosCavern.Floor));
         }
         foreach (var tree in OrderGarden.Trees)
@@ -90,8 +84,9 @@ internal sealed partial class Preview
         {
             for (var i = 0; i < bank.Counters.Length; i++)
             {
+                var (x, z) = bank.Point(bank.Counters[i], -0.84);
                 district.Children.Add(AtTownPoint(Character(NpcSpecies(bank.TellerNames[i]), TownRole.Vendor, detail: 16).Model,
-                    bank.X + bank.Counters[i], bank.Z - 0.84, playerScale: true, floor: bank.Floor + TownBank.TellerPlatform));
+                    x, z, bank.Facing, playerScale: true, floor: bank.Floor + TownBank.TellerPlatform));
             }
             district.Children.Add(DrawTownBank(bank));
         }
@@ -120,13 +115,6 @@ internal sealed partial class Preview
         blocks.Box(benchX - 0.16, benchY + 0.98, benchZ - 0.12, 0.32, 0.11, 0.24, "#74818B");
 
         var group = new Model3DGroup { Children = { blocks.Build() } };
-        var shop = new Model3DGroup();
-        shop.Children.Add(VendorModel("#41688D"));
-        shop.Transform = Located(new Point3D(MarketStatus.ShopX,
-            GroundAt(MarketStatus.ShopX, MarketStatus.ShopZ), MarketStatus.ShopZ), 0);
-        group.Children.Add(shop);
-        group.Children.Add(AtTownPoint(Character(NpcSpecies("Willowbank outfitter"), TownRole.Vendor, detail: 16).Model,
-            MarketStatus.ShopX, MarketStatus.ShopZ - 0.78, playerScale: true));
         group.Freeze();
         return group;
     }

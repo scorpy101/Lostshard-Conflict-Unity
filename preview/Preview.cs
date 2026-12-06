@@ -107,7 +107,7 @@ internal sealed partial class Preview : Window
         preview.localPlayerId = LoadProfile(profileName);
         preview.soloProfileName = profileName;
         preview.LoadPreferences(profileName);
-        preview.clanAlias = profileName == "default" ? "Adventurer" : profileName[..Math.Min(16, profileName.Length)];
+        preview.LoadAccountName();
         new Application().Run(preview);
     }
 
@@ -292,6 +292,7 @@ internal sealed partial class Preview : Window
         heading.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(heading);
         joinStatus.Text = "";
+        AddAccountNameField(panel);
         panel.Children.Add(Label("Species", 13, "#D0E3DA"));
         var choices = new ComboBox { ItemsSource = SpeciesNames, SelectedIndex = (int)species, MinHeight = 32 };
         System.Windows.Automation.AutomationProperties.SetName(choices, "Species");
@@ -310,7 +311,7 @@ internal sealed partial class Preview : Window
         panel.Children.Add(solo);
         AddButton("Host Server", () => _ = OpenHostMenu());
         AddButton("Join local server", () => _ = JoinServer());
-        AddButton("Join with LAN invite", ShowInviteForm);
+        AddButton("Join with LAN invite", () => { if (ConfirmAccountName()) ShowInviteForm(); });
         joinStatus.TextWrapping = TextWrapping.Wrap;
         panel.Children.Add(joinStatus);
         View(0);
