@@ -13,8 +13,8 @@ See [README.md](README.md) for controls and [DESIGN.md](DESIGN.md) for the broad
 
 ## Current playtest
 
-- The creator now selects a fixed Ragdoll, Flame Skull, Lizard, or Ghost. The supplied reference sheets are the visual guide. Older profiles retain their species. Clothing and dyes have been removed from the creator and base player models. The wire remains v37 and older appearance codes still resolve to their species.
-- Guards, merchants, and tellers share the four models and have floating names. Protective shoulder and chest pieces distinguish guards. Trader caps distinguish merchants and tellers. Iron brigandine retains its gameplay effect on players.
+- The creator displays the supplied Meshy exports for Ragdoll, Flame Skull, Lizard, and Ghost. In the world, each mesh uses a texture-preserving 12,500-triangle version with procedural motion in the existing player animation system. Older profiles retain their species.
+- This build applies the new meshes to players. Guards, merchants, and tellers keep the earlier town art, equipment, and floating names while the new player meshes are reviewed. Species taunts are for a later playtest.
 - Combat, gathering, excavation, and Teleport use the same standing or crouched viewpoint as the client. Earlier ZIP checkpoints are in `Checkpoints/`. Current source is tracked at [Lostshard-Game](https://github.com/scorpy101/Lostshard-Game).
 
 ## Current Order and Chaos work

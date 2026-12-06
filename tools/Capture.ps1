@@ -13,6 +13,7 @@ $env:LOSTSHARD_CAPTURE_FRAMES = Join-Path $env:TEMP ('lostshard-' + [guid]::NewG
 $env:LOSTSHARD_CAPTURE_OUTPUT = $Output
 $env:LOSTSHARD_CAPTURE_TOWNS = [int]$Towns.IsPresent
 $env:LOSTSHARD_CAPTURE_WILDLIFE = [int]$Wildlife.IsPresent
+$env:LOSTSHARD_CAPTURE_SPECIES = [int]($Species.IsPresent -or $CharacterTour.IsPresent)
 $exe = if ($ArtifactsPath) {
     Join-Path $ArtifactsPath 'bin/Lostshard.Preview/debug/Lostshard.Preview.exe'
 } else {
@@ -80,7 +81,14 @@ elif os.environ.get("LOSTSHARD_CAPTURE_WILDLIFE") == "1":
     samples = [(17, "scene"), (48, "later")]
 for index, suffix in samples:
     frames[index].save(output.with_name(f"{output.stem}-{suffix}.png"))
-frames = [image.resize((800, 450)).quantize(colors=128) for image in frames]
+species = os.environ.get("LOSTSHARD_CAPTURE_SPECIES") == "1"
+if species:
+    sheet = Image.new("RGB", (1440, 810))
+    for column, index in enumerate((10, 30, 50, 70)):
+        sheet.paste(frames[index].resize((720, 405), Image.Resampling.LANCZOS),
+                    (720 * (column % 2), 405 * (column // 2)))
+    sheet.save(output.with_name(f"{output.stem}-grid.png"))
+frames = [image.resize((800, 450)).quantize(colors=256 if species else 128) for image in frames]
 frames[0].save(output, save_all=True, append_images=frames[1:],
                duration=[120, 130] * 40, loop=0)
 with Image.open(output) as capture:

@@ -30,15 +30,37 @@ internal sealed partial class Preview
             AddBlade(root, tip, new Vector3D(0, 0, 0.035), "#719A61");
             if (plant % 3 == 0)
             {
-                var center = tip + new Vector3D(0, 0.025, 0);
                 var color = petals[plant % petals.Length];
                 for (var petal = 0; petal < 5; petal++)
                 {
                     var angle = petal * Math.Tau / 5;
-                    var next = (petal + 1) * Math.Tau / 5;
-                    model.Triangle(center, tip + new Vector3D(Math.Sin(angle) * 0.092, 0.067, Math.Cos(angle) * 0.092),
-                        tip + new Vector3D(Math.Sin(next) * 0.092, 0.067, Math.Cos(next) * 0.092), color);
+                    model.Ellipsoid(tip.X + Math.Sin(angle) * 0.057, tip.Y + 0.04,
+                        tip.Z + Math.Cos(angle) * 0.057, 0.047, 0.019, 0.047, color, 6);
                 }
+                model.Ellipsoid(tip.X, tip.Y + 0.052, tip.Z, 0.037, 0.024, 0.037, "#E9B970", 6);
+            }
+        }
+
+        // River foundations are protected. Place fixed riverbank details outside the bridge's walkable deck.
+        var banks = new Random(57);
+        for (var i = 0; i < 24; i++)
+        {
+            var x = -5.4 + i * 0.69 + banks.NextDouble() * 0.24;
+            if (x is > 0.7 and < 5.15)
+                continue;
+            var z = River(x) + (i % 2 == 0 ? -1 : 1) * (1.84 + banks.NextDouble() * 0.34);
+            var ground = TerrainHeight(x, z);
+            if (ground < Lostshard.Protocol.WorldTerrain.WaterLevel)
+                continue;
+            var radius = 0.17 + banks.NextDouble() * 0.12;
+            model.Ellipsoid(x, ground + radius * 0.16, z, radius, radius * 0.64, radius * 0.79, "#9F9B8D", 10);
+            model.Ellipsoid(x + radius * 0.87, TerrainHeight(x + radius * 0.87, z) + 0.033, z + 0.035,
+                radius * 0.61, radius * 0.45, radius * 0.54, "#BCAD95", 8);
+            for (var blade = -1; blade <= 1; blade++)
+            {
+                var basePoint = new Point3D(x - 0.22, ground - 0.06, z + blade * 0.045);
+                var top = basePoint + new Vector3D(blade * 0.10, 0.38 - Math.Abs(blade) * 0.09, 0.08);
+                AddBlade(basePoint, top, new Vector3D(0.034, 0, 0.015), "#778E63");
             }
         }
 
@@ -50,7 +72,8 @@ internal sealed partial class Preview
 
         var structures = new Blocks();
         for (var board = 0; board < 11; board++)
-            structures.Box(1.55, -0.13, 12.2 + board * 0.42, 2.9, 0.13, 0.39, "#B79467");
+            structures.Box(1.55, -0.13, 12.2 + board * 0.42, 2.9, 0.13, 0.40,
+                board % 3 == 0 ? "#B98F68" : "#C5A275");
 
         var world = new Model3DGroup();
         world.Children.Add(model.Build());

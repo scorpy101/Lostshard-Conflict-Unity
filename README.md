@@ -20,6 +20,8 @@ Order has a light-and-dark central stair, an elevated garden, and the original w
 
 Choose **Host Server** on the character screen to start a private LAN server. Use **Join my server** to enter. Other players on your network can use **Join with LAN invite** with the displayed address and invitation. The host profile has operator access. Type **/tp chaos** or **/tp order** in game, or use the town buttons under **Inventory → Operator**.
 
+The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and vendors use the previous town models for this playtest.
+
 The hosted world keeps the same save as the separate standalone server. Return to **Host Server** and select **Stop server**, or close the game to stop hosting. The command-line server still works independently through **Start-Server.cmd**. For a second client on the same PC, launch with a separate profile from a PowerShell window in this folder.
 
 ```powershell

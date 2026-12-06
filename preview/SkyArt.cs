@@ -58,10 +58,10 @@ internal sealed partial class Preview
             var cz = z + random.Next(-11, 12);
             var altitude = 28 + random.Next(0, 13);
             var stretch = 1 + random.NextDouble() * 0.65;
-            shapes.Form(cx, altitude, cz, 7.4 * stretch, 2.65, 3.6, "#CBDDE1", 9);
-            shapes.Form(cx - 4.2 * stretch, altitude + 0.45, cz + 0.85, 4.4 * stretch, 3.58, 3.15, "#E2E9E6", 8);
-            shapes.Form(cx + 0.5 * stretch, altitude + 0.62, cz - 0.40, 5.8 * stretch, 4.10, 3.9, "#EDF0E8", 10);
-            shapes.Form(cx + 5.1 * stretch, altitude + 0.39, cz + 0.64, 4.3 * stretch, 2.89, 3.05, "#DEE9E8", 8);
+            shapes.Ellipsoid(cx, altitude + 1.15, cz, 7.4 * stretch, 1.48, 3.6, "#CBDDE1", 15);
+            shapes.Ellipsoid(cx - 4.2 * stretch, altitude + 2.08, cz + 0.85, 4.4 * stretch, 1.84, 3.15, "#E2E9E6", 14);
+            shapes.Ellipsoid(cx + 0.5 * stretch, altitude + 2.50, cz - 0.40, 5.8 * stretch, 2.06, 3.9, "#EDF0E8", 16);
+            shapes.Ellipsoid(cx + 5.1 * stretch, altitude + 1.81, cz + 0.64, 4.3 * stretch, 1.52, 3.05, "#DEE9E8", 14);
         }
         return shapes.Build();
     }

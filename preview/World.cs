@@ -156,9 +156,10 @@ internal sealed partial class Preview
                 continue;
             var river = Math.Abs(z - riverByColumn[ix]);
             var road = Math.Abs(x - roadByRow[iz]);
-            var color = Lostshard.Protocol.TownLayout.Paving(x, z) ?? (river < 2.1 ? "#B8B97D"
-                : road < 0.86 && z < 16 ? "#D3BD94"
-                : ((int)(x * 2 + z * 6) & 7) == 0 ? "#90BC61" : "#8DB960");
+            var warmMeadow = Math.Sin(x * 0.28 + z * 0.16) + Math.Cos(z * 0.32 - x * 0.20) > 0.42;
+            var color = Lostshard.Protocol.TownLayout.Paving(x, z) ?? (river < 2.1 ? "#B1B084"
+                : road < 0.86 && z < 16 ? "#D6BB94"
+                : warmMeadow ? "#9CB375" : "#8DAB71");
             if (lighting is not null)
                 color = ShadeTerrain(color, lighting[ix * cells + iz]);
             var cellX = terrainX + ix;
@@ -211,8 +212,8 @@ internal sealed partial class Preview
             var b = new Point3D(x + 1, WorldTerrain.WaterLevel, next - WorldTerrain.RiverHalfWidth);
             var c = new Point3D(x + 1, WorldTerrain.WaterLevel, next + WorldTerrain.RiverHalfWidth);
             var d = new Point3D(x, WorldTerrain.WaterLevel, z + WorldTerrain.RiverHalfWidth);
-            model.Triangle(a, c, b, "#62AEBB");
-            model.Triangle(a, d, c, "#62AEBB");
+            model.Triangle(a, c, b, "#6AAEBC");
+            model.Triangle(a, d, c, "#6AAEBC");
             var streak = (x & 3) * 0.39 - 0.58;
             var rippleHeight = WorldTerrain.WaterLevel + 0.003;
             var start = new Point3D(x + 0.11, rippleHeight, z + streak);

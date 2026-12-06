@@ -8,9 +8,9 @@ A settlement can become a home, a shop people return to, or a clan headquarters.
 
 ## Visual direction
 
-- Shape wilderness regions with broad graded hills, irregular ledges, terraces, and clear changes in elevation. Use a finer terrain mesh for the natural landscape and keep the placement grid readable where players build. Use distinct biome palettes, clustered voxel foliage, and landmarks that read from a distance.
-- Give original characters and creatures compact proportions, expressive faces, and equipment that reads clearly in motion. Use compact faceted meshes for characters, trees, and props. Taper limbs, bevel silhouettes, and layer hair and equipment so details can be smaller than the blocks players place and dig.
-- Use clean color groupings and soft directional lighting to make terrain steps and character silhouettes easy to read. Carry the same palette and proportions through settlements, gear, and spell effects.
+- The four supplied character models set the style for Lostshard. Carry their rounded silhouettes, tactile surface detail, and warm palette into wildlife, foliage, buildings, and props.
+- Shape wilderness regions with graded hills, clear elevation changes, rounded tree crowns, and distinct biome palettes. Use the finest silhouettes on nearby scenery. Keep the placement grid readable wherever players build.
+- Use broad color groupings and soft directional lighting. Add close-up details such as stone edges, wooden seams, stitches, and rounded petals where they reinforce the material. Carry that treatment from the meadows into Order's stonework and the darker palette of Chaos.
 - The first visual benchmark is one original wilderness scene with a hillside, trees, a shelter, and an equipped character. Evaluate the scene at normal play distance and in both camera modes.
 
 The character creator selects one of four fixed 3D appearances based on the supplied reference sheets. The Ragdoll has button eyes, fabric patches, and raised stitching. The Flame Skull has black sockets, exposed bones, and animated amber flames. The Lizard has a lime-green body, gold belly plates, a rounded snout, scales, and a curved tail. The Ghost hovers on a translucent blue taper without legs. Species have the same collision, reach, and combat hitbox. Guards use the same species with light protective gear, while vendors and bankers wear a small trader cap. Their names float overhead. Iron brigandine remains an equipable survival item with its existing damage reduction. First- and third-person animations use the same species rig.

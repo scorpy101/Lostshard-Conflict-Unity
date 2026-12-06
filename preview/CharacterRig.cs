@@ -13,6 +13,7 @@ internal sealed class CharacterRig
     private readonly AxisAngleRotation3D headNod = new(new Vector3D(1, 0, 0), 0);
     private readonly ScaleTransform3D flameMotion = new(1, 1, 1, 0, 1.75, 0);
     private readonly bool floating, flaming;
+    private readonly ImportedMotion? importedMotion;
     public Model3DGroup Model { get; } = new();
     private readonly Model3DGroup rightHand = new()
     {
@@ -35,9 +36,11 @@ internal sealed class CharacterRig
             rightHand.Children.Add(mesh);
     }
 
-    public CharacterRig(Model3D torso, Model3D head, Model3D? flame, bool floating)
+    public CharacterRig(Model3D torso, Model3D head, Model3D? flame, bool floating, bool preserveProportions = false,
+        ImportedMotion? importedMotion = null)
     {
         this.floating = floating;
+        this.importedMotion = importedMotion;
         flaming = flame is not null;
         if (floating)
             bob.OffsetY = 0.22;
@@ -45,7 +48,7 @@ internal sealed class CharacterRig
         body.Transform = new Transform3DGroup
         {
             Children = { new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
-                new ScaleTransform3D(1.12, 0.86, 1.10), bob }
+                preserveProportions ? Transform3D.Identity : new ScaleTransform3D(1.12, 0.86, 1.10), bob }
         };
         var headPivot = new Point3D(0, 1.03, 0);
         body.Children.Add(torso);
@@ -62,16 +65,21 @@ internal sealed class CharacterRig
         body.Children.Add(face);
     }
 
-    public void AttachHand(Model3D model, Point3D pivot, int side)
+    public void AttachHand(Model3D? model, Point3D pivot, int side, Point3D? grip = null)
     {
         var rotation = new AxisAngleRotation3D(new Vector3D(1, 0, 0), 0);
         var joint = new Model3DGroup
         {
             Transform = new RotateTransform3D(rotation, pivot)
         };
-        joint.Children.Add(model);
+        if (model is not null)
+            joint.Children.Add(model);
         if (side == -1)
+        {
+            if (grip is { } point && rightHand.Transform is Transform3DGroup mount)
+                mount.Children[2] = new TranslateTransform3D(point.X, point.Y, point.Z);
             joint.Children.Add(rightHand);
+        }
         body.Children.Add(joint);
         hands.Add((rotation, side));
     }
@@ -96,15 +104,13 @@ internal sealed class CharacterRig
         }
         headTilt.Angle = stride * gait * 3.2 + Math.Sin(time * 1.41) * 2.4;
         headNod.Angle = swimming ? -12 : airborne ? -5 : Math.Sin(time * 2.6 + stride) * 2.2;
+        var rightArm = ArmAngle(-1);
+        var leftArm = ArmAngle(1);
         foreach (var (rotation, side) in hands)
-        {
-            rotation.Angle = airborne ? -28 - side * 10
-                : -side * stride * gait * 28 + Math.Sin(time * 2.2 + side) * (1 - Math.Min(gait, 1)) * 3;
-            if (swimming)
-                rotation.Angle = -25 + Math.Sin(time * 8 + side * Math.PI / 2) * 54;
-            if (side == -1)
-                rotation.Angle += swordStroke is { } stroke ? stroke * 74 : -swing * 112;
-        }
+            rotation.Angle = side == -1 ? rightArm : leftArm;
+        var legSwing = swimming ? Math.Sin(time * 12) * 22 : stride * gait * 23;
+        importedMotion?.Pose(time, headNod.Angle, headTilt.Angle, rightArm, leftArm,
+            airborne ? -18 : -legSwing, airborne ? 14 : legSwing);
         foreach (var (offset, side) in feet)
         {
             offset.OffsetZ = airborne ? side * 0.12 : side * stride * gait * 0.23;
@@ -114,6 +120,15 @@ internal sealed class CharacterRig
                 offset.OffsetZ = -0.10;
                 offset.OffsetY = Math.Sin(time * 12 + side * Math.PI / 2) * 0.09;
             }
+        }
+
+        double ArmAngle(int side)
+        {
+            var angle = airborne ? -28 - side * 10
+                : -side * stride * gait * 28 + Math.Sin(time * 2.2 + side) * (1 - Math.Min(gait, 1)) * 3;
+            if (swimming)
+                angle = -25 + Math.Sin(time * 8 + side * Math.PI / 2) * 54;
+            return side == -1 ? angle + (swordStroke is { } stroke ? stroke * 74 : -swing * 112) : angle;
         }
     }
 }

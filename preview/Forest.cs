@@ -127,9 +127,9 @@ internal sealed partial class Preview
                 size * 1.96, size * 3.15, size * 1.79, "#76B573", 6);
             return;
         }
-        shapes.Form(x + size * 0.81, y + size * 3.62, z + size * 0.12, 1.91 * size, 3.3 * size, 1.68 * size, "#65A36A", 8);
-        shapes.Form(x - size * 0.84, y + size * 3.56, z + size * 0.27, 1.87 * size, 3.22 * size, 1.75 * size, "#538E60", 8);
-        shapes.Form(x, y + size * 4.85, z - size * 0.48, 2.03 * size, 3.29 * size, 2.0 * size, "#76B573", 9);
+        shapes.Rounded(x + size * 0.81, y + size * 3.62, z + size * 0.12, 1.91 * size, 3.3 * size, 1.68 * size, "#65A36A", 12);
+        shapes.Rounded(x - size * 0.84, y + size * 3.56, z + size * 0.27, 1.87 * size, 3.22 * size, 1.75 * size, "#538E60", 12);
+        shapes.Rounded(x, y + size * 4.85, z - size * 0.48, 2.03 * size, 3.29 * size, 2.0 * size, "#76B573", 14);
     }
 
     private static void DrawTimberBundle(Shapes shapes, ForestTree tree, bool upper)

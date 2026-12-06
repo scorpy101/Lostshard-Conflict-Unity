@@ -32,8 +32,28 @@ internal sealed partial class Preview
     private static double NameHeight(AdventurerSpecies species, TownRole role) =>
         species == AdventurerSpecies.FlameSkull ? 1.90 : role == TownRole.Vendor ? 1.66 : 1.54;
 
-    private static CharacterRig Character(AdventurerSpecies species, TownRole role = TownRole.Adventurer, int detail = 30)
+    private static CharacterRig Character(AdventurerSpecies species, TownRole role = TownRole.Adventurer, int detail = 30,
+        bool animate = true)
     {
+        if (role == TownRole.Adventurer && CharacterAsset.For(species, animate) is { } asset)
+        {
+            var bodyPart = asset.Part("body") ?? new Model3DGroup();
+            var motion = animate && bodyPart is Model3DGroup group ? ImportedMotion.Create(group, species) : null;
+            var importedRig = new CharacterRig(motion?.Model ?? bodyPart,
+                asset.Part("head") ?? new Model3DGroup(), asset.Part("flame"),
+                species == AdventurerSpecies.Ghost, preserveProportions: true, importedMotion: motion);
+            foreach (var (side, label) in new[] { (-1, "right"), (1, "left") })
+            {
+                var arm = asset.Part(label + "_arm");
+                if (arm is not null || side == -1)
+                    importedRig.AttachHand(arm, side == -1 && motion is not null ? motion.RightShoulder :
+                        new Point3D(side * 0.29, 0.99, 0), side, motion?.RightGrip);
+                if (asset.Part(label + "_leg") is { } leg)
+                    importedRig.AttachFoot(leg, side);
+            }
+            return importedRig;
+        }
+
         var head = new Shapes(detail);
         var body = new Shapes(detail);
         var skin = SpeciesColor(species);
@@ -311,6 +331,8 @@ internal sealed partial class Preview
         if (frame % 20 == 0)
         {
             species = (AdventurerSpecies)(frame / 20);
+            if (CharacterAsset.For(species, animate: false) is null)
+                throw new InvalidOperationException($"Could not load the creator mesh for {species}.");
             ShowCreator();
         }
         orbitAngle = (frame % 20 - 10) * 0.105;
