@@ -4,6 +4,20 @@ namespace Lostshard.Protocol;
 
 public static class CombatAim
 {
+    public const float ToolReach = 2.45f, ToolRadius = 0.73f;
+
+    public static Vector3 Eye(PlayerPose pose) => new(pose.X, pose.Y + pose.EyeHeight, pose.Z);
+
+    public static Vector3 Forward(PlayerPose pose)
+    {
+        var horizontal = MathF.Cos(pose.Pitch);
+        return new Vector3(MathF.Sin(pose.Yaw) * horizontal, MathF.Sin(pose.Pitch), MathF.Cos(pose.Yaw) * horizontal);
+    }
+
+    public static float WildlifeRadius(CreatureKind kind, float attackRadius) =>
+        HuntRules.IsPassive(kind) ? Math.Min(0.48f, attackRadius) : attackRadius;
+
+
     public static float FirstWater(Vector3 source, Vector3 direction, float reach)
     {
         if (source.Y > WorldTerrain.WaterLevel && direction.Y >= 0)

@@ -36,8 +36,8 @@ internal sealed partial class Preview
             thirdPerson = false;
             DrawScene();
             var phase = (frame - 65) / 14.0;
-            weaponVisual.Content = sword;
-            weaponVisual.Transform = FirstPersonGrip(sword, 0, MeleeSwingDuration * (1 - phase));
+            sparringWeapon.Content = sword;
+            sparringWeapon.Transform = FirstPersonGrip(sword, 0, MeleeSwingDuration * (1 - phase), worldGrip);
         }
         else if (frame < 10)
         {

@@ -23,12 +23,13 @@ internal sealed class Wardrobe
     public WardrobeSlot Pack { get; } = new("Pack", "Leather satchel", "None", "Field pack") { Selected = 1 };
 
     public WardrobeSlot Skin { get; } = new("Body tint", "Warm", "Pale", "Ash", "Copper", "Deep");
-    public WardrobeSlot Species { get; } = new("Species", "Ragdoll", "Skeleton", "Masked", "Vampire");
+    public WardrobeSlot Species { get; } = new("Species", "Ragdoll", "Flame Skull", "Lizard", "Ghost");
     public WardrobeSlot HairTint { get; } = new("Hair color", "Dark plum", "Copper", "Chestnut", "Blonde", "Silver");
 
     public static readonly string[] DyeNames = ["Original", "Coal", "Bone", "Oxblood", "Moss", "Ocean", "Plum", "Honey"];
-    private static readonly string[] DyeColors = ["", "#292735", "#DBD0BB", "#9D4055", "#55715A", "#47698C", "#6D467D", "#C68B49"];
+    private static readonly string[] DyeColors = ["#A88D70", "#292735", "#DBD0BB", "#9D4055", "#55715A", "#47698C", "#6D467D", "#C68B49"];
     public static string Color(WardrobeSlot slot, string original) => slot.Dye == 0 ? original : DyeColors[slot.Dye];
+    public static string DyeSwatch(int index) => DyeColors[index];
 
     public IEnumerable<WardrobeSlot> DyeSlots => [Shirt, Pants, Shoes, Scarf, Belt, Hat, Pack];
 
@@ -85,6 +86,10 @@ internal sealed class CharacterRig
     private readonly List<(TranslateTransform3D Offset, int Side)> feet = [];
     private readonly TranslateTransform3D bob = new();
     private readonly AxisAngleRotation3D swimTilt = new(new Vector3D(1, 0, 0), 0);
+    private readonly AxisAngleRotation3D headTilt = new(new Vector3D(0, 0, 1), 0);
+    private readonly AxisAngleRotation3D headNod = new(new Vector3D(1, 0, 0), 0);
+    private readonly ScaleTransform3D flameMotion = new(1, 1, 1, 0, 1.75, 0);
+    private readonly bool floating, flaming;
     public Model3DGroup Model { get; } = new();
     private readonly Model3DGroup rightHand = new()
     {
@@ -107,15 +112,31 @@ internal sealed class CharacterRig
             rightHand.Children.Add(mesh);
     }
 
-    public CharacterRig(Model3D headAndTorso)
+    public CharacterRig(Model3D torso, Model3D head, Model3D? flame, bool floating)
     {
+        this.floating = floating;
+        flaming = flame is not null;
+        if (floating)
+            bob.OffsetY = 0.22;
         Model.Children.Add(body);
         body.Transform = new Transform3DGroup
         {
             Children = { new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
                 new ScaleTransform3D(1.12, 0.86, 1.10), bob }
         };
-        body.Children.Add(headAndTorso);
+        var headPivot = new Point3D(0, 0.83, 0);
+        body.Children.Add(torso);
+        var face = new Model3DGroup
+        {
+            Transform = new Transform3DGroup
+            {
+                Children = { new RotateTransform3D(headTilt, headPivot), new RotateTransform3D(headNod, headPivot) }
+            },
+            Children = { head }
+        };
+        if (flame is not null)
+            face.Children.Add(new Model3DGroup { Transform = flameMotion, Children = { flame } });
+        body.Children.Add(face);
     }
 
     public void AttachHand(Model3D model, Point3D pivot, int side)
@@ -143,7 +164,15 @@ internal sealed class CharacterRig
     {
         var stride = Math.Sin(stridePhase);
         swimTilt.Angle = swimming ? 30 + Math.Sin(time * 6) * 5 : 0;
-        bob.OffsetY = airborne ? 0 : Math.Abs(stride) * gait * 0.052 + Math.Sin(time * 3) * 0.014;
+        bob.OffsetY = floating ? 0.22 + Math.Sin(time * 2.6) * 0.045 :
+            airborne ? 0 : Math.Abs(stride) * gait * 0.052 + Math.Sin(time * 3) * 0.014;
+        if (flaming)
+        {
+            flameMotion.ScaleY = 1 + Math.Sin(time * 11) * 0.056 + Math.Sin(time * 6.3) * 0.041;
+            flameMotion.ScaleX = 1 + Math.Sin(time * 8) * 0.035;
+        }
+        headTilt.Angle = stride * gait * 3.2 + Math.Sin(time * 1.41) * 2.4;
+        headNod.Angle = swimming ? -12 : airborne ? -5 : Math.Sin(time * 2.6 + stride) * 2.2;
         foreach (var (rotation, side) in hands)
         {
             rotation.Angle = airborne ? -28 - side * 10
@@ -179,10 +208,12 @@ internal sealed partial class Preview
         var skin = SkinColor(wardrobe);
 
         var skeleton = wardrobe.Species.Selected == 1;
+        var ghost = wardrobe.Species.Selected == 3;
         var bodyWidth = wardrobe.Shirt.Selected is 1 or 3 ? 0.435 : 0.401;
         model.Ellipsoid(0, 0.75, 0, bodyWidth, 0.54, 0.329, jacket, 16);
         model.Ellipsoid(0, 1.27, -0.015, 0.142, 0.23, 0.141, skin, 14);
-        model.Rounded(0, 0.22, 0.005, 0.412, wardrobe.Pants.Selected == 1 ? 0.39 : 0.31, 0.32, pants, 12);
+        if (!ghost)
+            model.Rounded(0, 0.22, 0.005, 0.412, wardrobe.Pants.Selected == 1 ? 0.39 : 0.31, 0.32, pants, 12);
         if (skeleton)
         {
             DrawSkull(head, skin);
@@ -195,9 +226,9 @@ internal sealed partial class Preview
             }
         }
         else if (wardrobe.Species.Selected == 2)
-            DrawMasked(head, model, skin, jacket);
+            DrawLizard(head, model, skin);
         else if (wardrobe.Species.Selected == 3)
-            DrawVampire(head, model, skin);
+            DrawGhost(head, model, skin, pants);
         else
             DrawRagdoll(head, model, skin);
 
@@ -236,6 +267,8 @@ internal sealed partial class Preview
             head.Rounded(0, 1.35, 0.24, 0.31, 0.23, 0.14, hair, 9);
             head.Rounded(0, 1.47, 0.31, 0.18, 0.10, 0.06, hair, 7);
         }
+
+        DrawClothingDetails(model, wardrobe, jacket, pants, skeleton, ghost);
 
         if (wardrobe.Scarf.Selected != 1)
         {
@@ -279,32 +312,32 @@ internal sealed partial class Preview
         if (armored)
             DrawBrigandine(model);
 
-        var headMesh = new Model3DGroup
-        {
-            Transform = new Transform3DGroup
-            {
-                Children = { new ScaleTransform3D(1.42, 1.93, 1.31, 0, 1.40, 0), new TranslateTransform3D(0, -0.65, 0) }
-            },
-            Children = { head.Build() }
-        };
+        var headMesh = InHeadSpace(head.Build());
+        var flame = skeleton ? InHeadSpace(DrawSkullFire(detail)) : null;
         headMesh.Freeze();
         var torso = new Model3DGroup
         {
             Transform = new ScaleTransform3D(1, 0.5, 1, 0, 0.21, 0),
             Children = { model.Build() }
         };
-        var body = new Model3DGroup { Children = { torso, headMesh } };
-        body.Freeze();
-        var rig = new CharacterRig(body);
+        torso.Freeze();
+        var rig = new CharacterRig(torso, headMesh, flame, ghost);
         foreach (var side in new[] { -1, 1 })
         {
             var foot = new Shapes(detail);
             var boot = wardrobe.Shoes.Selected == 2 ? 0.18 : 0.22;
             foot.Rounded(side * 0.182, 0.025, 0.07, 0.150, boot, 0.214, shoes, 10);
             foot.Rounded(side * 0.182, 0.005, 0.095, 0.153, 0.061, 0.224, "#4F3C35", 10);
+            if (wardrobe.Shoes.Selected == 1)
+                for (var lace = 0; lace < 2; lace++)
+                    foot.Ellipsoid(side * 0.182, 0.160 - lace * 0.023, 0.19 + lace * 0.038,
+                        0.071, 0.008, 0.016, ClothShade(shoes, 1.42), 7);
+            if (wardrobe.Shoes.Selected == 2)
+                foot.Ellipsoid(side * 0.207, 0.124, 0.205, 0.033, 0.023, 0.027, ClothShade(shoes, 1.40), 9);
             if (armored)
                 foot.Rounded(side * 0.182, 0.062, 0.20, 0.151, 0.14, 0.14, "#788691", 8);
-            rig.AttachFoot(foot.Build(), side);
+            if (!ghost)
+                rig.AttachFoot(foot.Build(), side);
 
             var hand = new Shapes(detail);
             hand.Rounded(side * 0.499, 0.345, 0.068, 0.100, 0.164, 0.115,
@@ -314,6 +347,20 @@ internal sealed partial class Preview
             rig.AttachHand(hand.Build(), new Point3D(side * 0.49, 0.69, 0.015), side);
         }
         return rig;
+
+        static Model3D InHeadSpace(Model3D mesh)
+        {
+            var headSpace = new Model3DGroup
+            {
+                Transform = new Transform3DGroup
+                {
+                    Children = { new ScaleTransform3D(1.42, 1.93, 1.31, 0, 1.40, 0), new TranslateTransform3D(0, -0.65, 0) }
+                },
+                Children = { mesh }
+            };
+            headSpace.Freeze();
+            return headSpace;
+        }
     }
 
     private static void DrawBrigandine(Shapes model)
@@ -336,7 +383,14 @@ internal sealed partial class Preview
     {
         if (frame % 20 == 0)
         {
-            wardrobe.Species.Selected = frame / 20;
+            var species = frame / 20;
+            wardrobe.Species.Selected = species;
+            wardrobe.Shirt.Selected = species;
+            wardrobe.Shirt.Dye = species switch { 0 => 7, 1 => 1, 2 => 5, _ => 6 };
+            wardrobe.Pants.Dye = species switch { 0 => 4, 1 => 3, 2 => 1, _ => 5 };
+            wardrobe.Scarf.Selected = species == 2 ? 3 : 1;
+            wardrobe.Scarf.Dye = 7;
+            wardrobe.Hat.Selected = 0;
             ShowCreator();
         }
         var phase = frame % 20;

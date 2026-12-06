@@ -49,7 +49,7 @@ internal sealed partial class Preview
         var clothes = NpcWardrobe(post.Name);
         clothes.Pack.Selected = clothes.Scarf.Selected = 1;
         clothes.Shirt.Selected = index % 2 == 0 ? 2 : 4;
-        if (clothes.Species.Selected == 3)
+        if (clothes.Species.Selected == 0)
             clothes.Hair.Selected = index % 3;
         clothes.Beard.Selected = clothes.Species.Selected == 0 ? index % 2 : 0;
         var rig = Character(clothes, armored: true, ironHelmet: index % 3 != 1, detail: 8);

@@ -290,7 +290,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                     ToolsOwned.StoneAxe => 15, ToolsOwned.WoodenAxe => 11,
                     ToolsOwned.CopperPick => 10, ToolsOwned.StonePick => 9, _ => 8
                 };
-                Hit(fighter, now, 2.45f, 0.73f, damage, CombatNotice.ToolHit);
+                Hit(fighter, now, CombatAim.ToolReach, CombatAim.ToolRadius, damage, CombatNotice.ToolHit);
                 break;
             case CombatIntent.Punch when fighter.CastAt == 0 && fighter.Stamina >= 8:
                 fighter.Stamina -= 8;
@@ -332,9 +332,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
     private bool Hit(Fighter attacker, long now, float reach, float tolerance, int damage, CombatNotice notice)
     {
         var pose = attacker.Pose;
-        var source = Position(pose) + Vector3.UnitY * 1.35f;
-        var forward = new Vector3(MathF.Sin(pose.Yaw) * MathF.Cos(pose.Pitch),
-            MathF.Sin(pose.Pitch), MathF.Cos(pose.Yaw) * MathF.Cos(pose.Pitch));
+        var source = CombatAim.Eye(pose);
+        var forward = CombatAim.Forward(pose);
         var water = notice == CombatNotice.SpellHit ? CombatAim.FirstWater(source, forward, reach) : reach;
         var willDouse = water < reach && !construction.BlocksSight(source, forward, water);
         var best = willDouse ? water : reach;

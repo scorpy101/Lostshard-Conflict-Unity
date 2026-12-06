@@ -113,7 +113,7 @@ internal sealed partial class ConstructionStore
             return BuildNotice.Invalid;
         var size = WorldBlock.CellSize;
         var center = new Vector3((block.X + 0.5f) * size, (block.Y + 0.5f) * size, (block.Z + 0.5f) * size);
-        if (Vector3.DistanceSquared(center, new Vector3(actor.X, actor.Y + 1.35f, actor.Z)) > 6.1f * 6.1f)
+        if (Vector3.DistanceSquared(center, CombatAim.Eye(actor)) > 6.1f * 6.1f)
             return BuildNotice.OutOfReach;
         if (plots.Any(plot => plot.Contains(block.X, block.Z) && !CanEditPlot(plot, actorId)) ||
             WorldSites.HasPublicClaim(center.X, center.Z))

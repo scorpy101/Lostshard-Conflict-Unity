@@ -33,9 +33,8 @@ internal sealed partial class ConstructionStore
         lock (gate)
         {
             RecoverTrees(now);
-            var forward = new Vector3(MathF.Sin(pose.Yaw) * MathF.Cos(pose.Pitch), MathF.Sin(pose.Pitch),
-                MathF.Cos(pose.Yaw) * MathF.Cos(pose.Pitch));
-            var origin = new Vector3(pose.X, pose.Y + pose.EyeHeight, pose.Z);
+            var forward = CombatAim.Forward(pose);
+            var origin = CombatAim.Eye(pose);
             if (ForestRules.Aim(origin, forward, forestCuts) is not { } hit ||
                 BlocksSight(origin, forward, Math.Max(0, hit.Distance - 0.08f)))
                 return CombatNotice.HarvestMissing;

@@ -74,18 +74,19 @@ internal sealed partial class Preview
 
     private bool ToolAimsAtCreature()
     {
-        var eye = CombatEye();
-        var forward = LookDirection();
+        var pose = LocalPose();
+        var origin = CombatAim.Eye(pose);
+        var direction = CombatAim.Forward(pose);
+        var eye = new Point3D(origin.X, origin.Y, origin.Z);
+        var look = new Vector3D(direction.X, direction.Y, direction.Z);
         foreach (var actor in wildActors.Values)
         {
             var target = actor.State;
             if (target.Health == 0)
                 continue;
-            var height = HuntRules.AimHeight(target.Kind);
-            var delta = new Point3D(target.X, target.Y + height, target.Z) - eye;
-            var along = Vector3D.DotProduct(delta, forward);
-            if (along is > 0 and <= 2.65 && (delta - along * forward).Length <= 0.78 &&
-                GatheringSightClear(eye, forward, along))
+            var center = new System.Numerics.Vector3(target.X, target.Y + HuntRules.AimHeight(target.Kind), target.Z);
+            var along = CombatAim.HitSphere(origin, direction, center, CombatAim.WildlifeRadius(target.Kind, CombatAim.ToolRadius));
+            if (along < CombatAim.ToolReach && GatheringSightClear(eye, look, along))
                 return true;
         }
         return false;

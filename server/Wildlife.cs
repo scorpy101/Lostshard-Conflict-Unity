@@ -78,7 +78,7 @@ internal sealed partial class PresenceRoster
             if (mob.Health <= 0)
                 continue;
             var point = mob.Location + Vector3.UnitY * mob.AimHeight;
-            var hitWidth = HuntRules.IsPassive(mob.Kind) ? 0.48f : tolerance;
+            var hitWidth = CombatAim.WildlifeRadius(mob.Kind, tolerance);
             var along = CombatAim.HitSphere(origin, forward, point, hitWidth);
             if (along >= distance ||
                 construction.BlocksSight(origin, forward, along))

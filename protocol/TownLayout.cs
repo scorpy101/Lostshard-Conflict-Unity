@@ -12,7 +12,9 @@ public readonly record struct TownBuilding(float X, float Z, float Width, float 
         _ => Ashwatch ? 3.55 : 3.89
     };
     public const double Wall = 0.27, DoorWidth = 1.71, DoorHeight = 2.48;
-    public double TotalHeight => WallHeight + (Kind == TownBuildingKind.Watchtower ? 1.50 : 1.65);
+    public double RoofRise => Kind == TownBuildingKind.Watchtower ? 1.50 :
+        Ashwatch ? Math.Clamp(ChaosCavern.Roof(X, Z) - Floor - WallHeight - 0.035, 0.13, 1.65) : 1.65;
+    public double TotalHeight => WallHeight + RoofRise;
     public bool HasInterior => Kind != TownBuildingKind.Watchtower;
     private int Direction => NorthFacing ? -1 : 1;
     public const double UpperRise = 2.56, StairWidth = 1.24;

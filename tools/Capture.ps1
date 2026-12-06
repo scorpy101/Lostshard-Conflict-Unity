@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Output, [switch]$Network, [switch]$Combat, [switch]$Sparring, [switch]$Law, [switch]$Plots, [switch]$Travel, [switch]$Vendor, [switch]$Survival, [switch]$Digging, [switch]$Towns, [switch]$Wildlife, [switch]$Clans, [switch]$Rally, [switch]$Lan, [switch]$Interface, [switch]$Controls, [switch]$Recovery, [switch]$Doors, [switch]$Solo, [switch]$Wardrobe, [switch]$WildlifeRoster, [switch]$Landmarks, [switch]$Swimming, [switch]$ChaosHall, [switch]$Armor, [switch]$Light, [switch]$Storage, [switch]$HostMenu, [switch]$BankInteriors, [switch]$Cooking, [switch]$Underworld, [switch]$Screech, [switch]$Inventory, [switch]$Vault, [switch]$Justice, [switch]$OrderCrown, [switch]$MarketRow, [switch]$NoBuild, [string]$ArtifactsPath)
+param([Parameter(Mandatory)][string]$Output, [switch]$Network, [switch]$Combat, [switch]$Sparring, [switch]$Law, [switch]$Plots, [switch]$Travel, [switch]$Vendor, [switch]$Survival, [switch]$Digging, [switch]$Towns, [switch]$Wildlife, [switch]$Clans, [switch]$Rally, [switch]$Lan, [switch]$Interface, [switch]$Controls, [switch]$Recovery, [switch]$Doors, [switch]$Solo, [switch]$Wardrobe, [switch]$CharacterTour, [switch]$WildlifeRoster, [switch]$Landmarks, [switch]$Swimming, [switch]$ChaosHall, [switch]$Armor, [switch]$Light, [switch]$Storage, [switch]$HostMenu, [switch]$BankInteriors, [switch]$Cooking, [switch]$Underworld, [switch]$Screech, [switch]$Inventory, [switch]$Vault, [switch]$Justice, [switch]$OrderCrown, [switch]$MarketRow, [switch]$NoBuild, [string]$ArtifactsPath)
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot '../preview'
 if (!$NoBuild) {
@@ -37,6 +37,7 @@ elseif ($BankInteriors) { '--capture-bank-interiors' }
 elseif ($Landmarks) { '--capture-landmarks' }
 elseif ($WildlifeRoster) { '--capture-wildlife-roster' }
 elseif ($Wardrobe) { '--capture-wardrobe' }
+elseif ($CharacterTour) { '--capture-character-tour' }
 elseif ($Solo) { '--capture-solo' }
 elseif ($Doors) { '--capture-doors' }
 elseif ($Recovery) { '--capture-recovery' }

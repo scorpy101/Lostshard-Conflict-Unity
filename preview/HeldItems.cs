@@ -145,8 +145,8 @@ internal sealed partial class Preview
         outfit.Species.Selected switch
         {
             1 => Pick(outfit.Skin, "#EBDBBD", "#F0E5CB", "#C4BEB2", "#D9BA92", "#947C70"),
-            2 => Pick(outfit.Skin, "#C7B6A6", "#DED8BF", "#ADB8B6", "#C2A184", "#777B89"),
-            3 => Pick(outfit.Skin, "#D6BDCF", "#EBD0DC", "#B8ADCB", "#B496A9", "#846B8E"),
+            2 => Pick(outfit.Skin, "#83A368", "#ACC58A", "#78A48A", "#91A75D", "#64866E"),
+            3 => Pick(outfit.Skin, "#C6D9DD", "#DCE9E2", "#B9CFD8", "#BFC8DC", "#9BB7CC"),
             _ => Pick(outfit.Skin, "#C8915E", "#E3BE87", "#B8A180", "#A16D52", "#7D5949")
         };
 

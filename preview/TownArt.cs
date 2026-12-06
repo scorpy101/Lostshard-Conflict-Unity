@@ -139,8 +139,9 @@ internal sealed partial class Preview
         else
         {
             shapes.Roof(left - 0.30, left + house.Width + 0.30, front - house.Depth - 0.32, front + 0.32,
-                floor + height - 0.015, floor + height + 1.65, roof.Item1, roof.Item2, wall);
-            blocks.Box(x + 0.74, floor + height + 0.42, z - 0.51, 0.54, 1.53, 0.45, foundation);
+                floor + height - 0.015, floor + height + house.RoofRise, roof.Item1, roof.Item2, wall);
+            if (!house.Ashwatch)
+                blocks.Box(x + 0.74, floor + height + 0.42, z - 0.51, 0.54, 1.53, 0.45, foundation);
         }
         if (house.Kind is TownBuildingKind.Bank or TownBuildingKind.Tavern)
         {
@@ -163,7 +164,7 @@ internal sealed partial class Preview
         var outfit = NpcWardrobe(vendor.Name);
         outfit.Shirt.Selected = vendor.Trade is OrderTrade.Reagents ? 2 : vendor.Trade is OrderTrade.Meals ? 1 : 3;
         outfit.Beard.Selected = outfit.Species.Selected == 0 && vendor.Name is "David" or "Chuck" ? 2 : 0;
-        if (outfit.Species.Selected == 3)
+        if (outfit.Species.Selected == 0)
             outfit.Hair.Selected = vendor.Name is "Harry" or "Stewie" ? 2 : 0;
         outfit.Pack.Selected = outfit.Scarf.Selected = 1;
         var color = vendor.Trade switch

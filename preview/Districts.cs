@@ -92,7 +92,7 @@ internal sealed partial class Preview
             {
                 var clothes = NpcWardrobe(bank.TellerNames[i]);
                 clothes.Shirt.Selected = bank.Chaos ? i * 3 + 1 : i + 1;
-                if (clothes.Species.Selected == 3)
+                if (clothes.Species.Selected == 0)
                     clothes.Hair.Selected = i;
                 clothes.Beard.Selected = i == 0 && clothes.Species.Selected == 0 ? 1 : 0;
                 clothes.Pack.Selected = clothes.Scarf.Selected = 1;

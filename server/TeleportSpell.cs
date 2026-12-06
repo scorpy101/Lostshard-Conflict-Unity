@@ -1,4 +1,3 @@
-using System.Numerics;
 using Lostshard.Protocol;
 
 internal sealed partial class ConstructionStore
@@ -11,10 +10,8 @@ internal sealed partial class ConstructionStore
             if (profile.Feathers == 0)
                 return (CombatNotice.NoFeather, null);
 
-            var crouching = (pose.Flags & PlayerPose.Crouching) != 0;
-            var eye = new Vector3(pose.X, pose.Y + (crouching ? 1.03f : 1.48f), pose.Z);
-            var look = new Vector3(MathF.Sin(pose.Yaw) * MathF.Cos(pose.Pitch),
-                MathF.Sin(pose.Pitch), MathF.Cos(pose.Yaw) * MathF.Cos(pose.Pitch));
+            var eye = CombatAim.Eye(pose);
+            var look = CombatAim.Forward(pose);
             TravelPoint? landing = null;
             var metSurface = false;
             for (var distance = 0.2f; distance <= 15; distance += 0.12f)

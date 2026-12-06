@@ -198,9 +198,8 @@ internal sealed partial class Preview
             return;
 
         var heldTool = SelectedTool;
-        if (networked && e.ChangedButton == MouseButton.Left &&
-            (heldTool & (SurvivalRules.Picks | ToolsOwned.WoodenAxe | ToolsOwned.StoneAxe)) != 0 &&
-            (ToolAimsAtCreature() || !buildMode))
+        var gatheringTool = (heldTool & (SurvivalRules.Picks | ToolsOwned.WoodenAxe | ToolsOwned.StoneAxe)) != 0;
+        if (networked && e.ChangedButton == MouseButton.Left && gatheringTool && ToolAimsAtCreature())
         {
             QueueCombat(CombatIntent.ToolStrike, heldTool.ToString());
             e.Handled = true;
@@ -215,9 +214,10 @@ internal sealed partial class Preview
         {
             if (e.ChangedButton == MouseButton.Left)
             {
-                var tool = SelectedTool;
-                if (tool is ToolsOwned.WoodenSword or ToolsOwned.StoneSword)
-                    QueueCombat(CombatIntent.Sword, tool.ToString());
+                if (heldTool is ToolsOwned.WoodenSword or ToolsOwned.StoneSword)
+                    QueueCombat(CombatIntent.Sword, heldTool.ToString());
+                else if (gatheringTool)
+                    QueueCombat(CombatIntent.ToolStrike, heldTool.ToString());
                 else
                     QueueCombat(CombatIntent.Punch);
             }

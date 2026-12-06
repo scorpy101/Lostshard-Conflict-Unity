@@ -57,9 +57,8 @@ internal sealed partial class ConstructionStore
     {
         lock (gate)
         {
-            var point = new Vector3(pose.X, pose.Y + pose.EyeHeight, pose.Z);
-            var forward = new Vector3(MathF.Sin(pose.Yaw) * MathF.Cos(pose.Pitch), MathF.Sin(pose.Pitch),
-                MathF.Cos(pose.Yaw) * MathF.Cos(pose.Pitch));
+            var point = CombatAim.Eye(pose);
+            var forward = CombatAim.Forward(pose);
             HarvestNode? target = null;
             var distance = SurvivalRules.GatherReach;
             foreach (var node in SurvivalRules.Nodes)

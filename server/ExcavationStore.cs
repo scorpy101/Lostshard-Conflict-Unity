@@ -40,9 +40,8 @@ internal sealed partial class ConstructionStore
         if (excavations.Count >= ConstructionWire.MaxExcavations)
             return BuildNotice.LimitReached;
 
-        var eye = new Vector3(actor.X, actor.Y + ((actor.Flags & PlayerPose.Crouching) != 0 ? 1.03f : 1.48f), actor.Z);
-        var look = new Vector3(MathF.Sin(actor.Yaw) * MathF.Cos(actor.Pitch),
-            MathF.Sin(actor.Pitch), MathF.Cos(actor.Yaw) * MathF.Cos(actor.Pitch));
+        var eye = CombatAim.Eye(actor);
+        var look = CombatAim.Forward(actor);
         if (FindDigTarget(eye, look) != cell)
             return BuildNotice.AimAtTerrain;
 

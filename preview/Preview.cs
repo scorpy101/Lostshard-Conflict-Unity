@@ -25,6 +25,8 @@ internal sealed partial class Preview : Window
     private readonly Wardrobe wardrobe = new();
     private CharacterRig? creatorRig;
     private readonly Border sidebar;
+    private FrameworkElement? shoesRow;
+    private static readonly Model3D creatorDais = Dais();
 
     [STAThread]
     public static void Main(string[] args)
@@ -282,7 +284,7 @@ internal sealed partial class Preview : Window
         playControls.Visibility = Visibility.Collapsed;
         starterGuide.Visibility = Visibility.Collapsed;
         avatar.Transform = Transform3D.Identity;
-        scenery.Content = Dais();
+        scenery.Content = creatorDais;
         RefreshCreator();
         panel.Children.Clear();
         panel.Children.Add(Label("LOSTSHARD", 32, "#F2E2B4"));
@@ -334,6 +336,8 @@ internal sealed partial class Preview : Window
             if (choices.SelectedIndex >= 0)
             {
                 slot.Selected = choices.SelectedIndex;
+                if (slot == wardrobe.Species && shoesRow is not null)
+                    shoesRow.Visibility = slot.Selected == 3 ? Visibility.Collapsed : Visibility.Visible;
                 RefreshCreator();
                 SavePreferences();
             }
@@ -342,9 +346,25 @@ internal sealed partial class Preview : Window
         {
             var dye = new ComboBox
             {
-                ItemsSource = Wardrobe.DyeNames, SelectedIndex = slot.Dye, Width = 78,
-                FontSize = 12, MinHeight = 23, Margin = new Thickness(5, 0, 0, 0)
+                Width = 92, FontSize = 11, MinHeight = 23, Margin = new Thickness(5, 0, 0, 0)
             };
+            for (var i = 0; i < Wardrobe.DyeNames.Length; i++)
+            {
+                var name = Wardrobe.DyeNames[i];
+                var swatch = new Border
+                {
+                    Width = 9, Height = 9, Margin = new Thickness(0, 0, 4, 0),
+                    Background = Brush(Wardrobe.DyeSwatch(i)), VerticalAlignment = VerticalAlignment.Center,
+                    CornerRadius = new CornerRadius(2)
+                };
+                var swatchRow = new StackPanel { Orientation = Orientation.Horizontal };
+                swatchRow.Children.Add(swatch);
+                swatchRow.Children.Add(new TextBlock { Text = name });
+                var entry = new ComboBoxItem { Content = swatchRow };
+                System.Windows.Automation.AutomationProperties.SetName(entry, name);
+                dye.Items.Add(entry);
+            }
+            dye.SelectedIndex = slot.Dye;
             DockPanel.SetDock(dye, Dock.Right);
             System.Windows.Automation.AutomationProperties.SetName(dye, $"{slot.Name} color");
             var none = Array.IndexOf(slot.Options, "None");
@@ -361,6 +381,11 @@ internal sealed partial class Preview : Window
             row.Children.Add(dye);
         }
         row.Children.Add(choices);
+        if (slot == wardrobe.Shoes)
+        {
+            shoesRow = row;
+            row.Visibility = wardrobe.Species.Selected == 3 ? Visibility.Collapsed : Visibility.Visible;
+        }
         target.Children.Add(row);
     }
 
@@ -435,6 +460,7 @@ internal sealed partial class Preview : Window
             "--capture-recovery" => CaptureRecoveryFrame,
             "--capture-doors" => CaptureDoorFrame,
             "--capture-wardrobe" => CaptureWardrobeFrame,
+            "--capture-character-tour" => CaptureCharacterTourFrame,
             "--capture-landmarks" => CaptureLandmarkFrame,
             "--capture-order-crown" => CaptureCrownFrame,
             "--capture-bank-interiors" => CaptureBankInteriorFrame,
@@ -524,10 +550,11 @@ internal sealed partial class Preview : Window
 
     private static Model3DGroup Dais()
     {
-        var blocks = new Blocks();
-        blocks.Box(-1.12, -0.2, -0.9, 2.24, 0.2, 1.8, "#546C62");
-        blocks.Box(-0.92, -0.35, -0.72, 1.84, 0.15, 1.44, "#334D4C");
-        return blocks.Build();
+        var stone = new Shapes();
+        stone.Form(0, -0.22, 0, 1.36, 0.22, 1.07, "#746A61", 26);
+        stone.Form(0, -0.34, 0, 1.27, 0.17, 1.03, "#514E4F", 26);
+        stone.Form(0, -0.105, 0, 1.33, 0.066, 1.07, "#B38E64", 26);
+        return stone.Build();
     }
 
 }
