@@ -12,7 +12,7 @@ internal sealed partial class Preview
     private sealed record PlayerOptions(double Sensitivity = 1, double FieldOfView = 73, double Volume = 0.65,
         bool InvertY = false, bool ShowControls = false, Key Sprint = Key.LeftShift, Key Crouch = Key.LeftCtrl,
         bool ShortView = false, bool ShowFps = false, bool SmoothEdges = false);
-    private sealed record PreferenceFile(PlayerOptions Options, Slot[] Hotbar, int[] Appearance, int Dyes = 0);
+    private sealed record PreferenceFile(PlayerOptions Options, Slot[] Hotbar, int? Species = null, [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int[]? Appearance = null);
     private enum AudioCue { Jump, Strike, Spell, Block, Impact, Hurt, Splash }
     private PlayerOptions options = new(ShortView: System.Windows.Media.RenderCapability.Tier == 0);
     private string? preferencePath, worldHotbarPath;
@@ -47,11 +47,8 @@ internal sealed partial class Preview
                     Crouch = CanRebindMovement(values.Crouch) && values.Sprint != values.Crouch ? values.Crouch : Key.LeftCtrl
                 };
             quickSlots = profileHotbar = ValidHotbar(saved.Hotbar);
-            if (saved.Appearance is { } appearance)
-                foreach (var (slot, index) in wardrobe.Slots.Select((slot, index) => (slot, index)))
-                    if (index < appearance.Length)
-                        slot.Selected = Math.Clamp(appearance[index], 0, slot.Options.Length - 1);
-            wardrobe.Dyes = Math.Clamp(saved.Dyes, 0, (1 << 21) - 1);
+            var formerSpecies = saved.Appearance is { Length: > 11 } appearance ? appearance[11] : 0;
+            species = (AdventurerSpecies)Math.Clamp(saved.Species ?? formerSpecies, 0, SpeciesNames.Length - 1);
             ApplyGraphicsOptions();
             ShowCreator();
         }
@@ -92,7 +89,7 @@ internal sealed partial class Preview
             return;
         try
         {
-            var file = new PreferenceFile(options, profileHotbar ?? quickSlots, wardrobe.Slots.Select(slot => slot.Selected).ToArray(), wardrobe.Dyes);
+            var file = new PreferenceFile(options, profileHotbar ?? quickSlots, (int)species);
             if (worldHotbarPath is { } path)
             {
                 File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(quickSlots));

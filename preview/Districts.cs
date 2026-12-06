@@ -65,7 +65,7 @@ internal sealed partial class Preview
             district.Children.Add(HallMerchant(ChaosHall.Smith, smith: true));
             district.Children.Add(HallMerchant(ChaosHall.MagicShop, smith: false));
             district.Children.Add(AtTownPoint(VendorModel("#824A52"), TownLayout.AshShopX, TownLayout.AshShopZ, floor: ChaosCavern.Floor));
-            district.Children.Add(AtTownPoint(Character(NpcWardrobe("Ashwatch outfitter"), detail: 12).Model,
+            district.Children.Add(AtTownPoint(Character(NpcSpecies("Ashwatch outfitter"), TownRole.Vendor, detail: 16).Model,
                 TownLayout.AshShopX, TownLayout.AshShopZ - 0.76, playerScale: true, floor: ChaosCavern.Floor));
             district.Children.Add(AtTownPoint(WorkbenchModel(), TownLayout.AshBenchX, TownLayout.AshBenchZ, floor: ChaosCavern.Floor));
         }
@@ -90,13 +90,7 @@ internal sealed partial class Preview
         {
             for (var i = 0; i < bank.Counters.Length; i++)
             {
-                var clothes = NpcWardrobe(bank.TellerNames[i]);
-                clothes.Shirt.Selected = bank.Chaos ? i * 3 + 1 : i + 1;
-                if (clothes.Species.Selected == 0)
-                    clothes.Hair.Selected = i;
-                clothes.Beard.Selected = i == 0 && clothes.Species.Selected == 0 ? 1 : 0;
-                clothes.Pack.Selected = clothes.Scarf.Selected = 1;
-                district.Children.Add(AtTownPoint(Character(clothes, detail: 12).Model,
+                district.Children.Add(AtTownPoint(Character(NpcSpecies(bank.TellerNames[i]), TownRole.Vendor, detail: 16).Model,
                     bank.X + bank.Counters[i], bank.Z - 0.84, playerScale: true, floor: bank.Floor + TownBank.TellerPlatform));
             }
             district.Children.Add(DrawTownBank(bank));
@@ -131,7 +125,7 @@ internal sealed partial class Preview
         shop.Transform = Located(new Point3D(MarketStatus.ShopX,
             GroundAt(MarketStatus.ShopX, MarketStatus.ShopZ), MarketStatus.ShopZ), 0);
         group.Children.Add(shop);
-        group.Children.Add(AtTownPoint(Character(NpcWardrobe("Willowbank outfitter"), detail: 12).Model,
+        group.Children.Add(AtTownPoint(Character(NpcSpecies("Willowbank outfitter"), TownRole.Vendor, detail: 16).Model,
             MarketStatus.ShopX, MarketStatus.ShopZ - 0.78, playerScale: true));
         group.Freeze();
         return group;

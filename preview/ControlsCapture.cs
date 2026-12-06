@@ -16,7 +16,7 @@ internal sealed partial class Preview
             case < 10:
                 if (frame is 0 or 3 or 6 or 9)
                 {
-                    wardrobe.Species.Selected = frame / 3;
+                    species = (AdventurerSpecies)(frame / 3);
                     RefreshCreator();
                 }
                 orbitAngle = 0.37 + frame * Math.Tau / 9;

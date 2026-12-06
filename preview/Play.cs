@@ -60,9 +60,9 @@ internal sealed partial class Preview
             position = SpawnPoint(RespawnSite.Blue);
         yaw = networked ? 0 : Math.PI + 0.035;
         pitch = -0.04;
-        playerRig = Character(wardrobe);
+        playerRig = Character(species);
         repeatingChop = repeatingMining = false;
-        bareHand = HandMesh(wardrobe);
+        bareHand = HandMesh(species);
         animationTime = 0;
         inventoryOpen = false;
         openChest = null;

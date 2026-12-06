@@ -41,13 +41,8 @@ internal sealed partial class Preview
 
     private static Model3D HallMerchant(TravelPoint point, bool smith)
     {
-        var outfit = NpcWardrobe(smith ? "Bunt" : "Marvin");
-        outfit.Shirt.Selected = smith ? 1 : 4;
-        outfit.Beard.Selected = smith ? 2 : 0;
-        outfit.Hat.Selected = smith ? 0 : 4;
-        outfit.Pack.Selected = 1;
         var shop = new Model3DGroup();
-        shop.Children.Add(AtTownPoint(Character(outfit, detail: 12).Model, point.X, point.Z - 0.12,
+        shop.Children.Add(AtTownPoint(Character(NpcSpecies(smith ? "Bunt" : "Marvin"), TownRole.Vendor, detail: 16).Model, point.X, point.Z - 0.12,
             playerScale: true, floor: point.Y));
         var props = smith ? WorkbenchModel() : VendorModel("#735782");
         shop.Children.Add(new Model3DGroup

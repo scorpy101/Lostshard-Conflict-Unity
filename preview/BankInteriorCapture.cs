@@ -57,5 +57,8 @@ internal sealed partial class Preview
             yaw = Math.PI + (phase - 27) * 0.057;
         AnimateClouds(frame * 0.125);
         ViewPlayer();
+        if (phase == 12 && !townLabels.Any(entry =>
+            bank.TellerNames.Contains(entry.Key.Text) && entry.Value.Visibility == System.Windows.Visibility.Visible))
+            throw new InvalidOperationException("The visible bank tellers had no floating names.");
     }
 }

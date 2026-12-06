@@ -13,12 +13,9 @@ See [README.md](README.md) for controls and [DESIGN.md](DESIGN.md) for the broad
 
 ## Current playtest
 
-- Species are Ragdoll, Flame Skull, Lizard, and Ghost, with round heads and playful expressions. The ghost hovers without feet. Species use the same combat and movement rules. Character creation offers independent dyes for shirt, pants, shoes, scarf, belt, hat, and pack. Accessories support None. Existing profiles keep their selected slots and use original colors until dyed. Protocol **37** sends the dye data to other players. Restart the standalone server when updating.
-- Guards, merchants, and tellers have stable varied species assignments. Player-sized characters render about 10% smaller, wildlife about 12% smaller, and Order houses have taller eaves. The current Order wall footprint is retained for the scale comparison.
-
-- Character art is awaiting the next reference pictures. The four species, independently saved dyes, accessory toggles, shared hitbox, and in-world scale are in place for the next visual pass.
-- Combat, gathering, excavation, and Teleport use the same standing or crouched viewpoint as the client. Picks and axes can collect resources from a normal attack stance and still strike when aimed at a reachable creature.
-- Earlier ZIP checkpoints are in `Checkpoints/`. Current source is tracked separately at [Lostshard-Game](https://github.com/scorpy101/Lostshard-Game).
+- The creator now selects a fixed Ragdoll, Flame Skull, Lizard, or Ghost. The supplied reference sheets are the visual guide. Older profiles retain their species. Clothing and dyes have been removed from the creator and base player models. The wire remains v37 and older appearance codes still resolve to their species.
+- Guards, merchants, and tellers share the four models and have floating names. Protective shoulder and chest pieces distinguish guards. Trader caps distinguish merchants and tellers. Iron brigandine retains its gameplay effect on players.
+- Combat, gathering, excavation, and Teleport use the same standing or crouched viewpoint as the client. Earlier ZIP checkpoints are in `Checkpoints/`. Current source is tracked at [Lostshard-Game](https://github.com/scorpy101/Lostshard-Game).
 
 ## Current Order and Chaos work
 

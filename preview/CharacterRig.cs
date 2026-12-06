@@ -1,0 +1,119 @@
+using System.Windows.Media.Media3D;
+
+namespace Lostshard.Preview;
+
+internal sealed class CharacterRig
+{
+    private readonly Model3DGroup body = new();
+    private readonly List<(AxisAngleRotation3D Rotation, int Side)> hands = [];
+    private readonly List<(TranslateTransform3D Offset, int Side)> feet = [];
+    private readonly TranslateTransform3D bob = new();
+    private readonly AxisAngleRotation3D swimTilt = new(new Vector3D(1, 0, 0), 0);
+    private readonly AxisAngleRotation3D headTilt = new(new Vector3D(0, 0, 1), 0);
+    private readonly AxisAngleRotation3D headNod = new(new Vector3D(1, 0, 0), 0);
+    private readonly ScaleTransform3D flameMotion = new(1, 1, 1, 0, 1.75, 0);
+    private readonly bool floating, flaming;
+    public Model3DGroup Model { get; } = new();
+    private readonly Model3DGroup rightHand = new()
+    {
+        Transform = new Transform3DGroup
+        {
+            Children = { new ScaleTransform3D(0.58, 0.58, 0.58),
+                new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 65)),
+                new TranslateTransform3D(-0.51, 0.50, 0.135) }
+        }
+    };
+    private Model3D? heldMesh;
+
+    public void Hold(Model3D? mesh)
+    {
+        if (heldMesh == mesh)
+            return;
+        heldMesh = mesh;
+        rightHand.Children.Clear();
+        if (mesh is not null)
+            rightHand.Children.Add(mesh);
+    }
+
+    public CharacterRig(Model3D torso, Model3D head, Model3D? flame, bool floating)
+    {
+        this.floating = floating;
+        flaming = flame is not null;
+        if (floating)
+            bob.OffsetY = 0.22;
+        Model.Children.Add(body);
+        body.Transform = new Transform3DGroup
+        {
+            Children = { new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
+                new ScaleTransform3D(1.12, 0.86, 1.10), bob }
+        };
+        var headPivot = new Point3D(0, 1.03, 0);
+        body.Children.Add(torso);
+        var face = new Model3DGroup
+        {
+            Transform = new Transform3DGroup
+            {
+                Children = { new RotateTransform3D(headTilt, headPivot), new RotateTransform3D(headNod, headPivot) }
+            },
+            Children = { head }
+        };
+        if (flame is not null)
+            face.Children.Add(new Model3DGroup { Transform = flameMotion, Children = { flame } });
+        body.Children.Add(face);
+    }
+
+    public void AttachHand(Model3D model, Point3D pivot, int side)
+    {
+        var rotation = new AxisAngleRotation3D(new Vector3D(1, 0, 0), 0);
+        var joint = new Model3DGroup
+        {
+            Transform = new RotateTransform3D(rotation, pivot)
+        };
+        joint.Children.Add(model);
+        if (side == -1)
+            joint.Children.Add(rightHand);
+        body.Children.Add(joint);
+        hands.Add((rotation, side));
+    }
+
+    public void AttachFoot(Model3D mesh, int side)
+    {
+        var offset = new TranslateTransform3D();
+        body.Children.Add(new Model3DGroup { Transform = offset, Children = { mesh } });
+        feet.Add((offset, side));
+    }
+
+    public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0, bool swimming = false, double? swordStroke = null)
+    {
+        var stride = Math.Sin(stridePhase);
+        swimTilt.Angle = swimming ? 30 + Math.Sin(time * 6) * 5 : 0;
+        bob.OffsetY = floating ? 0.22 + Math.Sin(time * 2.6) * 0.045 :
+            airborne ? 0 : Math.Abs(stride) * gait * 0.052 + Math.Sin(time * 3) * 0.014;
+        if (flaming)
+        {
+            flameMotion.ScaleY = 1 + Math.Sin(time * 11) * 0.056 + Math.Sin(time * 6.3) * 0.041;
+            flameMotion.ScaleX = 1 + Math.Sin(time * 8) * 0.035;
+        }
+        headTilt.Angle = stride * gait * 3.2 + Math.Sin(time * 1.41) * 2.4;
+        headNod.Angle = swimming ? -12 : airborne ? -5 : Math.Sin(time * 2.6 + stride) * 2.2;
+        foreach (var (rotation, side) in hands)
+        {
+            rotation.Angle = airborne ? -28 - side * 10
+                : -side * stride * gait * 28 + Math.Sin(time * 2.2 + side) * (1 - Math.Min(gait, 1)) * 3;
+            if (swimming)
+                rotation.Angle = -25 + Math.Sin(time * 8 + side * Math.PI / 2) * 54;
+            if (side == -1)
+                rotation.Angle += swordStroke is { } stroke ? stroke * 74 : -swing * 112;
+        }
+        foreach (var (offset, side) in feet)
+        {
+            offset.OffsetZ = airborne ? side * 0.12 : side * stride * gait * 0.23;
+            offset.OffsetY = airborne ? (side < 0 ? 0.14 : 0.06) : Math.Max(0, side * stride) * gait * 0.13;
+            if (swimming)
+            {
+                offset.OffsetZ = -0.10;
+                offset.OffsetY = Math.Sin(time * 12 + side * Math.PI / 2) * 0.09;
+            }
+        }
+    }
+}

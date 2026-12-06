@@ -28,7 +28,7 @@ internal sealed partial class Preview
 
     private long nextPresence;
 
-    private int localOutfitCode, localOutfitDyes;
+    private int localOutfitCode;
 
 
 
@@ -60,7 +60,7 @@ internal sealed partial class Preview
         return new PlayerPose(localPlayerId, (float)position.X, (float)position.Y, (float)position.Z,
 
             (float)Math.IEEERemainder(yaw, 2 * Math.PI), flags, localOutfitCode, (float)pitch,
-            (byte)((byte)HeldAppearance() | strikeSequence << 4), localOutfitDyes);
+            (byte)((byte)HeldAppearance() | strikeSequence << 4));
 
     }
 
@@ -180,7 +180,7 @@ internal sealed partial class Preview
 
             active.Add(pose.Id);
 
-            if (!remoteCharacters.TryGetValue(pose.Id, out var remote) || remote.Outfit != pose.Outfit || remote.Dyes != pose.Dyes || remote.Armored != pose.Armored)
+            if (!remoteCharacters.TryGetValue(pose.Id, out var remote) || remote.Species != OutfitSpecies(pose.Outfit))
 
             {
 
@@ -188,7 +188,7 @@ internal sealed partial class Preview
 
                     viewport.Children.Remove(remote.Visual);
 
-                remote = new RemoteCharacter(Character(Wardrobe.Decode(pose.Outfit, pose.Dyes), pose.Armored, detail: 16), pose);
+                remote = new RemoteCharacter(Character(OutfitSpecies(pose.Outfit), detail: 18), pose);
 
                 remoteCharacters[pose.Id] = remote;
 
@@ -308,9 +308,7 @@ internal sealed partial class Preview
 
 
 
-        public int Outfit { get; }
-        public int Dyes { get; }
-        public bool Armored { get; }
+        public AdventurerSpecies Species { get; }
 
         public ModelVisual3D Visual { get; }
 
@@ -326,9 +324,7 @@ internal sealed partial class Preview
 
             Target = pose;
 
-            Outfit = pose.Outfit;
-            Dyes = pose.Dyes;
-            Armored = pose.Armored;
+            Species = OutfitSpecies(pose.Outfit);
 
             translation = new TranslateTransform3D(pose.X, pose.Y, pose.Z);
 

@@ -46,13 +46,7 @@ internal sealed partial class Preview
 
     private static TownGuardVisual MakeGuard(int index, GuardPost post)
     {
-        var clothes = NpcWardrobe(post.Name);
-        clothes.Pack.Selected = clothes.Scarf.Selected = 1;
-        clothes.Shirt.Selected = index % 2 == 0 ? 2 : 4;
-        if (clothes.Species.Selected == 0)
-            clothes.Hair.Selected = index % 3;
-        clothes.Beard.Selected = clothes.Species.Selected == 0 ? index % 2 : 0;
-        var rig = Character(clothes, armored: true, ironHelmet: index % 3 != 1, detail: 8);
+        var rig = Character(NpcSpecies(post.Name), TownRole.Guard, detail: 12);
         var restAngle = post.Facing;
         var facing = new AxisAngleRotation3D(new Vector3D(0, 1, 0), restAngle);
         var model = new ModelVisual3D

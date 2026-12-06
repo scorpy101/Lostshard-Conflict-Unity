@@ -12,25 +12,25 @@ internal sealed partial class Preview
         {
             StartPlay(false);
             thirdPerson = true;
-            position = GroundPoint(TownBanks.Order.X + 0.8, TownBanks.Order.DoorZ + 4.7);
+            position = GroundPoint(TownBanks.Order.X + 0.8, TownBanks.Order.DoorZ + 1.95);
             yaw = Math.PI;
             pitch = -0.04;
-            Dress(0, 7, 5);
+            Dress((AdventurerSpecies)0);
         }
         if (frame < 30)
         {
             if (frame < 17)
                 Walk();
             ViewPlayer();
-            var eye = position + new Vector3D(2.2, 1.35, 2.8 - frame * 0.022);
-            var target = position + new Vector3D(-0.90, 0.98, -1.62);
+            var eye = position + new Vector3D(-3.5 + frame * 0.026, 1.42, 0.68);
+            var target = position + new Vector3D(-1.35, 0.94, -0.55);
             SetCamera(eye, target - eye, 68);
         }
         else if (frame < 53)
         {
             if (frame == 30)
             {
-                Dress(3, 6, 5);
+                Dress((AdventurerSpecies)3);
                 position = GroundPoint(TownBanks.Order.X - 0.85, TownBanks.Order.DoorZ + 1.25);
                 yaw = Math.PI;
                 grounded = true;
@@ -38,14 +38,14 @@ internal sealed partial class Preview
             }
             Walk();
             ViewPlayer();
-            var eye = position + new Vector3D(1.2, 1.52, 2.6);
-            SetCamera(eye, position + new Vector3D(0.55, 1.32, -1.05) - eye, 66);
+            var eye = new Point3D(TownBanks.Order.X - 1.75, position.Y + 1.40, TownBanks.Order.DoorZ - 0.50);
+            SetCamera(eye, new Point3D(TownBanks.Order.X + 0.36, position.Y + 1.35, TownBanks.Order.Z) - eye, 68);
         }
         else
         {
             if (frame == 53)
             {
-                Dress(2, 5, 3);
+                Dress((AdventurerSpecies)2);
                 position = GroundPoint(-14.4, -6.3);
                 yaw = -Math.PI / 2;
                 grounded = true;
@@ -67,16 +67,10 @@ internal sealed partial class Preview
         AnimateClouds(animationTime);
         hotbar.Visibility = aimMarker.Visibility = Visibility.Collapsed;
 
-        void Dress(int species, int shirtDye, int lowerDye)
+        void Dress(AdventurerSpecies look)
         {
-            wardrobe.Species.Selected = species;
-            wardrobe.Shirt.Selected = 2;
-            wardrobe.Shirt.Dye = shirtDye;
-            wardrobe.Pants.Dye = lowerDye;
-            wardrobe.Shoes.Dye = 1;
-            wardrobe.Scarf.Selected = species == 2 ? 3 : 1;
-            wardrobe.Scarf.Dye = 7;
-            playerRig = Character(wardrobe);
+            species = look;
+            playerRig = Character(species);
         }
 
         void Walk()

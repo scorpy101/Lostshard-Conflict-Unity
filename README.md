@@ -7,7 +7,7 @@ A Windows client and dedicated server built with .NET 10. [Game design](DESIGN.m
 Install the .NET 10 SDK, then open this standalone folder in File Explorer.
 
 1. Double-click the **Lostshard** desktop shortcut or **Start-Preview.cmd**.
-2. Customize your adventurer and choose **Play Solo**. Select a species and clothing pieces in the character creator. Each item has its own dye picker, and accessories can be set to **None**. The game starts its private host automatically and uses the same gameplay rules as multiplayer.
+2. Customize your adventurer and choose **Play Solo**. Select Ragdoll, Flame Skull, Lizard, or Ghost in the character creator. Each uses its own fixed appearance. The game starts its private host automatically and uses the same gameplay rules as multiplayer.
 3. A fresh adventurer starts empty-handed. Get close to the bottom of a tree, hold **left click**, then press **E** near the fallen timber.
 4. Open **I** to craft wooden planks, sticks, and a wooden pickaxe. Drag the pickaxe to any hotbar slot and select it and left-click a stone deposit. Use the stone to craft your next tools. Craft a wooden or stone sword if you're heading into combat.
 5. Open **I → Land claim** in the wilderness when you're ready to build.

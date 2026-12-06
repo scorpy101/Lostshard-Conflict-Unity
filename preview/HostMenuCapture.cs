@@ -15,9 +15,7 @@ internal sealed partial class Preview
         var distance = CombatAim.HitAdventurer(eye, System.Numerics.Vector3.UnitZ, adventurer, 0.2f);
         for (var species = 0; species < 4; species++)
         {
-            var appearance = new Wardrobe();
-            appearance.Species.Selected = species;
-            var other = adventurer with { Outfit = appearance.Encode(), Dyes = species };
+            var other = adventurer with { Outfit = SpeciesOutfit((AdventurerSpecies)species) };
             if (CombatAim.HitAdventurer(eye, System.Numerics.Vector3.UnitZ, other, 0.2f) != distance)
                 throw new InvalidOperationException("Species cosmetics changed the common player hitbox.");
         }
@@ -47,13 +45,7 @@ internal sealed partial class Preview
                         var invitation = managedInvite;
                         if (!ServerTarget.TryInvite("127.0.0.1", invitation, out var guestTarget, port))
                             throw new InvalidOperationException("A guest could not use the host invitation.");
-                        var guestLook = new Wardrobe();
-                        guestLook.Species.Selected = 3;
-                        guestLook.Shirt.Dye = 5;
-                        guestLook.Pants.Dye = 2;
-                        guestLook.Pack.Selected = 2;
-                        guestLook.Pack.Dye = 6;
-                        var guest = LocalPose() with { Id = Guid.NewGuid(), Outfit = guestLook.Encode(), Dyes = guestLook.Dyes };
+                        var guest = LocalPose() with { Id = Guid.NewGuid(), Outfit = SpeciesOutfit(AdventurerSpecies.Ghost) };
                         using (var channel = PresenceWire.OpenChannelAsync(guestTarget).GetAwaiter().GetResult())
                         {
                             var firstPoll = channel.ExchangeAsync(guest).GetAwaiter().GetResult();
@@ -61,13 +53,11 @@ internal sealed partial class Preview
                             if (firstPoll.Combat.Health == 0 || joined.Combat.IsOperator ||
                                 joined.Combat.OperatorReply != "Operator permission required.")
                                 throw new InvalidOperationException("The persistent guest session did not preserve player permissions.");
-                            var witness = guest with { Id = Guid.NewGuid(), Outfit = 0, Dyes = 0 };
+                            var witness = guest with { Id = Guid.NewGuid(), Outfit = 0 };
                             var visible = PresenceWire.ExchangeAsync(witness, server: guestTarget).GetAwaiter().GetResult();
                             var sent = visible.Players.Single(other => other.Id == PlayerIdentity.PublicId(guest.Id));
-                            var received = Wardrobe.Decode(sent.Outfit, sent.Dyes);
-                            if (received.Species.Selected != 3 || received.Shirt.Dye != 5 || received.Pants.Dye != 2 ||
-                                received.Pack.Selected != 2 || received.Pack.Dye != 6 || received.Scarf.Selected != 1)
-                                throw new InvalidOperationException("The guest's appearance did not survive the protocol round trip.");
+                            if (OutfitSpecies(sent.Outfit) != AdventurerSpecies.Ghost)
+                                throw new InvalidOperationException("The guest's species did not survive the protocol round trip.");
                             var world = ConstructionWire.RequestAsync(BuildAction.Read, server: guestTarget).GetAwaiter().GetResult();
                             if (world.Blocks is null || channel.ExchangeAsync(guest).GetAwaiter().GetResult().Combat.Health == 0)
                                 throw new InvalidOperationException("A guest could not read construction while connected to presence.");

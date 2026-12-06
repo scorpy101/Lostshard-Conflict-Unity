@@ -69,8 +69,7 @@ internal sealed partial class Preview
     private void EnterNetwork(BuildSnapshot snapshot)
     {
         networked = true;
-        localOutfitCode = wardrobe.Encode();
-        localOutfitDyes = wardrobe.Dyes;
+        localOutfitCode = SpeciesOutfit(species);
         constructionRevision = 0;
         plotBordersVisible = false;
         AcceptSnapshot(snapshot);

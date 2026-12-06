@@ -22,10 +22,9 @@ internal sealed partial class Preview : Window
     private readonly Model3DGroup landscape = new();
     private readonly Model3DGroup nearbyLandmark = Terrain();
     private readonly Dictionary<(int X, int Z), Model3DGroup> visibleTerrain = [];
-    private readonly Wardrobe wardrobe = new();
+    private AdventurerSpecies species;
     private CharacterRig? creatorRig;
     private readonly Border sidebar;
-    private FrameworkElement? shoesRow;
     private static readonly Model3D creatorDais = Dais();
 
     [STAThread]
@@ -125,6 +124,7 @@ internal sealed partial class Preview : Window
         viewport.IsHitTestVisible = false;
         RenderOptions.SetEdgeMode(viewport, EdgeMode.Aliased);
         root.Children.Add(viewport);
+        root.Children.Add(townNameplates);
         root.Children.Add(hurtOverlay);
         root.Children.Add(confirmedHit);
         viewport.Camera = gameCamera;
@@ -292,11 +292,18 @@ internal sealed partial class Preview : Window
         heading.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(heading);
         joinStatus.Text = "";
-        var drawer = new StackPanel();
-        foreach (var slot in wardrobe.Slots.Where(slot => slot != wardrobe.Species).Prepend(wardrobe.Species))
-            AddWardrobeRow(slot, drawer);
-        panel.Children.Add(new ScrollViewer { Content = drawer, MaxHeight = 222,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        panel.Children.Add(Label("Species", 13, "#D0E3DA"));
+        var choices = new ComboBox { ItemsSource = SpeciesNames, SelectedIndex = (int)species, MinHeight = 32 };
+        System.Windows.Automation.AutomationProperties.SetName(choices, "Species");
+        choices.SelectionChanged += (_, _) =>
+        {
+            if (choices.SelectedIndex < 0)
+                return;
+            species = (AdventurerSpecies)choices.SelectedIndex;
+            RefreshCreator();
+            SavePreferences();
+        };
+        panel.Children.Add(choices);
         var solo = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 4, 0, 0) };
         AddInventoryAction(solo, "Play Solo", () => _ = JoinSolo());
         AddInventoryAction(solo, "Solo Worlds", ShowSoloWorlds);
@@ -311,82 +318,8 @@ internal sealed partial class Preview : Window
 
     private void RefreshCreator()
     {
-        creatorRig = Character(wardrobe);
+        creatorRig = Character(species);
         avatar.Content = creatorRig.Model;
-    }
-
-    private void AddWardrobeRow(WardrobeSlot slot, Panel target)
-    {
-        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-        var label = Label(slot.Name, 13, "#D0E3DA");
-        label.Width = 70;
-        label.VerticalAlignment = VerticalAlignment.Center;
-        row.Children.Add(label);
-        var choices = new ComboBox
-        {
-            ItemsSource = slot.Options,
-            SelectedIndex = slot.Selected,
-            FontSize = 13,
-            MinHeight = 23,
-            Padding = new Thickness(5, 1, 3, 1)
-        };
-        System.Windows.Automation.AutomationProperties.SetName(choices, slot.Name);
-        choices.SelectionChanged += (_, _) =>
-        {
-            if (choices.SelectedIndex >= 0)
-            {
-                slot.Selected = choices.SelectedIndex;
-                if (slot == wardrobe.Species && shoesRow is not null)
-                    shoesRow.Visibility = slot.Selected == 3 ? Visibility.Collapsed : Visibility.Visible;
-                RefreshCreator();
-                SavePreferences();
-            }
-        };
-        if (wardrobe.DyeSlots.Contains(slot))
-        {
-            var dye = new ComboBox
-            {
-                Width = 92, FontSize = 11, MinHeight = 23, Margin = new Thickness(5, 0, 0, 0)
-            };
-            for (var i = 0; i < Wardrobe.DyeNames.Length; i++)
-            {
-                var name = Wardrobe.DyeNames[i];
-                var swatch = new Border
-                {
-                    Width = 9, Height = 9, Margin = new Thickness(0, 0, 4, 0),
-                    Background = Brush(Wardrobe.DyeSwatch(i)), VerticalAlignment = VerticalAlignment.Center,
-                    CornerRadius = new CornerRadius(2)
-                };
-                var swatchRow = new StackPanel { Orientation = Orientation.Horizontal };
-                swatchRow.Children.Add(swatch);
-                swatchRow.Children.Add(new TextBlock { Text = name });
-                var entry = new ComboBoxItem { Content = swatchRow };
-                System.Windows.Automation.AutomationProperties.SetName(entry, name);
-                dye.Items.Add(entry);
-            }
-            dye.SelectedIndex = slot.Dye;
-            DockPanel.SetDock(dye, Dock.Right);
-            System.Windows.Automation.AutomationProperties.SetName(dye, $"{slot.Name} color");
-            var none = Array.IndexOf(slot.Options, "None");
-            dye.IsEnabled = slot.Selected != none;
-            choices.SelectionChanged += (_, _) => dye.IsEnabled = slot.Selected != none;
-            dye.SelectionChanged += (_, _) =>
-            {
-                if (dye.SelectedIndex < 0)
-                    return;
-                slot.Dye = dye.SelectedIndex;
-                RefreshCreator();
-                SavePreferences();
-            };
-            row.Children.Add(dye);
-        }
-        row.Children.Add(choices);
-        if (slot == wardrobe.Shoes)
-        {
-            shoesRow = row;
-            row.Visibility = wardrobe.Species.Selected == 3 ? Visibility.Collapsed : Visibility.Visible;
-        }
-        target.Children.Add(row);
     }
 
     private void AddButton(string text, Action action)
@@ -434,6 +367,7 @@ internal sealed partial class Preview : Window
             gameCamera.LookDirection = look;
         if (gameCamera.FieldOfView != fov)
             gameCamera.FieldOfView = fov;
+        PresentTownNames(eye, look, fov);
     }
 
     private Action<int>? CaptureMode(string mode)
@@ -459,7 +393,7 @@ internal sealed partial class Preview : Window
             "--capture-controls" => CaptureControlsFrame,
             "--capture-recovery" => CaptureRecoveryFrame,
             "--capture-doors" => CaptureDoorFrame,
-            "--capture-wardrobe" => CaptureWardrobeFrame,
+            "--capture-species" => CaptureSpeciesFrame,
             "--capture-character-tour" => CaptureCharacterTourFrame,
             "--capture-landmarks" => CaptureLandmarkFrame,
             "--capture-order-crown" => CaptureCrownFrame,

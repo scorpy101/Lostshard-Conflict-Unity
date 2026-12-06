@@ -118,13 +118,6 @@ internal sealed partial class Preview
                         bank.Z - depth / 2 + iz * row, span, 0.14, row, "#809FCDD4");
             result.Children.Add(panes.Build());
         }
-        for (var i = 0; i < bank.Counters.Length; i++)
-        {
-            var nameX = bank.X + bank.Counters[i];
-            var nameZ = bank.Z + 0.17;
-            var nameY = bank.Floor + 2.00 - GroundAt(nameX, nameZ);
-            result.Children.Add(TownServiceSign(bank.TellerNames[i].ToUpperInvariant(), nameX, nameZ, nameY));
-        }
         result.Freeze();
         return result;
 

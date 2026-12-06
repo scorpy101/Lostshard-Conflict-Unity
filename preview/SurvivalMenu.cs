@@ -286,8 +286,6 @@ internal sealed partial class Preview
     private void PresentSurvival(SurvivalStatus status, CombatNotice notice)
     {
         var countsChanged = survivalStatus != status;
-        if ((status.Armor == ArmorState.Worn) != (survivalStatus.Armor == ArmorState.Worn))
-            playerRig = Character(wardrobe, status.Armor == ArmorState.Worn);
         survivalStatus = status;
         survivalReady = true;
         if (countsChanged)

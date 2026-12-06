@@ -161,28 +161,19 @@ internal sealed partial class Preview
 
     private static Model3D DrawOrderMerchant(OrderVendor vendor)
     {
-        var outfit = NpcWardrobe(vendor.Name);
-        outfit.Shirt.Selected = vendor.Trade is OrderTrade.Reagents ? 2 : vendor.Trade is OrderTrade.Meals ? 1 : 3;
-        outfit.Beard.Selected = outfit.Species.Selected == 0 && vendor.Name is "David" or "Chuck" ? 2 : 0;
-        if (outfit.Species.Selected == 0)
-            outfit.Hair.Selected = vendor.Name is "Harry" or "Stewie" ? 2 : 0;
-        outfit.Pack.Selected = outfit.Scarf.Selected = 1;
         var color = vendor.Trade switch
         {
             OrderTrade.Equipment => "#53667D", OrderTrade.Meals => "#855B50", _ => "#527C82"
         };
         var stand = new Blocks();
         stand.Box(vendor.X - 0.57, vendor.Floor, vendor.Z - 0.29, 1.14, 0.28, 0.66, "#8D6D55");
-        var labelZ = vendor.CounterZ - 0.52;
         var group = new Model3DGroup
         {
             Children =
             {
                 stand.Build(), AtTownPoint(VendorModel(color), vendor.X, vendor.CounterZ, 180),
-                AtTownPoint(Character(outfit, detail: 12).Model, vendor.X, vendor.Z, 180,
-                    playerScale: true, floor: vendor.Floor + 0.28),
-                TownServiceSign(vendor.Name.ToUpperInvariant(), vendor.X, labelZ,
-                    vendor.Floor + 2.02 - GroundAt(vendor.X, labelZ), 180)
+                AtTownPoint(Character(NpcSpecies(vendor.Name), TownRole.Vendor, detail: 16).Model, vendor.X, vendor.Z, 180,
+                    playerScale: true, floor: vendor.Floor + 0.28)
             }
         };
         group.Freeze();
