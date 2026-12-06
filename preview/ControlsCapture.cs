@@ -167,11 +167,9 @@ internal sealed partial class Preview
 
     private void CaptureCraft(string name)
     {
-        if (inventoryPanel.Child is not ScrollViewer { Content: FrameworkElement inventory })
+        if (recipeSearchInput is null)
             throw new InvalidOperationException("The inventory did not show its crafting panel.");
-        var recipe = FindCaptureButton(inventory, name);
-        recipe.BringIntoView();
-        recipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        PressCaptureRecipe(name);
         ExchangeCaptureAction(CombatNotice.Crafted);
     }
 

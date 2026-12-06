@@ -46,6 +46,7 @@ internal sealed partial class Preview
     private bool saveConstruction;
     private bool plotManagement;
     private int equippedMaterial;
+    private FrameworkElement? packSurface;
 
     private void ToggleInventory()
     {
@@ -56,7 +57,10 @@ internal sealed partial class Preview
         Cursor = inventoryOpen ? Cursors.Arrow : Cursors.None;
         mouseCentered = false;
         if (inventoryOpen)
+        {
+            packPage = 0;
             UpdateInventory();
+        }
         else
         {
             travelMenu = spellbookPage = false;
@@ -86,16 +90,18 @@ internal sealed partial class Preview
         var searchCaret = restoreSearch ? recipeSearchInput!.CaretIndex : 0;
         plotManagement = false;
         skillsOpen = operatorMenuOpen = false;
-        inventoryPanel.Width = Math.Min(786, Math.Max(690, ActualWidth - 42));
         var controls = new StackPanel();
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         var close = GameButton("Close  ·  I / Esc");
         close.Click += (_, _) => ToggleInventory();
         DockPanel.SetDock(close, Dock.Right);
         header.Children.Add(close);
-        header.Children.Add(Label("Inventory", 26, "#FAE8BF"));
+        header.Children.Add(MenuTitle("Inventory"));
         controls.Children.Add(header);
-        var navigation = new System.Windows.Controls.Primitives.UniformGrid { Columns = networked ? 5 : 1 };
+        var navigation = new System.Windows.Controls.Primitives.UniformGrid
+        {
+            Rows = 1, Margin = new Thickness(0, 0, 0, 6)
+        };
 
         if (networked)
         {
@@ -104,43 +110,35 @@ internal sealed partial class Preview
             AddInventoryAction(navigation, "Marks", OpenTravelFromInventory);
             AddInventoryAction(navigation, "Vendor", OpenMarketFromInventory);
             AddInventoryAction(navigation, "Bank", OpenBankFromInventory);
+            AddInventoryAction(navigation, "Land claim", OpenPlotManagement);
+            AddInventoryAction(navigation, "Clan", OpenClanFromInventory);
+            if (isOperator)
+                AddInventoryAction(navigation, "Operator", OpenOperatorMenu);
         }
         else
         {
             AddInventoryAction(navigation, "Settings", OpenSettings);
         }
         controls.Children.Add(navigation);
-        if (networked)
-        {
-            var utilities = new System.Windows.Controls.Primitives.UniformGrid { Columns = 5 };
-            AddInventoryAction(utilities, "Land claim", OpenPlotManagement);
-            AddInventoryAction(utilities, "Clan", OpenClanFromInventory);
-            if (isOperator)
-                AddInventoryAction(utilities, "Operator", OpenOperatorMenu);
-            utilities.Margin = new Thickness(0, 0, 0, 5);
-            controls.Children.Add(utilities);
-        }
-        if (survivalStatus.Armor != ArmorState.None)
-        {
-            var action = survivalStatus.Armor == ArmorState.Worn ? "Remove iron brigandine" : "Equip iron brigandine";
-            AddInventoryAction(controls, action, () => QueueCombat(CombatIntent.ToggleArmor));
-            controls.Children.Add(Label("Iron brigandine absorbs some physical damage.", 11, "#CDE4D9"));
-        }
         var shelves = new Grid();
         shelves.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(networked ? 2 : 1, GridUnitType.Star) });
         if (networked)
             shelves.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
         var pack = new StackPanel();
-        pack.Children.Add(Label("Your pack", 16, "#FAE8BF"));
         pack.Children.Add(BuildItemGrid());
         var hotbarHeading = Label("Hotbar", 16, "#FAE8BF");
-        hotbarHeading.Margin = new Thickness(0, 9, 0, 0);
+        hotbarHeading.Margin = new Thickness(0, 3, 0, 0);
         pack.Children.Add(hotbarHeading);
         pack.Children.Add(BuildHotbarEditor());
         var hint = Label(pickedItem == Item.Empty ? "Drag items to any slot. Drag a shortcut back here to clear it." :
             $"Choose a slot for {ItemName(pickedItem)}.", 12, "#C3CFD8");
         hint.TextWrapping = TextWrapping.Wrap;
         pack.Children.Add(hint);
+        if (survivalStatus.Armor != ArmorState.None)
+        {
+            var action = survivalStatus.Armor == ArmorState.Worn ? "Remove iron brigandine" : "Equip iron brigandine";
+            AddInventoryAction(pack, action, () => QueueCombat(CombatIntent.ToggleArmor));
+        }
         shelves.Children.Add(pack);
         if (networked)
         {
@@ -157,15 +155,6 @@ internal sealed partial class Preview
         }
         controls.Children.Add(shelves);
 
-        if (networked)
-        {
-            if (huntStatus.LightScrolls > 0 && !huntStatus.KnowsLight)
-                AddInventoryAction(controls, "Learn Light scroll", () => QueueCombat(CombatIntent.LearnLight));
-            if (huntStatus.ScreechScrolls > 0 && !huntStatus.KnowsScreech)
-                AddInventoryAction(controls, "Learn Screech scroll", () => QueueCombat(CombatIntent.LearnScreech));
-            if (huntStatus.MendScrolls > 0)
-                AddInventoryAction(controls, "Learn Mend scroll", () => QueueCombat(CombatIntent.LearnMend));
-        }
         if (CombatEnabled)
         {
             controls.Children.Add(Label($"Gold {gold}   Bank {bankedGold}   Skill points {swordsmanship + magery}/{SkillCap}",
@@ -179,16 +168,20 @@ internal sealed partial class Preview
             if (magery > 0)
                 AddInventoryAction(controls, "Lower Magery", () => LowerSkill(spell: true));
         }
-        inventoryPanel.Child = new ScrollViewer
-        {
-            Content = controls, MaxHeight = 458, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
-        };
+        inventoryPanel.Child = packSurface = controls;
+        FitPackToWindow();
         if (restoreSearch && recipeSearchInput is { } search)
         {
             search.Focus();
             search.CaretIndex = Math.Min(searchCaret, search.Text.Length);
         }
         RefreshHotbar();
+    }
+
+    private void FitPackToWindow()
+    {
+        if (packSurface is not null && ReferenceEquals(inventoryPanel.Child, packSurface))
+            inventoryPanel.Width = Math.Min(820, (root.ActualWidth > 0 ? root.ActualWidth : CanvasWidth) - 32);
     }
 
     private void RefreshOpenPack()

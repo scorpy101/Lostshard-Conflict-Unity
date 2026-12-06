@@ -3,6 +3,7 @@ using System.Media;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
 namespace Lostshard.Preview;
@@ -21,7 +22,7 @@ internal sealed partial class Preview
     private readonly Border settingsPanel = new()
     {
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        Padding = new Thickness(20), Width = 410, Background = Brush("#FA182330"),
+        Padding = new Thickness(20), Width = 600, Background = Brush("#FA182330"),
         BorderBrush = Brush("#556575"), BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(12), Visibility = Visibility.Collapsed
     };
@@ -136,46 +137,54 @@ internal sealed partial class Preview
     private void DrawSettings()
     {
         var panel = new StackPanel();
-        panel.Children.Add(Label("Settings", 25, "#F2E2B4"));
-        AddSlider("Mouse sensitivity", 0.35, 2.5, options.Sensitivity, value =>
+        panel.Children.Add(MenuTitle("Settings"));
+        var sections = new UniformGrid { Columns = 2, Margin = new Thickness(0, 8, 0, 6) };
+        var controls = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+        var graphics = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
+        sections.Children.Add(controls);
+        sections.Children.Add(graphics);
+        panel.Children.Add(sections);
+        controls.Children.Add(Label("Controls", 16, "#F2E2B4"));
+        graphics.Children.Add(Label("Display and sound", 16, "#F2E2B4"));
+        AddSlider(controls, "Mouse sensitivity", 0.35, 2.5, options.Sensitivity, value =>
             options = options with { Sensitivity = value }, "0.00");
-        AddSlider("Field of view", 55, 105, options.FieldOfView, value =>
+        AddSlider(graphics, "Field of view", 55, 105, options.FieldOfView, value =>
         {
             options = options with { FieldOfView = value };
             if (playing)
                 ViewPlayer();
         }, "0");
-        AddSlider("Effects volume", 0, 100, options.Volume * 100, value =>
+        AddSlider(graphics, "Effects volume", 0, 100, options.Volume * 100, value =>
         {
             options = options with { Volume = value / 100 };
             foreach (var effect in soundCues.Values)
                 effect.Dispose();
             soundCues.Clear();
         }, "0");
-        AddToggle("Invert mouse Y", options.InvertY, on => options = options with { InvertY = on });
-        AddToggle("Show control hints", options.ShowControls, on =>
+        AddToggle(controls, "Invert mouse Y", options.InvertY, on => options = options with { InvertY = on });
+        AddToggle(controls, "Show control hints", options.ShowControls, on =>
         {
             options = options with { ShowControls = on };
             playControls.Visibility = on && playing ? Visibility.Visible : Visibility.Collapsed;
         });
-        AddToggle("Shorter view distance", options.ShortView, on =>
+        AddToggle(graphics, "Shorter view distance", options.ShortView, on =>
         {
             options = options with { ShortView = on };
             ApplyGraphicsOptions();
         });
-        AddToggle("Smooth edges", options.SmoothEdges, on =>
+        AddToggle(graphics, "Smooth edges", options.SmoothEdges, on =>
         {
             options = options with { SmoothEdges = on };
             ApplyGraphicsOptions();
         });
-        AddToggle("Show FPS and frame time", options.ShowFps, on => options = options with { ShowFps = on });
-        AddInventoryAction(panel, "Play sound sample", () => PlayCue(AudioCue.Spell));
+        AddToggle(graphics, "Show FPS and frame time", options.ShowFps, on => options = options with { ShowFps = on });
+        AddInventoryAction(graphics, "Play sound sample", () => PlayCue(AudioCue.Spell));
         AddInventoryAction(panel, "Back", CloseSettings);
         var keys = new StackPanel { Margin = new Thickness(0, 6, 0, 6) };
         AddBinding("Sprint", options.Sprint, options.Crouch, key => options = options with { Sprint = key });
         AddBinding("Crouch", options.Crouch, options.Sprint, key => options = options with { Crouch = key });
-        panel.Children.Insert(panel.Children.Count - 1, keys);
-        settingsPanel.Child = new ScrollViewer { Content = panel, MaxHeight = 445 };
+        controls.Children.Add(keys);
+        settingsPanel.Child = panel;
         void AddBinding(string name, Key current, Key other, Action<Key> assign)
         {
             var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
@@ -206,10 +215,10 @@ internal sealed partial class Preview
             keys.Children.Add(row);
         }
 
-        void AddSlider(string name, double min, double max, double initial, Action<double> change, string format)
+        void AddSlider(Panel group, string name, double min, double max, double initial, Action<double> change, string format)
         {
             var label = Label($"{name}  {initial.ToString(format)}", 14, "#E8F3EF");
-            panel.Children.Add(label);
+            group.Children.Add(label);
             var slider = new Slider { Minimum = min, Maximum = max, Value = initial,
                 Margin = new Thickness(0, 0, 0, 7) };
             slider.ValueChanged += (_, e) =>
@@ -217,16 +226,16 @@ internal sealed partial class Preview
                 label.Text = $"{name}  {e.NewValue.ToString(format)}";
                 change(e.NewValue);
             };
-            panel.Children.Add(slider);
+            group.Children.Add(slider);
         }
 
-        void AddToggle(string label, bool initial, Action<bool> action)
+        void AddToggle(Panel group, string label, bool initial, Action<bool> action)
         {
             var toggle = new CheckBox { Content = label, IsChecked = initial, Foreground = Brush("#E8F3EF"),
                 Margin = new Thickness(0, 5, 0, 5) };
             toggle.Checked += (_, _) => action(true);
             toggle.Unchecked += (_, _) => action(false);
-            panel.Children.Add(toggle);
+            group.Children.Add(toggle);
         }
     }
 

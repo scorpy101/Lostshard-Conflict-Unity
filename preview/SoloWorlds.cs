@@ -14,7 +14,7 @@ internal sealed partial class Preview
         if (soloStarting || networkBusy || startingManagedHost)
             return;
         panel.Children.Clear();
-        panel.Children.Add(Label("Solo worlds", 27, "#F2E2B4"));
+        panel.Children.Add(MenuTitle("Solo worlds"));
         AddButton("Continue original world", () => _ = JoinSolo());
 
         string[] worlds;
@@ -31,13 +31,23 @@ internal sealed partial class Preview
         }
 
         var choices = new StackPanel();
-        foreach (var name in worlds)
-            AddInventoryAction(choices, name, () => _ = JoinSolo(name));
         if (worlds.Length > 0)
-            panel.Children.Add(new ScrollViewer
+        {
+            var pager = new MenuPager("saved worlds");
+            pager.PageChanged += FillWorlds;
+            panel.Children.Add(choices);
+            panel.Children.Add(pager);
+            FillWorlds();
+
+            void FillWorlds()
             {
-                Content = choices, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
-            });
+                const int worldsPerPage = 3;
+                var start = pager.Start(worlds.Length, worldsPerPage);
+                choices.Children.Clear();
+                foreach (var name in worlds.Skip(start).Take(worldsPerPage))
+                    AddInventoryAction(choices, name, () => _ = JoinSolo(name));
+            }
+        }
 
         panel.Children.Add(Label("New world name", 14, "#E8F3EF"));
         var input = new TextBox { MaxLength = 24, Padding = new Thickness(6) };

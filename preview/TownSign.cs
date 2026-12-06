@@ -16,8 +16,7 @@ internal sealed partial class Preview
             drawing.DrawRoundedRectangle(Brush("#302923"), new Pen(Brush("#B4885C"), 3),
                 new Rect(0, 0, 256, 58), 5, 5);
             var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
-                25, Brush("#F9E6BE"), 1);
+                GameLettering.Bold, 31, Brush("#F9E6BE"), 1) { MaxTextWidth = 242 };
             drawing.DrawText(text, new Point((256 - text.Width) / 2, (58 - text.Height) / 2));
         }
         var ink = new DiffuseMaterial(new DrawingBrush(board));

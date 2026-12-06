@@ -15,6 +15,7 @@ internal sealed partial class Preview
     private bool hasPlacedChests;
     private bool chestBusy;
     private WorldBlock? openChest;
+    private readonly int[] chestPages = new int[2];
 
     private WorldBlock? AimChest()
     {
@@ -78,6 +79,8 @@ internal sealed partial class Preview
 
     private void PresentChest(WorldBlock block, ChestReply reply)
     {
+        if (openChest != block)
+            Array.Clear(chestPages);
         if (!inventoryOpen)
             ToggleInventory();
         openChest = block;
@@ -117,6 +120,7 @@ internal sealed partial class Preview
             };
             column.Children.Add(Label(title, 15, "#F2E2B4"));
             var items = new StackPanel();
+            var choices = new List<Button>();
             foreach (var value in Enum.GetValues<ChestItem>())
             {
                 var count = counts[(int)value];
@@ -134,12 +138,27 @@ internal sealed partial class Preview
                 var button = GameButton($"{ItemName(item)}  ×{count}");
                 InventorySource(button, new DataObject(ChestDragFormat, (action, value)),
                     () => ItemTile(item, count, true), () => _ = ChangeChest(block, action, value), () => !chestBusy);
-                items.Children.Add(button);
+                choices.Add(button);
             }
-            if (items.Children.Count == 0)
-                items.Children.Add(Label("Empty", 12, "#CDE4D9"));
-            column.Children.Add(new ScrollViewer { MaxHeight = 256, Content = items, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            var side = action == ChestAction.Store ? 0 : 1;
+            var pager = new MenuPager(title, chestPages[side]) { Margin = new Thickness(0, 7, 5, 4) };
+            pager.PageChanged += Fill;
+            column.Children.Add(items);
+            column.Children.Add(pager);
+            Fill();
             return column;
+
+            void Fill()
+            {
+                const int itemsPerPage = 6;
+                var start = pager.Start(choices.Count, itemsPerPage);
+                chestPages[side] = pager.Page;
+                items.Children.Clear();
+                foreach (var button in choices.Skip(start).Take(itemsPerPage))
+                    items.Children.Add(button);
+                if (choices.Count == 0)
+                    items.Children.Add(Label("Empty", 12, "#CDE4D9"));
+            }
         }
     }
 

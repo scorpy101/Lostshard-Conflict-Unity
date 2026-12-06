@@ -351,6 +351,9 @@ internal sealed partial class Preview
 
     private void CaptureSpeciesFrame(int frame)
     {
+        if (frame == 0 && (!GameLettering.Bold.TryGetGlyphTypeface(out var glyph) ||
+            !glyph.FamilyNames.Values.Contains("Caveat")))
+            throw new InvalidOperationException("The bundled Caveat font did not load.");
         if (frame % 20 == 0)
         {
             species = (AdventurerSpecies)(frame / 20);

@@ -32,6 +32,7 @@ internal sealed partial class Preview
     private string craftNotice = "";
     private string recipeSearch = "";
     private int recipeCategory;
+    private int recipePage;
     private TextBox? recipeSearchInput;
     private TextBlock? recipeStatusText;
 
@@ -64,7 +65,7 @@ internal sealed partial class Preview
     {
         clanMenu = clanSocialOpen = false;
         skillsOpen = plotManagement = false;
-        inventoryPanel.Width = 308;
+        inventoryPanel.Width = 440;
         travelMenu = marketMenu = bankMenu = false;
         craftingMenu = true;
         DrawCrafting();
@@ -86,6 +87,7 @@ internal sealed partial class Preview
             controls.Children.Add(Label($"Copper {pack.Copper}  •  Iron {pack.Iron}  •  Clay {pack.Clay}", 13, "#E8F3EF"));
         }
         var recipes = new StackPanel();
+        var choices = new List<Button>();
         var noRecipes = Label("No recipes match this search.", 12, "#BCCAD1");
         var search = new TextBox
         {
@@ -94,6 +96,7 @@ internal sealed partial class Preview
             BorderBrush = Brush("#6D6257"), CaretBrush = Brush("#F3EBDD")
         };
         recipeSearchInput = search;
+        var pager = new MenuPager("recipe", recipePage);
         System.Windows.Automation.AutomationProperties.SetName(search, "Search recipes");
         var filters = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
         var categories = new[] { "All", "Tools", "Weapons", "Materials", "Building", "Armor", "Food" };
@@ -106,7 +109,7 @@ internal sealed partial class Preview
             tab.Click += (_, _) =>
             {
                 recipeCategory = index;
-                Filter();
+                Filter(true);
             };
             filters.Children.Add(tab);
         }
@@ -150,27 +153,28 @@ internal sealed partial class Preview
         AddRecipe("3 wooden doors", "6 planks", CombatIntent.CraftDoor, pack.TimberBlocks >= 6 && pack.Doors <= 97);
         AddRecipe("2 stone blocks", "1 stone", CombatIntent.CraftStoneBlocks, pack.Stone > 0);
         AddRecipe("3 terracotta blocks", "2 clay", CombatIntent.CraftTerracotta, pack.Clay >= 2);
-        controls.Children.Add(new ScrollViewer
-        {
-            Content = recipes, MaxHeight = compact ? 196 : 285, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
-        });
+        controls.Children.Add(recipes);
         controls.Children.Add(noRecipes);
-        search.TextChanged += (_, _) => { recipeSearch = search.Text; Filter(); };
-        Filter();
+        pager.Margin = new Thickness(0, 7, 0, 0);
+        controls.Children.Add(pager);
+        pager.PageChanged += () => Filter(false);
+        search.TextChanged += (_, _) => { recipeSearch = search.Text; Filter(true); };
+        Filter(false);
 
-        void Filter()
+        void Filter(bool reset)
         {
             foreach (Button tab in filters.Children)
                 tab.BorderBrush = Brush(filters.Children.IndexOf(tab) == recipeCategory ? "#E3C184" : "#565451");
-            var found = false;
-            foreach (Button recipe in recipes.Children)
-            {
-                recipe.Visibility = (recipeCategory == 0 || recipe.Tag is int group && group == recipeCategory) &&
-                    ((string)recipe.Content).Contains(recipeSearch.Trim(), StringComparison.OrdinalIgnoreCase)
-                    ? Visibility.Visible : Visibility.Collapsed;
-                found |= recipe.Visibility == Visibility.Visible;
-            }
-            noRecipes.Visibility = found ? Visibility.Collapsed : Visibility.Visible;
+            var matching = choices.Where(recipe => (recipeCategory == 0 || recipe.Tag is int group && group == recipeCategory) &&
+                    ((string)recipe.Content).Contains(recipeSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            var size = compact ? 4 : 5;
+            var start = pager.Start(matching.Length, size, reset);
+            recipePage = pager.Page;
+            recipes.Children.Clear();
+            foreach (var recipe in matching.Skip(start).Take(size))
+                recipes.Children.Add(recipe);
+            noRecipes.Visibility = matching.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         var status = Label(craftNotice, 13, "#FFD597");
@@ -201,11 +205,11 @@ internal sealed partial class Preview
                 Content = owned ? $"{name}  •  Owned" : $"{name}  •  {requirements}",
                 IsEnabled = ready && !owned,
                 Padding = new Thickness(4),
-                Margin = new Thickness(0, 4, 0, 0)
+                Margin = new Thickness(0, 4, 0, 0), MaxHeight = 44
             };
             button.Click += (_, _) => QueueCombat(intent);
             button.ToolTip = $"{name}: {requirements}";
-            recipes.Children.Add(button);
+            choices.Add(button);
         }
     }
 

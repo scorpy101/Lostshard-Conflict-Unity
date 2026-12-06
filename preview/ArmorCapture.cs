@@ -50,7 +50,7 @@ internal sealed partial class Preview
                 }
                 if (frame == 13)
                 {
-                    PressCaptureButton("Iron brigandine");
+                    PressCaptureRecipe("Iron brigandine");
                     var crafted = ExchangeCaptureAction(CombatNotice.Crafted).Combat.Survival;
                     if (crafted.Armor != ArmorState.Packed || crafted.Iron != 0 || crafted.TimberBlocks != 0)
                         throw new InvalidOperationException("Crafting did not consume the materials and pack one suit.");
@@ -126,5 +126,13 @@ internal sealed partial class Preview
         var automation = new ButtonAutomationPeer(button);
         ((IInvokeProvider)automation.GetPattern(PatternInterface.Invoke)).Invoke();
         Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void PressCaptureRecipe(string name)
+    {
+        if (recipeSearchInput is not { } input)
+            throw new InvalidOperationException("The recipe search is unavailable.");
+        input.Text = name;
+        PressCaptureButton(name);
     }
 }

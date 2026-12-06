@@ -82,19 +82,13 @@ internal sealed partial class Preview
         }
         else
         {
-            var log = new StackPanel();
-            foreach (var line in (clanSocial?.Messages ?? []).TakeLast(8))
-            {
-                var message = Label($"{line.Speaker}: {line.Text}", 13, "#E8F3EF");
-                message.TextWrapping = TextWrapping.Wrap;
-                log.Children.Add(message);
-            }
-            if (log.Children.Count == 0)
-                log.Children.Add(Label("No messages yet.", 13, "#CDE4D9"));
-            var scroll = new ScrollViewer { Content = log, MaxHeight = 105,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            scroll.Loaded += (_, _) => scroll.ScrollToEnd();
-            controls.Children.Add(scroll);
+            var log = new StackPanel { MinHeight = 77 };
+            var messages = (clanSocial?.Messages ?? []).Reverse().ToArray();
+            var pager = new MenuPager("clan messages");
+            pager.PageChanged += FillLog;
+            controls.Children.Add(log);
+            controls.Children.Add(pager);
+            FillLog();
             var entry = new TextBox { Text = clanDraft, MaxLength = ClanSocialWire.MessageLimit,
                 Padding = new Thickness(6), Margin = new Thickness(0, 5, 0, 0) };
             clanChatInput = entry;
@@ -138,6 +132,21 @@ internal sealed partial class Preview
             if (clanSocial is { } social)
                 AddInventoryAction(controls, social.AcceptsRally ? "Allow incoming Rally: On" : "Allow incoming Rally: Off",
                     () => QueueSocial(ClanSocialAction.ToggleRally));
+
+            void FillLog()
+            {
+                const int pageSize = 3;
+                var start = pager.Start(messages.Length, pageSize);
+                log.Children.Clear();
+                foreach (var line in messages.Skip(start).Take(pageSize).Reverse())
+                {
+                    var message = Label($"{line.Speaker}: {line.Text}", 13, "#E8F3EF");
+                    message.TextWrapping = TextWrapping.Wrap;
+                    log.Children.Add(message);
+                }
+                if (log.Children.Count == 0)
+                    log.Children.Add(Label("No messages yet.", 13, "#CDE4D9"));
+            }
         }
         if (clanSocialNotice.Length > 0)
         {

@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -15,24 +17,30 @@ internal sealed partial class Preview
         skillsOpen = true;
         plotManagement = false;
         bankMenu = marketMenu = travelMenu = craftingMenu = clanMenu = clanSocialOpen = false;
-        inventoryPanel.Width = 360;
+        inventoryPanel.Width = 670;
         var panel = new StackPanel();
-        panel.Children.Add(Label("Skills", 23, "#F2E2B4"));
-        panel.Children.Add(Label($"Combat points {combatSkills.Total}/{CombatSkills.TotalCap}", 14, "#CDE4D9"));
+        panel.Children.Add(MenuTitle("Skills"));
+        var columns = new UniformGrid { Columns = 2, Margin = new Thickness(0, 5, 0, 4) };
+        var combat = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+        var trades = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
+        columns.Children.Add(combat);
+        columns.Children.Add(trades);
+        panel.Children.Add(columns);
+        combat.Children.Add(Label($"Combat points {combatSkills.Total}/{CombatSkills.TotalCap}", 15, "#F2E2B4"));
         AddSkillRow("⚔", "Swordsmanship", combatSkills.Swordsmanship, () => QueueCombat(CombatIntent.LowerSwordsmanship));
         AddSkillRow("✦", "Magery", combatSkills.Magery, () => QueueCombat(CombatIntent.LowerMagery));
         AddSkillRow("✊", "Brawling", combatSkills.Brawling, () => QueueCombat(CombatIntent.LowerBrawling));
         AddSkillRow("➶", "Archery", combatSkills.Archery, () => QueueCombat(CombatIntent.LowerArchery));
-        panel.Children.Add(Label("Gathering", 17, "#F2E2B4"));
-        panel.Children.Add(Label($"◆ Mining {survivalStatus.Mining}/20 • Train by mining deposits.", 12, "#CDE4D9"));
-        panel.Children.Add(Label($"◆ Lumberjacking {survivalStatus.Woodcutting}/20 • Train by felling trunks.", 12, "#CDE4D9"));
-        panel.Children.Add(Label($"◆ Blacksmithy {tradeSkills.Blacksmithy}/20 • Craft stone and metal equipment.", 12, "#CDE4D9"));
-        panel.Children.Add(Label($"◆ Survivalism {tradeSkills.Survivalism}/20 • Craft campfires and cook meat.", 12, "#CDE4D9"));
-        panel.Children.Add(Label($"◆ Fishing {tradeSkills.Fishing}/20 • Watch your float and reel in a bite.", 12, "#CDE4D9"));
-        panel.Children.Add(Label($"◆ Taming {tradeSkills.Taming}/20 • Crouch and offer berries to a hare or hen.", 12, "#CDE4D9"));
+        trades.Children.Add(Label("Craft and survival", 15, "#F2E2B4"));
+        AddTrade("Mining", survivalStatus.Mining, "Mine stone and metal deposits.");
+        AddTrade("Lumberjacking", survivalStatus.Woodcutting, "Fell trunks and collect timber.");
+        AddTrade("Blacksmithy", tradeSkills.Blacksmithy, "Craft stone and metal equipment.");
+        AddTrade("Survivalism", tradeSkills.Survivalism, "Craft campfires and cook food.");
+        AddTrade("Fishing", tradeSkills.Fishing, "Watch your float and reel in a bite.");
+        AddTrade("Taming", tradeSkills.Taming, "Crouch and offer berries to a hare or hen.");
         if (outdoors.Companion is { } species)
         {
-            panel.Children.Add(Label($"Companion  ·  {HuntRules.Name(species)}", 14, "#F2E2B4"));
+            combat.Children.Add(Label($"Companion  ·  {HuntRules.Name(species)}", 14, "#F2E2B4"));
             bool confirm = false;
             var release = GameButton("Release companion…");
             release.Click += (_, _) =>
@@ -45,25 +53,38 @@ internal sealed partial class Preview
                     release.Content = "Confirm release";
                 }
             };
-            panel.Children.Add(release);
+            combat.Children.Add(release);
         }
         if (skillNotice.Length > 0)
             panel.Children.Add(Label(skillNotice, 13, "#FFD597"));
         AddInventoryAction(panel, "Back to inventory", UpdateInventory);
-        inventoryPanel.Child = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        inventoryPanel.Child = panel;
+
+        void AddTrade(string name, int points, string detail)
+        {
+            trades.Children.Add(Label($"{name}  {points}/20", 14, "#E8F3EF"));
+            trades.Children.Add(Label(detail, 12, "#CDE4D9"));
+        }
 
         void AddSkillRow(string icon, string name, int points, Action lower)
         {
-            panel.Children.Add(Label($"{icon} {name} {points}/{CombatSkills.PerSkillCap}", 14, "#E8F3EF"));
-            panel.Children.Add(Label(name switch
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 0) };
+            var reduce = GameButton("−1");
+            reduce.IsEnabled = points > 0;
+            reduce.ToolTip = $"Lower {name} by 1";
+            System.Windows.Automation.AutomationProperties.SetName(reduce, $"Lower {name} by 1");
+            reduce.Click += (_, _) => lower();
+            DockPanel.SetDock(reduce, Dock.Right);
+            row.Children.Add(reduce);
+            row.Children.Add(Label($"{icon} {name}  {points}/{CombatSkills.PerSkillCap}", 14, "#E8F3EF"));
+            combat.Children.Add(row);
+            combat.Children.Add(Label(name switch
             {
                 "Swordsmanship" => "Sword hits train the skill and increase sword damage.",
                 "Magery" => "Successful casts train the skill and strengthen Firebolt.",
                 "Archery" => "Bow hits increase arrow damage.",
                 _ => "Landing punches trains the skill and increases fist damage."
             }, 12, "#CDE4D9"));
-            AddInventoryAction(panel, $"Lower {name} by 1", lower);
-            ((Button)panel.Children[^1]).IsEnabled = points > 0;
         }
     }
 

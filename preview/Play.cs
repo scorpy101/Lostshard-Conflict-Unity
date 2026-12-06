@@ -46,9 +46,13 @@ internal sealed partial class Preview
     private void StartPlay(bool interactive)
     {
         playing = true;
+        homeArtwork.Visibility = orbitHint.Visibility = Visibility.Collapsed;
         activeChunk = null;
         lastWorldHud = 0;
         viewport.Margin = new Thickness(0);
+        RenderOptions.SetEdgeMode(viewport, EdgeMode.Aliased);
+        renderedDaylight = -1;
+        nextLightUpdate = 0;
         HidePause();
         thirdPerson = frontCamera = false;
         crouching = swimming = false;

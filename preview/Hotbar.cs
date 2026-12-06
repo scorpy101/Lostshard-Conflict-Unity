@@ -21,6 +21,7 @@ internal sealed partial class Preview
     private Slot[] quickSlots = new Slot[9];
     private int activeSlot;
     private Item pickedItem;
+    private int packPage;
     private readonly (Slot Slot, int Count)[] drawnHotbar = new (Slot, int)[9];
     private int drawnActiveSlot = -1;
     private const string ItemDrag = "Lostshard.Item";
@@ -34,36 +35,53 @@ internal sealed partial class Preview
 
     private UIElement BuildItemGrid()
     {
+        const int packPageSize = 24;
+        var pack = new StackPanel();
+        var header = new DockPanel();
+        var pager = new MenuPager("pack", packPage);
+        DockPanel.SetDock(pager, Dock.Right);
+        header.Children.Add(pager);
+        header.Children.Add(Label("Your pack", 16, "#FAE8BF"));
+        pack.Children.Add(header);
         var grid = new UniformGrid
         {
             Columns = 6, Margin = new Thickness(0, 0, 4, 0), Background = Brush("#182431"),
             Tag = new DropZone(data => DraggedSlot(data).HasValue, ApplyPackDrop)
         };
+        pack.Children.Add(grid);
         System.Windows.Automation.AutomationProperties.SetName(grid, "Pack");
         var stockedItems = Enum.GetValues<Item>().Where(item => ItemCount(item) > 0).ToArray();
-        foreach (var item in stockedItems)
+        pager.PageChanged += Fill;
+        Fill();
+        return pack;
+
+        void Fill()
         {
-            var value = item;
-            var amount = ItemCount(item);
-            var button = SlotButton("", pickedItem == item);
-            button.Content = ItemTile(item, amount, available: amount > 0);
-            button.ToolTip = $"{ItemName(item)} × {amount}";
-            System.Windows.Automation.AutomationProperties.SetName(button, ItemName(item));
-            button.MinHeight = 44;
-            InventorySource(button, new DataObject(ItemDrag, (byte)value), () => ItemTile(value, amount, true), () =>
+            grid.Children.Clear();
+            var start = pager.Start(stockedItems.Length, packPageSize);
+            packPage = pager.Page;
+            foreach (var item in stockedItems.Skip(start).Take(packPageSize))
             {
-                pickedItem = pickedItem == value ? Item.Empty : value;
-                UpdateInventory();
-            });
-            grid.Children.Add(button);
+                var amount = ItemCount(item);
+                var button = SlotButton("", pickedItem == item);
+                button.Content = ItemTile(item, amount, available: amount > 0);
+                button.ToolTip = $"{ItemName(item)} × {amount}";
+                System.Windows.Automation.AutomationProperties.SetName(button, ItemName(item));
+                button.MinHeight = 40;
+                InventorySource(button, new DataObject(ItemDrag, (byte)item), () => ItemTile(item, amount, true), () =>
+                {
+                    pickedItem = pickedItem == item ? Item.Empty : item;
+                    UpdateInventory();
+                });
+                grid.Children.Add(button);
+            }
+            while (grid.Children.Count < packPageSize)
+                grid.Children.Add(new Border
+                {
+                    Margin = new Thickness(1), MinWidth = 44, MinHeight = 40, BorderThickness = new Thickness(1),
+                    BorderBrush = Brush("#384E51"), Background = Brush("#23353B"), CornerRadius = new CornerRadius(3)
+                });
         }
-        for (var empty = stockedItems.Length; empty < 24; empty++)
-            grid.Children.Add(new Border
-            {
-                Margin = new Thickness(1), MinWidth = 44, MinHeight = 44, BorderThickness = new Thickness(1),
-                BorderBrush = Brush("#384E51"), Background = Brush("#23353B")
-            });
-        return grid;
     }
 
     private UIElement BuildHotbarEditor()
@@ -141,7 +159,7 @@ internal sealed partial class Preview
     {
         Content = text, Template = gameButtonTemplate, Foreground = Brush("#E8EEF2"),
         Background = Brush("#2A3644"), BorderBrush = Brush("#445567"),
-        Margin = new Thickness(0, 4, 4, 0), MinHeight = 31, FontSize = 13,
+        Margin = new Thickness(0, 4, 4, 0), MinHeight = 31, FontSize = 16,
         Cursor = Cursors.Hand
     };
 

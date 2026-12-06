@@ -65,7 +65,7 @@ internal sealed partial class Preview
                         ToggleInventory();
                         break;
                     case 6:
-                        PressCaptureButton("Storage chest");
+                        PressCaptureRecipe("Storage chest");
                         if (ExchangeCaptureAction(CombatNotice.Crafted).Combat.Survival.Chests != 1)
                             throw new InvalidOperationException("The storage recipe failed.");
                         ToggleInventory();

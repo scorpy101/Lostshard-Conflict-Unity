@@ -44,7 +44,7 @@ internal sealed partial class Preview
         mouseCentered = false;
         Cursor = Cursors.Arrow;
         var actions = new StackPanel();
-        actions.Children.Add(Label("Game menu", 30, "#FAE8BF"));
+        actions.Children.Add(MenuTitle("Game menu", 30));
         AddAction("Return to game", ResumeGame, primary: true);
         AddAction("Settings", OpenSettings);
         AddAction("Help", OpenHelp);

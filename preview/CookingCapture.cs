@@ -57,7 +57,7 @@ internal sealed partial class Preview
                 }
                 if (frame == 11)
                 {
-                    PressCaptureButton("Campfire");
+                    PressCaptureRecipe("Campfire");
                     var result = ExchangeCaptureAction(CombatNotice.Crafted).Combat.Survival;
                     if (result.Campfires != 1 || result.Stone != 0 || result.TimberBlocks != 0)
                         throw new InvalidOperationException("Crafting a campfire did not spend the materials.");
@@ -78,7 +78,7 @@ internal sealed partial class Preview
                 {
                     recipeSearch = "cook meat";
                     ToggleCrafting();
-                    PressCaptureButton("Cook meat");
+                    PressCaptureRecipe("Cook meat");
                     var cooked = ExchangeCaptureAction(CombatNotice.MeatCooked).Combat.Survival;
                     if (cooked.RawMeat != 1 || cooked.CookedMeat != 1)
                         throw new InvalidOperationException("Cooking did not use one piece of raw meat.");

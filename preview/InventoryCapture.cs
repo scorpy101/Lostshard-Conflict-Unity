@@ -37,6 +37,18 @@ internal sealed partial class Preview
             FindCaptureButton(panel, "Valley");
             Capture(directory, frame =>
             {
+                if (frame == 5)
+                {
+                    ShowCreator();
+                    var oldModel = avatar.Content;
+                    FindCaptureButton(panel, "Ghost").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (species != AdventurerSpecies.Ghost || ReferenceEquals(oldModel, avatar.Content))
+                        throw new InvalidOperationException("The Ghost button did not immediately switch the preview.");
+                    FindCaptureButton(panel, "Ragdoll").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (species != AdventurerSpecies.Ragdoll)
+                        throw new InvalidOperationException("The Ragdoll button did not switch the species back.");
+                    ShowSoloWorlds();
+                }
                 if (frame == 7)
                 {
                     EnterSoloCapture("Valley");
@@ -45,6 +57,16 @@ internal sealed partial class Preview
                     ExchangeCaptureAction();
                     starterGuideEnabled = false;
                     ToggleInventory();
+                }
+                if (frame == 9)
+                {
+                    VerifyFit(764, 500);
+                    if (FindNamedButton(inventoryPanel, "Next recipe page") is not { } next)
+                        throw new InvalidOperationException("Recipes had no page controls.");
+                    next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (recipePage != 1)
+                        throw new InvalidOperationException("The recipe list did not switch to the next page.");
+                    FindNamedButton(inventoryPanel, "Previous recipe page")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
                 if (frame == 15)
                 {
@@ -109,6 +131,8 @@ internal sealed partial class Preview
                     if (!helpOpen || FindCaptureButton(pausePanel, "Back to game menu") is null)
                         throw new InvalidOperationException("The guide did not open from the game menu.");
                 }
+                if (frame == 73)
+                    FindCaptureButton(pausePanel, "Survival").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (frame == 78 && (!HandleEscape() || !paused || helpOpen))
                     throw new InvalidOperationException("Escape did not return to the game menu from Help.");
                 if (frame == 79 && (!HandleEscape() || paused))
@@ -153,6 +177,29 @@ internal sealed partial class Preview
                     $"target {target.RenderSize}, panel {inventoryPanel.RenderSize}, payload {DraggedItem(data)}/{DraggedSlot(data)}, " +
                     $"hit {VisualTreeHelper.HitTest(inventoryPanel, center)?.VisualHit.GetType().Name}.");
             zone.Drop(data);
+        }
+
+        void VerifyFit(double width, double height)
+        {
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
+            root.UpdateLayout();
+            var content = (FrameworkElement)inventoryPanel.Child;
+            var position = content.TranslatePoint(new Point(content.ActualWidth, content.ActualHeight), root);
+            if (position.X > width || position.Y > height || content.DesiredSize.Height > content.ActualHeight + 1)
+                throw new InvalidOperationException($"Inventory exceeds a {width} × {height} client area.");
+            root.Measure(new Size(CanvasWidth, CanvasHeight));
+            root.Arrange(new Rect(0, 0, CanvasWidth, CanvasHeight));
+        }
+
+        static Button? FindNamedButton(DependencyObject current, string name)
+        {
+            if (current is Button button && System.Windows.Automation.AutomationProperties.GetName(button) == name)
+                return button;
+            foreach (var child in LogicalTreeHelper.GetChildren(current).OfType<DependencyObject>())
+                if (FindNamedButton(child, name) is { } match)
+                    return match;
+            return null;
         }
 
         static FrameworkElement? FindDropZone(DependencyObject from, string name)

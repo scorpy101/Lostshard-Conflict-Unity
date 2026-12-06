@@ -25,6 +25,9 @@ internal sealed partial class Preview : Window
     private AdventurerSpecies species;
     private CharacterRig? creatorRig;
     private readonly Border sidebar;
+    private readonly BitmapImage homeEmblem;
+    private readonly FrameworkElement homeArtwork;
+    private readonly TextBlock orbitHint;
     private static readonly Model3D creatorDais = Dais();
 
     [STAThread]
@@ -123,6 +126,8 @@ internal sealed partial class Preview : Window
             Source = new Uri("GameUi.xaml", UriKind.Relative)
         });
         Title = "Lostshard";
+        FontFamily = GameLettering.Family;
+        FontSize = 16;
         Width = CanvasWidth;
         Height = CanvasHeight;
         MinWidth = 780;
@@ -130,6 +135,9 @@ internal sealed partial class Preview : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Content = root;
         root.Background = SkyBackground();
+        homeEmblem = LoadHomeEmblem();
+        homeArtwork = HomeArtwork(homeEmblem);
+        root.Children.Add(homeArtwork);
         viewport.IsHitTestVisible = false;
         RenderOptions.SetEdgeMode(viewport, EdgeMode.Aliased);
         root.Children.Add(viewport);
@@ -165,18 +173,28 @@ internal sealed partial class Preview : Window
 
         sidebar = new Border
         {
-            Width = 295,
+            Width = HomePanelWidth,
             HorizontalAlignment = HorizontalAlignment.Left,
-            Background = new SolidColorBrush(Color.FromRgb(23, 38, 43)),
-            Padding = new Thickness(24),
+            Background = new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#253044"), (Color)ColorConverter.ConvertFromString("#101820"), 90),
+            BorderBrush = Brush("#927355"),
+            BorderThickness = new Thickness(0, 0, 1, 0),
+            Padding = new Thickness(22, 12, 22, 12),
             Child = panel
         };
         panel.VerticalAlignment = VerticalAlignment.Center;
         root.Children.Add(sidebar);
+        orbitHint = Label("Drag to rotate", 17, "#F8E5BC");
+        orbitHint.IsHitTestVisible = false;
+        orbitHint.HorizontalAlignment = HorizontalAlignment.Center;
+        orbitHint.VerticalAlignment = VerticalAlignment.Bottom;
+        orbitHint.Margin = new Thickness(HomePanelWidth + HomeStageInset, 0, 0, 15);
+        root.Children.Add(orbitHint);
         root.Children.Add(playControls);
         root.Children.Add(aimMarker);
         root.Children.Add(hotbar);
         root.Children.Add(inventoryPanel);
+        root.SizeChanged += (_, _) => FitPackToWindow();
         root.Children.Add(chatToast);
         root.Children.Add(commandPanel);
         root.Children.Add(pausePanel);
@@ -221,9 +239,11 @@ internal sealed partial class Preview : Window
         timer.Tick += (_, _) =>
         {
             var now = elapsed.Elapsed.TotalSeconds;
-            AnimateClouds(now);
             if (playing)
+            {
+                AnimateClouds(now);
                 UpdatePlay(Math.Min(now - last, 0.05));
+            }
             else
                 View(now);
             last = now;
@@ -292,21 +312,24 @@ internal sealed partial class Preview : Window
         nextGuardUpdate = 0;
         orderWater.Content = null;
         SetUnderworldLighting(false);
+        skyClouds.Content = null;
         nextLightUpdate = 0;
         construction.Content = null;
         ClearBuildTarget();
         Cursor = System.Windows.Input.Cursors.Arrow;
         sidebar.Visibility = Visibility.Visible;
-        viewport.Margin = new Thickness(sidebar.Width, 0, 0, 0);
+        homeArtwork.Visibility = orbitHint.Visibility = Visibility.Visible;
+        viewport.Margin = new Thickness(sidebar.Width + HomeStageInset, 0, 0, 0);
+        RenderOptions.SetEdgeMode(viewport, EdgeMode.Unspecified);
         playControls.Visibility = Visibility.Collapsed;
         starterGuide.Visibility = Visibility.Collapsed;
         avatar.Transform = Transform3D.Identity;
         scenery.Content = creatorDais;
         RefreshCreator();
         panel.Children.Clear();
-        panel.Children.Add(Label("LOSTSHARD", 32, "#F2E2B4"));
-        var heading = Label("Create your adventurer", 16, "#E8F3EF");
-        heading.Margin = new Thickness(0, 0, 0, 10);
+        panel.Children.Add(HomeHeader(homeEmblem));
+        var heading = MenuTitle("Create your adventurer", 19);
+        heading.Margin = new Thickness(0, 0, 0, 6);
         panel.Children.Add(heading);
         joinStatus.Text = "";
         AddAccountNameField(panel);
@@ -333,6 +356,8 @@ internal sealed partial class Preview : Window
         var solo = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 4, 0, 0) };
         AddInventoryAction(solo, "Play Solo", () => _ = JoinSolo());
         AddInventoryAction(solo, "Solo Worlds", ShowSoloWorlds);
+        ((Button)solo.Children[0]).Background = Brush("#4A3A2D");
+        ((Button)solo.Children[0]).BorderBrush = Brush("#B88E5A");
         panel.Children.Add(solo);
         AddButton("Host Server", () => _ = OpenHostMenu());
         AddButton("Join local server", () => _ = JoinServer());
@@ -361,7 +386,7 @@ internal sealed partial class Preview : Window
     private void AddButton(string text, Action action)
     {
         var button = GameButton(text);
-        button.FontSize = 14;
+        button.FontSize = 17;
         button.MinHeight = 36;
         button.Margin = new Thickness(0, 6, 0, 0);
         button.Click += (_, _) => action();
@@ -371,7 +396,7 @@ internal sealed partial class Preview : Window
     private static TextBlock Label(string text, double size, string color) => new()
     {
         Text = text,
-        FontSize = size,
+        FontSize = Math.Round(size * 1.12),
         Foreground = Brush(color),
         Margin = new Thickness(0, 3, 0, 3)
     };

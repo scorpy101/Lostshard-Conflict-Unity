@@ -17,6 +17,8 @@ See [README.md](README.md) for controls and [DESIGN.md](DESIGN.md) for the broad
 - Solo and multiplayer both require a player name tied to the profile identity. A name can change after 30 days.
 - All ten original skill names are trainable in the standalone build. Craft a bow and arrows for Archery. Craft a rod and reel in a river catch for Fishing. Crouch and offer berries to a hare or hen for Taming. Blacksmithy trains through equipment crafting and Survivalism through campfires and cooking. Further tuning and the original tier perks are open.
 - **Esc → Help** documents movement, both mouse buttons, crafting, building, spells, town services, and the new activities. Pack, hotbar, chest, and vault drags use an in-game icon and highlight valid destinations. Click-to-assign still works.
+- The inventory fits the game window. Use page buttons for longer packs and recipe lists, and tabs for each section of Help. The four species are direct choices in the creator.
+- The home screen uses the original spiral artwork with a live 3D character display. Drag over the character display to rotate it. The standalone client bundles Caveat for the title, menus, HUD, and signs.
 - The client and server use the same triangulated ground heights. River tests cover the bridge deck and swimming across both banks. Chaos tests sample the cavern floor and traverse both exits in both directions.
 
 - The creator displays the supplied Meshy exports for Ragdoll, Flame Skull, Lizard, and Ghost. In the world, each mesh uses a texture-preserving 12,500-triangle version with procedural motion in the existing player animation system. Older profiles retain their species.
