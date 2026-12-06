@@ -1,0 +1,59 @@
+using System.Windows;
+using System.Windows.Controls;
+using Lostshard.Protocol;
+
+namespace Lostshard.Preview;
+
+internal sealed partial class Preview
+{
+    private bool starterGuideEnabled = true;
+    private bool survivalReady;
+    private readonly TextBlock starterGuide = new()
+    {
+        HorizontalAlignment = HorizontalAlignment.Left,
+        VerticalAlignment = VerticalAlignment.Bottom,
+        Margin = new Thickness(17, 0, 0, 72),
+        Padding = new Thickness(8, 5, 8, 5),
+        FontSize = 13,
+        Background = Brush("#D017262B"),
+        Foreground = Brush("#F4E8BB"),
+        IsHitTestVisible = false,
+        Visibility = Visibility.Collapsed
+    };
+
+    private void UpdateStarterGuide()
+    {
+        if (!playing || !networked || !survivalReady || !starterGuideEnabled ||
+            inventoryOpen || paused || commandOpen || settingsOpen ||
+            serverPlots.Any(plot => plot.Owner == PlayerIdentity.PublicId(localPlayerId)))
+        {
+            starterGuide.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        starterGuide.Text = GetStarterHint();
+        starterGuide.Visibility = Visibility.Visible;
+    }
+
+    private string GetStarterHint()
+    {
+        if (position.Y >= OrderWelcomeHall.UpperFloor - 0.35 && OrderWelcomeHall.Approach(position.X, position.Y, position.Z))
+            return "M  Map  |  Take the front stairs down to Order";
+        var pack = survivalStatus;
+        if (TimberInReach)
+            return "E  Collect the fallen timber";
+        if ((pack.Tools & SurvivalRules.Picks) == 0)
+        {
+            if (pack.TimberBlocks < 3 && pack.Timber > 0)
+                return "I  Craft wooden planks";
+            if (pack.Branches < 2 && pack.TimberBlocks >= 2)
+                return "I  Craft sticks from planks";
+            if (pack.TimberBlocks >= 3 && pack.Branches >= 2)
+                return "I  Craft a wooden pickaxe";
+            return "Hold left click near the base of a tree to punch it";
+        }
+        if ((pack.Tools & (ToolsOwned.StonePick | ToolsOwned.CopperPick)) == 0)
+            return pack.Stone < 3 ? "Equip your wooden pickaxe and left-click stone" : "I  Craft a stone pickaxe";
+        return "Place planks on unclaimed land or claim a plot with I";
+    }
+}

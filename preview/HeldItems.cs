@@ -1,0 +1,166 @@
+using Lostshard.Protocol;
+using System.Windows.Media.Media3D;
+
+namespace Lostshard.Preview;
+
+internal sealed partial class Preview
+{
+    private readonly Model3D woodenSword = SwordModel(wooden: true);
+    private readonly Model3D woodenAxe = ToolModel(axe: true, "#B78B61");
+    private readonly Model3D woodenPick = ToolModel(axe: false, "#B78B61");
+
+    private Model3D? bareHand;
+
+    private readonly Model3D heldStick = SmallBlock(0.065, 0.58, "#94684A", -0.28);
+    private readonly Model3D heldTimber = SmallBlock(0.36, 0.36, "#B28A63", -0.22);
+    private readonly Model3D heldStone = SmallBlock(0.36, 0.36, "#98A3B4", -0.22);
+    private readonly Model3D heldClay = SmallBlock(0.36, 0.36, "#BC6959", -0.22);
+    private readonly Model3D placedCampfire = CampfireModel(BlockSize);
+    private readonly Model3D heldCampfire = CampfireModel(0.35);
+    private readonly Model3D heldChest = HeldChest();
+    private readonly Model3D heldDoor = SmallBlock(0.24, 0.50, "#B28A63", -0.16);
+    private readonly Model3D heldBerries = SmallBlock(0.15, 0.19, "#A95C73", -0.14);
+
+    private readonly Model3D stewBowl = MushroomsInBowl();
+
+    private Model3D? HeldItemModel() => quickSlots[activeSlot].Item == Item.Stew && ItemCount(Item.Stew) > 0
+        ? stewBowl : ModelForEquipment(HeldAppearance());
+
+    private static Model3D MushroomsInBowl()
+    {
+        var food = new Shapes(12);
+        food.Rounded(0.02, -0.05, 0.09, 0.145, 0.12, 0.137, "#815B43", 12);
+        food.Form(0.02, 0.041, 0.09, 0.127, 0.026, 0.118, "#C98D56", 12);
+        food.Rounded(-0.014, 0.065, 0.074, 0.043, 0.042, 0.038, "#DAB389", 7);
+        food.Rounded(0.074, 0.061, 0.120, 0.034, 0.039, 0.034, "#A6795B", 7);
+        return food.Build();
+    }
+
+    private EquipmentLook HeldAppearance()
+    {
+        var item = quickSlots[activeSlot].Item;
+        if (ItemCount(item) == 0)
+            return EquipmentLook.Empty;
+        return item switch
+        {
+            Item.Sword when !buildMode => EquipmentLook.StoneSword,
+            Item.WoodenSword when !buildMode => EquipmentLook.WoodenSword,
+            Item.Pick => EquipmentLook.StonePick,
+            Item.CopperPick => EquipmentLook.CopperPick,
+            Item.Axe => EquipmentLook.StoneAxe,
+            Item.WoodenAxe => EquipmentLook.WoodenAxe,
+            Item.WoodenPick => EquipmentLook.WoodenPick,
+            Item.Stick => EquipmentLook.Stick,
+            Item.TimberBlock => EquipmentLook.Planks,
+            Item.StoneBlock => EquipmentLook.StoneBlock,
+            Item.Terracotta => EquipmentLook.Terracotta,
+            Item.Berries or Item.CookedMeat or Item.Stew => EquipmentLook.Berries,
+            Item.Campfire => EquipmentLook.Campfire,
+            Item.Door => EquipmentLook.Door,
+            Item.Chest => EquipmentLook.Chest,
+            _ => EquipmentLook.Empty
+        };
+    }
+
+    private Model3D? ModelForEquipment(EquipmentLook appearance) => appearance switch
+    {
+        EquipmentLook.WoodenSword => woodenSword,
+        EquipmentLook.StoneSword => sword,
+        EquipmentLook.WoodenAxe => woodenAxe,
+        EquipmentLook.StoneAxe => stoneAxe,
+        EquipmentLook.WoodenPick => woodenPick,
+        EquipmentLook.StonePick => stonePick,
+        EquipmentLook.CopperPick => copperPick,
+        EquipmentLook.Stick => heldStick,
+        EquipmentLook.Planks => heldTimber,
+        EquipmentLook.StoneBlock => heldStone,
+        EquipmentLook.Terracotta => heldClay,
+        EquipmentLook.Berries => heldBerries,
+        EquipmentLook.Campfire => heldCampfire,
+        EquipmentLook.Door => heldDoor,
+        EquipmentLook.Chest => heldChest,
+        _ => null
+    };
+
+    private const double MeleeSwingDuration = 0.46;
+    private readonly GripTransform encounterGrip = new();
+    private readonly GripTransform worldGrip = new();
+
+    private static bool IsSword(EquipmentLook held) => held is EquipmentLook.WoodenSword or EquipmentLook.StoneSword;
+
+    private static double SwordStroke(double remaining)
+    {
+        var phase = Math.Clamp(1 - remaining / MeleeSwingDuration, 0, 1);
+        if (phase < 0.19)
+            return -0.42 * Ease(phase / 0.19);
+        if (phase < 0.64)
+            return -0.42 + 1.42 * Ease((phase - 0.19) / 0.45);
+        return 1 - Ease((phase - 0.64) / 0.36);
+
+        static double Ease(double t) => t * t * (3 - 2 * t);
+    }
+
+    private Transform3D FirstPersonGrip(Model3D mesh, double swing, double swordTime = 0, GripTransform? reusable = null)
+    {
+        var right = new Vector3D(-Math.Cos(yaw), 0, Math.Sin(yaw));
+        var swordInHand = mesh == sword || mesh == woodenSword;
+        var stroke = swordInHand ? SwordStroke(swordTime) : swing;
+        var hand = CombatEye() + LookDirection() * 0.96 + right * (0.48 - stroke * (swordInHand ? 0.30 : 0.38))
+            + new Vector3D(0, -0.48 - stroke * (swordInHand ? 0.24 : 0.10), 0);
+        var isAxe = mesh == stoneAxe || mesh == woodenAxe;
+        return (reusable ?? new GripTransform()).Set(hand, (isAxe ? -13 : -22) + stroke * 15,
+            23 + stroke * (swordInHand ? 83 : 52), yaw * 180 / Math.PI + (isAxe ? 55 : -8) - stroke * 36);
+    }
+
+    private sealed class GripTransform
+    {
+        private readonly AxisAngleRotation3D roll = new(new Vector3D(0, 0, 1), 0);
+        private readonly AxisAngleRotation3D tilt = new(new Vector3D(1, 0, 0), 0);
+        private readonly AxisAngleRotation3D turn = new(new Vector3D(0, 1, 0), 0);
+        private readonly TranslateTransform3D hand = new();
+        private readonly Transform3DGroup transform;
+
+        public GripTransform()
+        {
+            transform = new Transform3DGroup
+            {
+                Children = { new ScaleTransform3D(0.67, 0.67, 0.67),
+                    new RotateTransform3D(roll), new RotateTransform3D(tilt), new RotateTransform3D(turn), hand }
+            };
+        }
+
+        public Transform3D Set(Point3D at, double rollAngle, double tiltAngle, double yawAngle)
+        {
+            if (roll.Angle != rollAngle) roll.Angle = rollAngle;
+            if (tilt.Angle != tiltAngle) tilt.Angle = tiltAngle;
+            if (turn.Angle != yawAngle) turn.Angle = yawAngle;
+            if (hand.OffsetX != at.X) hand.OffsetX = at.X;
+            if (hand.OffsetY != at.Y) hand.OffsetY = at.Y;
+            if (hand.OffsetZ != at.Z) hand.OffsetZ = at.Z;
+            return transform;
+        }
+    }
+
+    private static string SkinColor(Wardrobe outfit) =>
+        outfit.Species.Selected switch
+        {
+            1 => Pick(outfit.Skin, "#EBDBBD", "#F0E5CB", "#C4BEB2", "#D9BA92", "#947C70"),
+            2 => Pick(outfit.Skin, "#C7B6A6", "#DED8BF", "#ADB8B6", "#C2A184", "#777B89"),
+            3 => Pick(outfit.Skin, "#D6BDCF", "#EBD0DC", "#B8ADCB", "#B496A9", "#846B8E"),
+            _ => Pick(outfit.Skin, "#C8915E", "#E3BE87", "#B8A180", "#A16D52", "#7D5949")
+        };
+
+    private static Model3D HandMesh(Wardrobe outfit)
+    {
+        var shapes = new Shapes();
+        shapes.Form(0, -0.23, 0, 0.09, 0.39, 0.087, SkinColor(outfit), 6);
+        return shapes.Build();
+    }
+
+    private static Model3D SmallBlock(double width, double height, string color, double y)
+    {
+        var model = new Blocks();
+        model.Box(-width / 2, y, -width / 2, width, height, width, color);
+        return model.Build();
+    }
+}

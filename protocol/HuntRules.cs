@@ -1,0 +1,41 @@
+namespace Lostshard.Protocol;
+
+public enum CreatureKind : byte { Briarback, Emberwisp, MeadowHare, Fieldhen, Cragwolf }
+public enum CreatureMode : byte { Idle, Moving, Windup, Strike, Recover, Dropped, Hidden }
+
+public readonly record struct CreaturePose(byte Id, CreatureKind Kind, CreatureMode Mode, byte Health,
+    float X, float Y, float Z, float Yaw);
+
+public readonly record struct HuntStatus(byte MendScrolls, byte Petals, bool KnowsMend, bool LootInReach, byte Feathers, byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false);
+
+public static class HuntRules
+{
+    public const int MaxCreatures = 16;
+    public const int LootRadius = 2;
+    public const float CreatureScale = 0.88f;
+    public const float MeadowBriarX = -16.4f, MeadowBriarZ = -5.4f;
+    public const float AshWispX = 46.5f, AshWispZ = -30.3f;
+
+    public static bool IsPassive(CreatureKind kind) => kind is CreatureKind.MeadowHare or CreatureKind.Fieldhen;
+
+    public static float AimHeight(CreatureKind kind) => CreatureScale * (kind switch
+    {
+        CreatureKind.Briarback => 0.68f, CreatureKind.Emberwisp => 1.15f,
+        CreatureKind.Fieldhen => 0.35f, CreatureKind.Cragwolf => 0.57f, _ => 0.32f
+    });
+
+    public static string Name(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Briarback => "Briarback",
+        CreatureKind.Emberwisp => "Emberwisp",
+        CreatureKind.Fieldhen => "Fieldhen",
+        CreatureKind.Cragwolf => "Cragwolf",
+        _ => "Meadow hare"
+    };
+
+    public static byte MaxHealth(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Briarback => 62, CreatureKind.Emberwisp => 48, CreatureKind.Cragwolf => 46,
+        CreatureKind.Fieldhen => 14, _ => 18
+    };
+}

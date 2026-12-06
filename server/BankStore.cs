@@ -1,0 +1,161 @@
+using Lostshard.Protocol;
+
+internal sealed partial class ConstructionStore
+{
+    private const int MaxPurses = 128;
+    private const int WithdrawAmount = 10;
+    private readonly Dictionary<Guid, DroppedPurse> purses = [];
+
+    public BankStatus ReadBank(Guid who, TravelPoint location)
+    {
+        lock (gate)
+        {
+            var purse = FindPurse(location, 8);
+            return new BankStatus(TownLayout.InBank(location.X, location.Y, location.Z),
+                Profile(who).CarriedGold, purse?.Gold ?? 0, purse?.Position, purse?.Supplies is not null);
+        }
+    }
+
+    public CombatNotice Bank(Guid who, TravelPoint location, CombatIntent intent)
+    {
+        lock (gate)
+        {
+            var profile = Profile(who);
+            if (intent == CombatIntent.RecoverGold)
+                return RecoverBelongings(profile, location);
+
+            if (!TownLayout.InBank(location.X, location.Y, location.Z))
+                return CombatNotice.BankRequired;
+            if (intent == CombatIntent.DepositGold)
+            {
+                if (profile.CarriedGold <= 0 || profile.BankGold > int.MaxValue - profile.CarriedGold)
+                    return CombatNotice.GoldUnavailable;
+                return ReplaceProfile(profile with { CarriedGold = 0, BankGold = profile.BankGold + profile.CarriedGold })
+                    ? CombatNotice.Deposited : CombatNotice.TravelSaveFailed;
+            }
+            var amount = Math.Min(WithdrawAmount, profile.BankGold);
+            if (amount <= 0 || profile.CarriedGold > int.MaxValue - amount)
+                return CombatNotice.GoldUnavailable;
+            return ReplaceProfile(profile with { CarriedGold = profile.CarriedGold + amount, BankGold = profile.BankGold - amount })
+                ? CombatNotice.Withdrew : CombatNotice.TravelSaveFailed;
+        }
+    }
+
+    public void DropBelongings(Guid who, TravelPoint position)
+    {
+        lock (gate)
+        {
+            var profile = Profile(who);
+            if (!position.IsValid || purses.Count >= MaxPurses)
+                return;
+            var pack = profile.Survival ?? EmptyPack;
+            var supplies = new LootSupplies(pack with
+                {
+                    Mining = 0, Woodcutting = 0,
+                    Armor = pack.Armor == ArmorState.Worn ? ArmorState.Packed : pack.Armor
+                },
+                profile.RuneDust, profile.Feathers, profile.Petals, profile.MendScrolls, profile.Embers, profile.LightScrolls, profile.ScreechScrolls);
+            if (supplies.Empty && profile.CarriedGold == 0)
+                return;
+
+            var purse = new DroppedPurse(Guid.NewGuid(), position, profile.CarriedGold, supplies.Empty ? null : supplies);
+            purses.Add(purse.Id, purse);
+            if (!ReplaceProfile(profile with
+                {
+                    CarriedGold = 0, Survival = new SurvivalPack(Mining: pack.Mining, Woodcutting: pack.Woodcutting),
+                    RuneDust = 0, Feathers = 0, Petals = 0, MendScrolls = 0, Embers = 0, LightScrolls = 0, ScreechScrolls = 0
+                }))
+                purses.Remove(purse.Id);
+        }
+    }
+
+    private CombatNotice RecoverBelongings(TravelProfile profile, TravelPoint location)
+    {
+        var purse = FindPurse(location, 2.4);
+        if (purse is null)
+            return CombatNotice.PurseMissing;
+        if (profile.CarriedGold > int.MaxValue - purse.Gold)
+            return CombatNotice.PackFull;
+
+        var revised = profile with { CarriedGold = profile.CarriedGold + purse.Gold };
+        var remainder = EmptyPack;
+        if (purse.Supplies is { } goods)
+        {
+            var pack = profile.Survival ?? EmptyPack;
+            if (!TryCombinePacks(pack, goods.Pack, out var merged) ||
+                revised.RuneDust + goods.RuneDust + revised.VendorStock > MaxOwnedDust || revised.Feathers + goods.Feathers > 40 ||
+                revised.Petals + goods.Petals > 40 || revised.MendScrolls + goods.MendScrolls > byte.MaxValue ||
+                revised.Embers + goods.Embers > EmberLimit || revised.LightScrolls + goods.LightScrolls > byte.MaxValue ||
+                revised.ScreechScrolls + goods.ScreechScrolls > byte.MaxValue)
+                return CombatNotice.PackFull;
+            remainder = new SurvivalPack(Tools: pack.Tools & goods.Pack.Tools,
+                Armor: pack.Armor != ArmorState.None && goods.Pack.Armor != ArmorState.None
+                    ? ArmorState.Packed : ArmorState.None);
+            if (purse.Gold == 0 && goods == new LootSupplies(remainder))
+                return CombatNotice.LootAlreadyOwned;
+            revised = revised with
+            {
+                Survival = merged, RuneDust = (byte)(revised.RuneDust + goods.RuneDust),
+                Feathers = (byte)(revised.Feathers + goods.Feathers), Petals = (byte)(revised.Petals + goods.Petals),
+                MendScrolls = (byte)(revised.MendScrolls + goods.MendScrolls),
+                Embers = (byte)(revised.Embers + goods.Embers),
+                LightScrolls = (byte)(revised.LightScrolls + goods.LightScrolls),
+                ScreechScrolls = (byte)(revised.ScreechScrolls + goods.ScreechScrolls)
+            };
+        }
+
+        if (remainder == EmptyPack)
+            purses.Remove(purse.Id);
+        else
+            purses[purse.Id] = purse with { Gold = 0, Supplies = new LootSupplies(remainder) };
+        if (ReplaceProfile(revised))
+            return CombatNotice.PurseRecovered;
+        purses[purse.Id] = purse;
+        return CombatNotice.TravelSaveFailed;
+    }
+
+    private static bool TryCombinePacks(SurvivalPack current, SurvivalPack drop, out SurvivalPack merged)
+    {
+        merged = current;
+        if (current.Branches + drop.Branches > MaterialLimit || current.Stone + drop.Stone > MaterialLimit ||
+            current.Timber + drop.Timber > MaterialLimit || current.Copper + drop.Copper > MaterialLimit ||
+            current.Iron + drop.Iron > MaterialLimit || current.Clay + drop.Clay > MaterialLimit ||
+            current.Berries + drop.Berries > MaterialLimit || current.TimberBlocks + drop.TimberBlocks > MaterialLimit ||
+            current.StoneBlocks + drop.StoneBlocks > MaterialLimit || current.TerracottaBlocks + drop.TerracottaBlocks > MaterialLimit ||
+            current.Doors + drop.Doors > MaterialLimit || current.Coal + drop.Coal > MaterialLimit ||
+            current.Chests + drop.Chests > MaterialLimit ||
+            current.Campfires + drop.Campfires > MaterialLimit || current.RawMeat + drop.RawMeat > MaterialLimit ||
+            current.CookedMeat + drop.CookedMeat > MaterialLimit ||
+            current.Stew + drop.Stew > MaterialLimit)
+            return false;
+        merged = current with
+        {
+            Branches = (byte)(current.Branches + drop.Branches), Stone = (byte)(current.Stone + drop.Stone),
+            Timber = (byte)(current.Timber + drop.Timber), Copper = (byte)(current.Copper + drop.Copper),
+            Iron = (byte)(current.Iron + drop.Iron), Clay = (byte)(current.Clay + drop.Clay),
+            Berries = (byte)(current.Berries + drop.Berries), TimberBlocks = (byte)(current.TimberBlocks + drop.TimberBlocks),
+            StoneBlocks = (byte)(current.StoneBlocks + drop.StoneBlocks), TerracottaBlocks = (byte)(current.TerracottaBlocks + drop.TerracottaBlocks),
+            Tools = current.Tools | drop.Tools, Doors = (byte)(current.Doors + drop.Doors),
+            Armor = current.Armor != ArmorState.None ? current.Armor : drop.Armor, Coal = (byte)(current.Coal + drop.Coal),
+            Chests = (byte)(current.Chests + drop.Chests), Campfires = (byte)(current.Campfires + drop.Campfires),
+            RawMeat = (byte)(current.RawMeat + drop.RawMeat), CookedMeat = (byte)(current.CookedMeat + drop.CookedMeat),
+            Stew = (byte)(current.Stew + drop.Stew)
+        };
+        return true;
+    }
+
+    private DroppedPurse? FindPurse(TravelPoint location, double radius) => purses.Values
+        .Select(purse => (Purse: purse, Distance: DistanceSquared(location, purse.Position)))
+        .Where(item => item.Distance <= radius * radius)
+        .OrderBy(item => item.Distance).Select(item => item.Purse).FirstOrDefault();
+
+    private static double DistanceSquared(TravelPoint a, TravelPoint b) =>
+        (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z);
+
+    private sealed record DroppedPurse(Guid Id, TravelPoint Position, int Gold, LootSupplies? Supplies = null);
+    private sealed record LootSupplies(SurvivalPack Pack, byte RuneDust = 0, byte Feathers = 0,
+        byte Petals = 0, byte MendScrolls = 0, byte Embers = 0, byte LightScrolls = 0, byte ScreechScrolls = 0)
+    {
+        public bool Empty => Pack == new SurvivalPack() && RuneDust == 0 && Feathers == 0 && Petals == 0 && MendScrolls == 0 && Embers == 0 && LightScrolls == 0 && ScreechScrolls == 0;
+    }
+}

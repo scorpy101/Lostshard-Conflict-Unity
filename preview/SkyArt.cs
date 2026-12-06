@@ -1,0 +1,155 @@
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using Lostshard.Protocol;
+
+namespace Lostshard.Preview;
+
+internal sealed partial class Preview
+{
+    private readonly ModelVisual3D skyClouds = new();
+    private readonly AmbientLight worldFill = new(Color.FromRgb(134, 147, 166));
+    private readonly DirectionalLight sunlight = new(Color.FromRgb(255, 229, 192), new Vector3D(-2, -3.7, -2));
+    private bool underworldLighting;
+    private readonly TranslateTransform3D cloudMotion = new();
+    private readonly ModelVisual3D nearbyLamp = new();
+    private static readonly Model3D cloudField = MakeClouds();
+    private static readonly (double X, double Y, double Z)[] caveLanterns = MakeCaveLanterns();
+    private readonly PointLight townGlow = new(Color.FromRgb(159, 91, 55), new Point3D())
+    {
+        Range = 8.5, ConstantAttenuation = 0.72, LinearAttenuation = 0.27
+    };
+    private long nextLightUpdate;
+    private double nextCloudUpdate;
+
+    private static LinearGradientBrush SkyBackground()
+    {
+        var sky = new LinearGradientBrush(
+            Color.FromRgb(113, 189, 222), Color.FromRgb(199, 232, 222), new Point(0, 0), new Point(0, 0.95));
+        sky.Freeze();
+        return sky;
+    }
+
+    private void AddSky()
+    {
+        skyClouds.Content = cloudField;
+        skyClouds.Transform = cloudMotion;
+        viewport.Children.Add(skyClouds);
+        viewport.Children.Add(nearbyLamp);
+    }
+
+    private void AnimateClouds(double time)
+    {
+        if (time < nextCloudUpdate && time > 0)
+            return;
+        nextCloudUpdate = time + 0.13;
+        cloudMotion.OffsetX = 13 * Math.Sin(time / 38);
+        cloudMotion.OffsetZ = 8 * Math.Sin(time / 69);
+    }
+
+    private static Model3D MakeClouds()
+    {
+        var shapes = new Shapes();
+        var random = new Random(216402);
+        for (var x = -116; x <= 116; x += 58)
+        for (var z = -110; z <= 112; z += 54)
+        {
+            var cx = x + random.Next(-10, 11);
+            var cz = z + random.Next(-11, 12);
+            var altitude = 28 + random.Next(0, 13);
+            var stretch = 1 + random.NextDouble() * 0.65;
+            shapes.Form(cx, altitude, cz, 7.4 * stretch, 2.65, 3.6, "#CBDDE1", 9);
+            shapes.Form(cx - 4.2 * stretch, altitude + 0.45, cz + 0.85, 4.4 * stretch, 3.58, 3.15, "#E2E9E6", 8);
+            shapes.Form(cx + 0.5 * stretch, altitude + 0.62, cz - 0.40, 5.8 * stretch, 4.10, 3.9, "#EDF0E8", 10);
+            shapes.Form(cx + 5.1 * stretch, altitude + 0.39, cz + 0.64, 4.3 * stretch, 2.89, 3.05, "#DEE9E8", 8);
+        }
+        return shapes.Build();
+    }
+
+    private static (double X, double Y, double Z)[] MakeCaveLanterns()
+    {
+        var landing = ChaosHall.Landing;
+        var gallery = ChaosHall.AtSource(387, 42, 83);
+        var smith = ChaosHall.Smith;
+        var market = ChaosHall.MagicShop;
+        return
+        [
+            (landing.X, landing.Y + 1.60, landing.Z + 0.70),
+            (gallery.X, gallery.Y + 1.80, gallery.Z),
+            (smith.X, smith.Y + 1.65, smith.Z + 0.82),
+            (market.X, market.Y + 1.65, market.Z + 0.82)
+        ];
+    }
+
+    private void SetUnderworldLighting(bool underground)
+    {
+        if (underground == underworldLighting)
+            return;
+        underworldLighting = underground;
+        worldFill.Color = underground ? Color.FromRgb(144, 111, 134) : Color.FromRgb(134, 147, 166);
+        sunlight.Color = underground ? Color.FromRgb(35, 24, 39) : Color.FromRgb(255, 229, 192);
+        skyClouds.Content = underground ? null : cloudField;
+    }
+
+    private void UpdateTownLighting()
+    {
+        var now = Environment.TickCount64;
+        if (now < nextLightUpdate)
+            return;
+        nextLightUpdate = now + 125;
+        var underground = NearChaosInterior;
+        SetUnderworldLighting(underground);
+        var nearest = default(Point3D);
+        var limit = 11.0 * 11.0;
+        if (position.Y < 0)
+        {
+            foreach (var (x, y, z) in caveLanterns)
+                Pick(new Point3D(x, y, z));
+            if (position.Y < ChaosCavern.Ceiling)
+                foreach (var (x, z) in underworldLanterns)
+                    Pick(new Point3D(x, ChaosCavern.Floor + 2.5, z));
+        }
+        else
+        {
+            var x = ChaosRelics.SkullX;
+            var z = ChaosRelics.SkullZ;
+            Pick(new Point3D(x, GroundAt(x, z) + 1.3, z + 4.47));
+            var bank = position.Z >= 0 ? TownBanks.Order : TownBanks.Chaos;
+            if (bank.Covers(position.X, position.Z, 1.5))
+                Pick(new Point3D(bank.X, bank.Floor + 2.9, bank.Z + 0.6));
+        }
+
+        foreach (var stair in new[] { ChaosStairs.Skull, ChaosStairs.Back })
+            if (stair.Contains(position.X, position.Z, 0.65))
+            {
+                var along = Math.Clamp(stair.Along(position.X, position.Z), stair.Start, stair.Exit);
+                var floor = stair.HeightAt(along);
+                if (Math.Abs(position.Y - floor) < 1.5)
+                {
+                    var (x, z) = stair.Point(along + 1.5, stair.Left + 0.15);
+                    Pick(new Point3D(x, floor + 1.85, z));
+                }
+            }
+
+        foreach (var fire in campfireCenters)
+            Pick(fire + new Vector3D(0, 0.50, 0));
+        if (nearest == default)
+        {
+            nearbyLamp.Content = null;
+            return;
+        }
+        if (townGlow.Position != nearest)
+            townGlow.Position = nearest;
+        nearbyLamp.Content = townGlow;
+
+        void Pick(Point3D light)
+        {
+            var distance = (light - position).LengthSquared;
+            if (distance < limit)
+            {
+                limit = distance;
+                nearest = light;
+            }
+        }
+    }
+}

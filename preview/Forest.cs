@@ -1,0 +1,244 @@
+using System.Windows.Input;
+using System.Numerics;
+using System.Windows.Media.Media3D;
+using Lostshard.Protocol;
+
+namespace Lostshard.Preview;
+
+internal sealed partial class Preview
+{
+    private readonly ModelVisual3D forestVisual = new();
+    private readonly Model3DGroup forestChunks = new();
+    private readonly Dictionary<(int X, int Z), (Model3D Model, bool Detailed)> renderedForest = [];
+    private readonly Dictionary<ushort, TreeState> treeStates = [];
+    private readonly List<(Model3DGroup Model, Point3D Pivot, Vector3D Axis, double Start)> fallingTrees = [];
+
+    private bool TimberInReach => ForestRules.NearbyDrop(position.X, position.Y, position.Z, treeStates) is not null;
+
+    private void ClearForest()
+    {
+        treeStates.Clear();
+        fallingTrees.Clear();
+        renderedForest.Clear();
+        forestChunks.Children.Clear();
+        forestVisual.Content = null;
+    }
+
+    private void UpdateForest()
+    {
+        forestVisual.Content = renderingUnderworld ? null : forestChunks;
+        if (renderingUnderworld)
+            return;
+        foreach (var chunk in renderedForest.Keys.Where(key => !visibleTerrain.ContainsKey(key)).ToArray())
+        {
+            forestChunks.Children.Remove(renderedForest[chunk].Model);
+            renderedForest.Remove(chunk);
+        }
+        foreach (var chunk in visibleTerrain.Keys)
+        {
+            var detail = ForestDetail(chunk);
+            if (renderedForest.TryGetValue(chunk, out var previous))
+            {
+                if (previous.Detailed == detail)
+                    continue;
+                forestChunks.Children.Remove(previous.Model);
+            }
+            DrawForestChunk(chunk, detail);
+        }
+    }
+
+    private void PresentTrees(TreeState[] states)
+    {
+        if (treeStates.Count == states.Length && states.All(state => treeStates.GetValueOrDefault(state.Id) == state))
+            return;
+        var previous = new Dictionary<ushort, TreeState>(treeStates);
+        treeStates.Clear();
+        foreach (var state in states)
+            treeStates.Add(state.Id, state);
+
+        foreach (var chunk in renderedForest.Keys.ToArray())
+        {
+            var redraw = false;
+            foreach (var tree in ForestRules.InChunk(chunk))
+            {
+                var old = previous.GetValueOrDefault(tree.Id);
+                var next = treeStates.GetValueOrDefault(tree.Id);
+                if (old.IsTopFelled != next.IsTopFelled || old.IsBaseFelled != next.IsBaseFelled ||
+                    old.LowerDrop != next.LowerDrop || old.UpperDrop != next.UpperDrop)
+                    redraw = true;
+                if (!old.IsTopFelled && next.IsTopFelled)
+                    StartFallingTree(tree, upper: !next.IsBaseFelled, hasCrown: true);
+                else if (!old.IsBaseFelled && next.IsBaseFelled)
+                    StartFallingTree(tree, upper: false, hasCrown: false);
+            }
+            if (!redraw)
+                continue;
+            forestChunks.Children.Remove(renderedForest[chunk].Model);
+            DrawForestChunk(chunk, ForestDetail(chunk));
+        }
+    }
+
+    private bool ForestDetail((int X, int Z) chunk)
+    {
+        var radius = options.ShortView ? 0 : 1;
+        return activeChunk is not { } center ||
+            Math.Abs(chunk.X - center.X) <= radius && Math.Abs(chunk.Z - center.Z) <= radius;
+    }
+
+    private void DrawForestChunk((int X, int Z) chunk, bool detailed)
+    {
+        var shapes = new Shapes();
+        foreach (var tree in ForestRules.InChunk(chunk))
+        {
+            var state = treeStates.GetValueOrDefault(tree.Id);
+            if (!state.IsTopFelled)
+                DrawTreeSection(shapes, tree, upper: false, hasCrown: true, detailed: detailed);
+            else
+            {
+                var height = state.IsBaseFelled ? 0.28 * tree.Size : tree.UpperCut;
+                shapes.Form(tree.X, tree.Y - 0.10, tree.Z, tree.Radius, height + 0.10, tree.Radius, "#826454", 7);
+                shapes.Form(tree.X, tree.Y + height - 0.06, tree.Z, tree.Radius * 0.69, 0.07, tree.Radius * 0.69, "#CCAE7F", 7);
+            }
+            if (state.LowerDrop)
+                DrawTimberBundle(shapes, tree, upper: false);
+            if (state.UpperDrop)
+                DrawTimberBundle(shapes, tree, upper: true);
+        }
+        var model = shapes.Build();
+        renderedForest[chunk] = (model, detailed);
+        forestChunks.Children.Add(model);
+    }
+
+    private static void DrawTreeSection(Shapes shapes, ForestTree tree, bool upper, bool hasCrown, bool detailed = true)
+    {
+        var x = tree.X;
+        var z = tree.Z;
+        var y = tree.Y;
+        var size = tree.Size;
+        var bottom = upper ? tree.UpperCut : -0.16;
+        var height = hasCrown ? tree.TrunkHeight + 0.25 : tree.UpperCut;
+        shapes.Form(x, y + bottom, z, tree.Radius, height - bottom, tree.Radius, "#826454", detailed ? 7 : 5);
+        if (!hasCrown)
+            return;
+        if (!detailed)
+        {
+            shapes.Form(x, y + size * 3.6, z, size * 2.30, size * 3.32, size * 1.92, "#5D935D", 6);
+            shapes.Form(x + size * 0.22, y + size * 4.97, z - size * 0.35,
+                size * 1.96, size * 3.15, size * 1.79, "#76B573", 6);
+            return;
+        }
+        shapes.Form(x + size * 0.81, y + size * 3.62, z + size * 0.12, 1.91 * size, 3.3 * size, 1.68 * size, "#65A36A", 8);
+        shapes.Form(x - size * 0.84, y + size * 3.56, z + size * 0.27, 1.87 * size, 3.22 * size, 1.75 * size, "#538E60", 8);
+        shapes.Form(x, y + size * 4.85, z - size * 0.48, 2.03 * size, 3.29 * size, 2.0 * size, "#76B573", 9);
+    }
+
+    private static void DrawTimberBundle(Shapes shapes, ForestTree tree, bool upper)
+    {
+        var at = ForestRules.DropPosition(tree, upper);
+        for (var i = -1; i <= 1; i++)
+        {
+            var x = at.X + i * 0.22;
+            shapes.Form(x, at.Y + 0.08 + Math.Abs(i) * 0.015, at.Z, 0.22, 0.28, 0.40, "#855F48", 7);
+            shapes.Form(x, at.Y + 0.07, at.Z + 0.22, 0.14, 0.21, 0.14, "#D4AB76", 7);
+        }
+    }
+
+    private void StartFallingTree(ForestTree tree, bool upper, bool hasCrown)
+    {
+        var shapes = new Shapes();
+        DrawTreeSection(shapes, tree, upper, hasCrown);
+        var animated = new Model3DGroup { Children = { shapes.Build() } };
+        forestChunks.Children.Add(animated);
+        var landing = ForestRules.DropPosition(tree, upper);
+        var pivot = new Point3D(tree.X, tree.Y + (upper ? tree.UpperCut : 0.18), tree.Z);
+        var axis = new Vector3D(landing.Z - tree.Z, 0, tree.X - landing.X);
+        fallingTrees.Add((animated, pivot, axis, animationTime));
+    }
+
+    private void AnimateFallingTrees()
+    {
+        for (var i = fallingTrees.Count - 1; i >= 0; i--)
+        {
+            var (model, pivot, axis, start) = fallingTrees[i];
+            var t = (animationTime - start) / 0.72;
+            if (t >= 1)
+            {
+                forestChunks.Children.Remove(model);
+                fallingTrees.RemoveAt(i);
+                continue;
+            }
+            var motion = new Transform3DGroup
+            {
+                Children =
+                {
+                    new RotateTransform3D(new AxisAngleRotation3D(axis, t * t * 91), pivot),
+                    new TranslateTransform3D(0, -0.48 * t * t, 0)
+                }
+            };
+            model.Transform = motion;
+        }
+    }
+
+    private bool repeatingChop;
+    private long nextChopSwing;
+
+    private bool TryChopTree()
+    {
+        if (AimTree() is not { } hit)
+            return false;
+        var tool = SelectedTool;
+        if (tool is not (ToolsOwned.WoodenAxe or ToolsOwned.StoneAxe))
+            tool = ToolsOwned.None;
+        if (tool == ToolsOwned.None && hit.Distance > ForestRules.HandReach)
+        {
+            ShowCommandNotice("Move closer to punch the trunk.");
+            return false;
+        }
+        if (Environment.TickCount64 < nextChopSwing || pendingCombatIntent != CombatIntent.None)
+            return true;
+
+        harvestTool = tool == ToolsOwned.None ? bareHand : HeldItemModel();
+        harvestSwing = 0.48;
+        nextChopSwing = Environment.TickCount64 + 500;
+        QueueCombat(CombatIntent.ChopTree, tool.ToString());
+        return true;
+    }
+
+    private void RepeatChop()
+    {
+        if (!repeatingChop)
+            return;
+        if (Mouse.LeftButton != MouseButtonState.Pressed)
+        {
+            repeatingChop = false;
+            return;
+        }
+        if (Environment.TickCount64 >= nextChopSwing)
+            TryChopTree();
+    }
+
+    private TreeHit? AimTree()
+    {
+        var eye = CombatEye();
+        var look = LookDirection();
+        var origin = new Vector3((float)eye.X, (float)eye.Y, (float)eye.Z);
+        var forward = new Vector3((float)look.X, (float)look.Y, (float)look.Z);
+        if (ForestRules.Aim(origin, forward, treeStates) is not { } hit ||
+            !GatheringSightClear(eye, look, hit.Distance - 0.08))
+            return null;
+        return hit;
+    }
+
+    private bool GatheringSightClear(Point3D eye, Vector3D look, double reach)
+    {
+        for (var distance = 0.15; distance < reach; distance += 0.15)
+        {
+            var point = eye + look * distance;
+            if (WorldSites.InWillowbankShelter(point.X, point.Y, point.Z) ||
+                TownLayout.SolidStructure(point.X, point.Y, point.Z) ||
+                NaturalSolid(point.X, point.Y, point.Z) || SolidPlacedBlock(CellAt(point)))
+                return false;
+        }
+        return true;
+    }
+}
