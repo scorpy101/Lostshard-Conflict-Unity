@@ -97,12 +97,11 @@ internal sealed partial class ConstructionStore
     {
         if (!point.IsValid || WorldSites.InWillowbankShelter(point.X, point.Y + 0.5, point.Z) ||
             TownLayout.SolidStructure(point.X, point.Y + 0.5, point.Z, 0.24) ||
+            TownLayout.SolidStructure(point.X, point.Y + 1.38, point.Z, 0.24) ||
             ForestRules.BlocksBody(point.X, point.Y, point.Z, forestCuts))
             return false;
 
-        var natural = NaturalSupportNear(point);
-        var landmark = TownLandmarks.Support(point.X, point.Z, point.Y + 0.15);
-        var ground = double.IsFinite(natural) ? Math.Max(natural, landmark) : landmark;
+        var ground = DestinationSupport(point);
         var support = Cell(point.Y - 0.05f);
         var x = Cell(point.X);
         var z = Cell(point.Z);
@@ -122,6 +121,15 @@ internal sealed partial class ConstructionStore
                 return false;
 
         return true;
+    }
+
+    private double DestinationSupport(TravelPoint point)
+    {
+        var natural = NaturalSupportNear(point);
+        var ceiling = point.Y + 0.15;
+        var built = Math.Max(TownLandmarks.Support(point.X, point.Z, ceiling),
+            TownLayout.BuildingSupport(point.X, point.Z, ceiling));
+        return double.IsFinite(natural) ? Math.Max(natural, built) : built;
     }
 
     private TravelProfile Profile(Guid player) => travel.TryGetValue(player, out var profile)
@@ -152,5 +160,5 @@ internal sealed partial class ConstructionStore
     private sealed record TravelProfile(Guid Player, TravelPoint?[] Marks, byte RuneDust, int BankGold, byte VendorStock = 0, byte VendorPrice = 10, SurvivalPack? Survival = null, int CarriedGold = 0, byte MendScrolls = 0, byte Petals = 0, bool KnowsMend = false, byte Feathers = 0, CombatSkills Skills = default, byte Embers = 0,
         byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false,
         byte[]? Vault = null, LawState Law = default, TradeSkills TradeSkills = default,
-        string? CharacterName = null, DateTimeOffset CharacterNamedAt = default);
+        string? CharacterName = null, DateTimeOffset CharacterNamedAt = default, CreatureKind? Companion = null);
 }

@@ -49,7 +49,7 @@ internal sealed partial class ConstructionStore
             return new SurvivalStatus(pack.Branches, pack.Stone, pack.Timber, pack.Copper, pack.Iron, pack.Clay,
                 pack.Berries, pack.TimberBlocks, pack.StoneBlocks, pack.TerracottaBlocks, pack.Tools, pack.Mining,
                 pack.Woodcutting, NearWorkbench(position), exhausted, pack.Doors, pack.Armor, pack.Coal, pack.Chests, pack.Campfires,
-                pack.RawMeat, pack.CookedMeat, NearCampfire(position), pack.Stew);
+                pack.RawMeat, pack.CookedMeat, NearCampfire(position), pack.Stew, pack.Arrows, pack.RawFish, pack.CookedFish);
         }
     }
 
@@ -155,7 +155,7 @@ internal sealed partial class ConstructionStore
                 !NearWorkbench(location))
                 return CombatNotice.CraftNeedWorkbench;
 
-            if (intent == CombatIntent.CookMeat && !NearCampfire(location))
+            if (intent is CombatIntent.CookMeat or CombatIntent.CookFish && !NearCampfire(location))
                 return CombatNotice.CampfireRequired;
             var canMakeTool = recipe.Tool != ToolsOwned.None && pack.Branches >= recipe.Sticks &&
                 pack.TimberBlocks >= recipe.Planks && pack.Stone >= recipe.Stone && pack.Copper >= recipe.Copper &&
@@ -189,6 +189,10 @@ internal sealed partial class ConstructionStore
                     },
                 CombatIntent.CookMeat when pack.RawMeat > 0 && pack.CookedMeat < MaterialLimit =>
                     pack with { RawMeat = (byte)(pack.RawMeat - 1), CookedMeat = (byte)(pack.CookedMeat + 1) },
+                CombatIntent.CookFish when pack.RawFish > 0 && pack.CookedFish < MaterialLimit =>
+                    pack with { RawFish = (byte)(pack.RawFish - 1), CookedFish = (byte)(pack.CookedFish + 1) },
+                CombatIntent.CraftArrows when pack.Branches > 0 && pack.Stone > 0 && profile.Feathers > 0 && pack.Arrows <= MaterialLimit - 4 =>
+                    pack with { Branches = (byte)(pack.Branches - 1), Stone = (byte)(pack.Stone - 1), Arrows = (byte)(pack.Arrows + 4) },
                 CombatIntent.CraftChest when pack.TimberBlocks >= ChestBlock.PlankCost && pack.Chests < MaterialLimit =>
                     pack with { TimberBlocks = (byte)(pack.TimberBlocks - ChestBlock.PlankCost), Chests = (byte)(pack.Chests + 1) },
                 CombatIntent.CraftDoor when pack.TimberBlocks >= 6 && pack.Doors <= MaterialLimit - 3 =>
@@ -203,11 +207,18 @@ internal sealed partial class ConstructionStore
             if ((recipe.Tool & (ToolsOwned.StoneAxe | ToolsOwned.StonePick | ToolsOwned.CopperPick | ToolsOwned.StoneSword)) != 0 ||
                 intent == CombatIntent.CraftBrigandine)
                 skill = skill with { Blacksmithy = TradeSkills.Gain(skill.Blacksmithy) };
-            if (intent is CombatIntent.CraftCampfire or CombatIntent.CookMeat)
+            if (intent is CombatIntent.CraftCampfire or CombatIntent.CookMeat or CombatIntent.CookFish)
                 skill = skill with { Survivalism = TradeSkills.Gain(skill.Survivalism) };
-            return ReplaceProfile(profile with { Survival = updated, TradeSkills = skill })
-                ? intent == CombatIntent.CookMeat ? CombatNotice.MeatCooked : CombatNotice.Crafted
-                : CombatNotice.TravelSaveFailed;
+            if (intent == CombatIntent.CraftArrows)
+                profile = profile with { Feathers = (byte)(profile.Feathers - 1) };
+            if (!ReplaceProfile(profile with { Survival = updated, TradeSkills = skill }))
+                return CombatNotice.TravelSaveFailed;
+            return intent switch
+            {
+                CombatIntent.CookMeat => CombatNotice.MeatCooked,
+                CombatIntent.CookFish => CombatNotice.FishCooked,
+                _ => CombatNotice.Crafted
+            };
         }
     }
 
@@ -225,6 +236,8 @@ internal sealed partial class ConstructionStore
                     (pack with { Stew = (byte)(pack.Stew - 1) }, CombatNotice.AteStew),
                 CombatIntent.EatBerries when pack.Berries > 0 =>
                     (pack with { Berries = (byte)(pack.Berries - 1) }, CombatNotice.AteBerries),
+                CombatIntent.EatFish when pack.CookedFish > 0 =>
+                    (pack with { CookedFish = (byte)(pack.CookedFish - 1) }, CombatNotice.FishEaten),
                 _ => (null, CombatNotice.CraftMissing)
             };
             return remaining is null || ReplaceProfile(profile with { Survival = remaining })
@@ -256,5 +269,6 @@ internal sealed partial class ConstructionStore
         byte Iron = 0, byte Clay = 0, byte Berries = 0, byte TimberBlocks = 0, byte StoneBlocks = 0,
         byte TerracottaBlocks = 0, ToolsOwned Tools = ToolsOwned.None, byte Mining = 0, byte Woodcutting = 0, byte Doors = 0,
         ArmorState Armor = ArmorState.None, byte Coal = 0, byte Chests = 0,
-        byte Campfires = 0, byte RawMeat = 0, byte CookedMeat = 0, byte Stew = 0);
+        byte Campfires = 0, byte RawMeat = 0, byte CookedMeat = 0, byte Stew = 0,
+        byte Arrows = 0, byte RawFish = 0, byte CookedFish = 0);
 }

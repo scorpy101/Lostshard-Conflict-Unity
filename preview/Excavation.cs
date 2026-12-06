@@ -60,15 +60,15 @@ internal sealed partial class Preview
     private bool NaturalSolid(double x, double y, double z) =>
         ExcavationRules.NaturalAt(x, y, z) && !dugCells.Contains(TerrainCell.At(x, y, z));
 
-    private bool IsExcavatedColumn(double x, double z) => dugColumns.ContainsKey((TerrainCell.Index(x), TerrainCell.Index(z)));
-
     private double NaturalFloor(double x, double z, double ceiling)
     {
         if (ChaosStairs.TryFloor(x, z, ceiling, out var stairFloor))
             return stairFloor;
         if (ChaosCavern.TryFloor(x, z, ceiling, out var caveFloor))
             return caveFloor;
-        var slope = GroundAt(x, z);
+        var slope = WorldTerrain.Height(x, z);
+        if (ceiling >= WorldTerrain.BridgeTop && WorldTerrain.OnBridge(x, z))
+            slope = Math.Max(slope, WorldTerrain.BridgeTop);
         if (!dugColumns.TryGetValue((TerrainCell.Index(x), TerrainCell.Index(z)), out var column))
             return slope <= ceiling ? slope : double.NegativeInfinity;
 

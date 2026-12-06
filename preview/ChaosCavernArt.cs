@@ -28,12 +28,34 @@ internal sealed partial class Preview
         const double left = ChaosCavern.Left, near = ChaosCavern.Near;
         const double right = ChaosCavern.Right, far = ChaosCavern.Far;
         const double floor = ChaosCavern.Floor, ceiling = ChaosCavern.Ceiling;
-        var basalt = new[] { "#37303E", "#413442", "#51404A", "#483847" };
-        for (var z = near; z < far; z += 4)
-        for (var x = left; x < right; x += 4)
+        var basalt = new[] { "#3D3443", "#453B49", "#514452", "#493D4C" };
+        var slabs = new[] { "#625462", "#665968", "#6A5B67", "#605361" };
+        (double X, double Z, double Width, double Depth)[] roads =
+        [
+            (25.3, -52.5, 3.05, 34.7), (30, -20.6, 21.5, 3.4), (21, -37.4, 23, 3.1),
+            (47.4, -19, 4.8, 6.8), (34.9, -35.7, 5.5, 21.5),
+            (41.3, -12.0, 17.5, 2.4), (45.4, -15.25, 2.5, 8.1)
+        ];
+        const int tiles = 32;
+        const double span = (right - left) / tiles;
+        for (var row = 0; row < tiles; row++)
+        for (var column = 0; column < tiles; column++)
         {
-            var shade = ((int)(x * 7 + z * 3) ^ (int)(z / 3)) & 3;
-            rock.Box(x, floor - 0.32, z, 4, 0.32, 4, basalt[shade]);
+            var x = left + column * span;
+            var z = near + row * span;
+            var midX = x + span / 2;
+            var midZ = z + span / 2;
+            var hash = unchecked((uint)(row * 1274126177 ^ column * 1720413743));
+            var shade = (int)((hash ^ (hash >> 16)) & 3);
+            var paving = roads.Any(road => Math.Abs(midX - road.X) <= road.Width / 2 &&
+                midZ >= road.Z && midZ <= road.Z + road.Depth);
+            rock.Box(x, floor - 0.24, z, span, 0.24, span, paving ? slabs[shade] : basalt[shade], Blocks.Faces.Top);
+            if (paving)
+            {
+                const double grout = 0.022;
+                rock.Box(x, floor, z, span, 0.002, grout, "#4D4351", Blocks.Faces.Top);
+                rock.Box(x, floor, z + grout, grout, 0.002, span - grout, "#4D4351", Blocks.Faces.Top);
+            }
         }
 
         rock.Box(left - 0.35, floor, near - 0.35, right - left + 0.7, 7.6, 0.35, basalt[2]);
@@ -78,13 +100,6 @@ internal sealed partial class Preview
                 basalt[(int)x & 3], 5);
         }
 
-        Road(25.3, -52.5, 3.05, 34.7);
-        Road(30.0, -20.6, 21.5, 3.4);
-        Road(21.0, -37.4, 23.0, 3.1);
-        Road(47.4, -19.0, 4.8, 6.8);
-        Road(34.9, -35.7, 5.5, 21.5);
-        Road(41.3, -11.0, 17.5, 1.9);
-        Road(45.4, -15.25, 2.5, 8.1);
         for (var i = 0; i < 12; i++)
         {
             var z = -52.8 + i * 1.78;
@@ -93,6 +108,8 @@ internal sealed partial class Preview
             var a = new Point3D(x + 0.21, floor + 0.048, z + 0.12);
             glow.Quad(a, a + new Vector3D(0, 0, 1.38), a + new Vector3D(0.85, 0, 1.38), a + new Vector3D(0.85, 0, 0),
                 i % 3 == 0 ? "#ECAE57" : "#D9673C");
+            foreach (var bank in new[] { x - 0.22, x + 1.65 })
+                stone.Rounded(bank, floor - 0.04, z + 0.88, 0.22, 0.20, 0.93, "#483B43", 8);
         }
 
         foreach (var (x, z) in underworldLanterns)
@@ -105,15 +122,18 @@ internal sealed partial class Preview
         var scene = new Model3DGroup { Children = { rock.Build(), stone.Build(), glow.Build(emissive: true), DrawRefugeStair(ChaosStairs.Skull), DrawRefugeStair(ChaosStairs.Back) } };
         foreach (var gate in new[] { ChaosCavern.Skull, ChaosCavern.Back })
         {
-            scene.Children.Add(DrawCavernPortal(gate.Cavern, gate.Name));
+            scene.Children.Add(DrawCavernPortal(gate.Cavern, gate.Name, gate == ChaosCavern.Back ? 90 : 0));
             if (gate == ChaosCavern.Back)
-                scene.Children.Add(DrawCavernPortal(gate.Surface, gate.Name));
+                scene.Children.Add(DrawCavernPortal(gate.Surface, gate.Name, 90));
         }
+        scene.Children.Add(CavernWayfinding("‹  SKULL GATE", 26.3, -24.8, 0));
+        scene.Children.Add(CavernWayfinding("BACK PASSAGE  ›", 32.6, -12.7, 0));
+        scene.Children.Add(CavernWayfinding("BACK PASSAGE  ›", 45.4, -13.3, 90));
         scene.Freeze();
         return scene;
 
-        void Road(double x, double z, double w, double d) =>
-            rock.Box(x - w / 2, floor + 0.008, z, w, 0.018, d, "#62505A");
+        static Model3D CavernWayfinding(string label, double x, double z, double turn) =>
+            TownServiceSign(label, x, z, floor + 2.02 - GroundAt(x, z), turn);
     }
 
     private static Model3D DrawRefugeStair(RefugeStair stair)
@@ -202,7 +222,7 @@ internal sealed partial class Preview
         }
     }
 
-    private static Model3D DrawCavernPortal(TravelPoint point, string title)
+    private static Model3D DrawCavernPortal(TravelPoint point, string title, double turn)
     {
         var gate = new Blocks();
         var x = point.X;
@@ -219,6 +239,9 @@ internal sealed partial class Preview
         var labelZ = z + 0.47;
         var labelY = floor + cap - 0.54 - GroundAt(x, labelZ);
         var scene = new Model3DGroup { Children = { gate.Build(), TownServiceSign(title.ToUpperInvariant(), x, labelZ, labelY) } };
+        if (turn != 0)
+            scene.Transform = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), turn),
+                new Point3D(x, floor, z));
         scene.Freeze();
         return scene;
     }

@@ -15,15 +15,21 @@ internal sealed partial class Preview
         if (frame == 0)
         {
             StartPlay(false);
+            VerifyBridgeFooting();
             position = new Point3D(x, GroundAt(x, river - 3.4), river - 3.4);
             yaw = 0;
             thirdPerson = true;
+            grounded = true;
+            verticalSpeed = 0;
         }
         for (var tick = 0; tick < 8; tick++)
         {
+            var before = position;
             var direction = frame < 46 && position.Z < river + 2.65 ? 1 :
                 frame >= 49 && position.Z > river - 2.65 ? -1 : 0;
             Step(direction, 0, 3.7, 0.0125, swimUp: frame is >= 19 and < 49);
+            if (Math.Abs(position.X - x) > 0.01 || !double.IsFinite(position.Y))
+                throw new InvalidOperationException($"Swim footing failed at {frame}/{tick}, moving from {before} to {position}.");
             captureEnteredRiver |= swimming && frame < 46 && WorldTerrain.InRiver(position.X, position.Z);
             captureReturnedToRiver |= swimming && frame >= 49 && WorldTerrain.InRiver(position.X, position.Z);
         }
@@ -42,7 +48,24 @@ internal sealed partial class Preview
             throw new InvalidOperationException($"The adventurer failed to swim back to the starting bank: {position}.");
         ViewPlayer();
         var focus = position + new Vector3D(0, 0.60, 0.35);
-        var eye = focus + new Vector3D(4.1, 2.8, 2.0);
+        var eye = focus + new Vector3D(-3.70, 2.60, -1.10);
         SetCamera(eye, focus - eye, 65);
+    }
+
+    private void VerifyBridgeFooting()
+    {
+        var x = (WorldTerrain.BridgeLeft + WorldTerrain.BridgeRight) / 2;
+        position = GroundPoint(x, WorldTerrain.BridgeStart - 1);
+        yaw = 0;
+        grounded = true;
+        for (var tick = 0; tick < 148; tick++)
+        {
+            Step(1, 0, 3.7, 0.0125);
+            if (WorldTerrain.OnBridge(position.X, position.Z) &&
+                (position.Y < WorldTerrain.BridgeTop - 0.02 || swimming))
+                throw new InvalidOperationException($"The deck failed to support the player at {position}.");
+        }
+        if (position.Z <= WorldTerrain.BridgeEnd + 0.25)
+            throw new InvalidOperationException($"The supported bridge did not connect both banks at {position}.");
     }
 }

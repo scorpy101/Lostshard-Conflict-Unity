@@ -22,9 +22,7 @@ internal sealed partial class ConstructionStore
                 var wall = TownLayout.SolidStructure(point.X, point.Y, point.Z, 0.12) ||
                     WorldSites.InWillowbankShelter(point.X, point.Y, point.Z);
                 var sampled = new TravelPoint(point.X, point.Y + 0.15f, point.Z);
-                var natural = NaturalSupportNear(sampled);
-                var landmark = TownLandmarks.Support(point.X, point.Z, sampled.Y);
-                var ground = (float)Math.Max(double.IsFinite(natural) ? natural : double.NegativeInfinity, landmark);
+                var ground = (float)DestinationSupport(sampled);
                 if (wall || solidBlock || IsNaturalSolid(point.X, point.Y, point.Z))
                 {
                     metSurface = true;

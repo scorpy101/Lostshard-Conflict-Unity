@@ -107,7 +107,6 @@ public static class TownLayout
     public static float OrderMarketX => OrderVendors.MarketX;
     public static float OrderMarketZ => OrderVendors.MarketZ;
     public const float AshBankX = 39.3f, AshBankZ = -18.1f;
-    public const float AshShopX = 22.7f, AshShopZ = -15.9f;
     public const float ShrineX = WorldSites.OutlawX + 0.35f, ShrineZ = WorldSites.OutlawZ - 2.65f;
     public const float AshBenchX = 30.9f, AshBenchZ = -23.7f;
 
@@ -152,7 +151,7 @@ public static class TownLayout
 
     public static bool Near(double x, double y, double z, double cx, double cz, double radius) =>
         (x - cx) * (x - cx) + (z - cz) * (z - cz) <= radius * radius &&
-        Math.Abs(y - (cx == AshShopX && cz == AshShopZ || cx == AshBenchX && cz == AshBenchZ ||
+        Math.Abs(y - (cx == AshBenchX && cz == AshBenchZ ||
             cx == ShrineX && cz == ShrineZ ? ChaosCavern.Floor : WorldTerrain.GroundAt(cx, cz))) <= 2.3;
 
     public static bool SolidStructure(double x, double y, double z, double margin = 0)

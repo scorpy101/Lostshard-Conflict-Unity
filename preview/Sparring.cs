@@ -33,7 +33,7 @@ internal sealed partial class Preview
         if (pendingCombatIntent != CombatIntent.None)
             return;
         pendingCombatIntent = intent;
-        if (intent is CombatIntent.Sword or CombatIntent.ToolStrike or CombatIntent.Punch or CombatIntent.Harvest or CombatIntent.ChopTree)
+        if (intent is CombatIntent.Sword or CombatIntent.ToolStrike or CombatIntent.Punch or CombatIntent.Harvest or CombatIntent.ChopTree or CombatIntent.ShootBow)
         {
             strikeSequence = (strikeSequence + 1) % 16;
             PlayCue(AudioCue.Strike);
@@ -41,7 +41,7 @@ internal sealed partial class Preview
         else if (intent is CombatIntent.Teleport or CombatIntent.Firebolt or CombatIntent.Mend or CombatIntent.Light or CombatIntent.Screech)
             PlayCue(AudioCue.Spell);
         pendingCombatText = text;
-        if (intent is CombatIntent.Sword or CombatIntent.ToolStrike or CombatIntent.Punch)
+        if (intent is CombatIntent.Sword or CombatIntent.ToolStrike or CombatIntent.Punch or CombatIntent.ShootBow)
             sparringSwing = 0.46;
         nextPresence = 0;
     }
@@ -49,6 +49,7 @@ internal sealed partial class Preview
     private void ClearSparring()
     {
         sparringWeapon.Content = sparringCast.Content = null;
+        arrowVisual.Content = null;
         ClearCombatFeedback();
         hasSpellLight = false;
         SetScreech(false);
@@ -61,6 +62,7 @@ internal sealed partial class Preview
         sparringNotice = "";
         combatSkills = default;
         tradeSkills = default;
+        outdoors = default;
         skillNotice = "";
         isOperator = creativeMode = false;
         sparringHud.Visibility = Visibility.Collapsed;
@@ -74,12 +76,16 @@ internal sealed partial class Preview
         if (tookDamage)
             ShowHurt();
         if (status.Notice is CombatNotice.SwordHit or CombatNotice.FistHit or CombatNotice.ToolHit or
-            CombatNotice.SpellHit or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated)
+            CombatNotice.SpellHit or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated or CombatNotice.ArrowHit)
             ConfirmHit(status.Notice == CombatNotice.CreatureDefeated);
+        if (HeldAppearance() == EquipmentLook.Bow && status.Notice is CombatNotice.ArrowFired or
+            CombatNotice.ArrowHit or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated)
+            BeginArrow();
         if (currentEmbers != status.Embers)
         {
             currentEmbers = status.Embers;
             RefreshHotbar();
+            RefreshOpenPack();
             if (travelMenu && spellbookPage)
                 DrawSpellbook();
         }
@@ -91,7 +97,11 @@ internal sealed partial class Preview
         PresentClan(status.Clan, status.Hill, status.Notice);
         PresentMarket(status.Market, status.Notice);
         PresentSurvival(status.Survival, status.Notice);
+        var companionChanged = outdoors.Companion != status.Outdoors.Companion;
+        outdoors = status.Outdoors;
         PresentSkills(status);
+        if (companionChanged && skillsOpen)
+            OpenSkills();
         PresentOperator(status);
         if (status.Notice != CombatNotice.None)
         {
@@ -110,6 +120,20 @@ internal sealed partial class Preview
                 CombatNotice.ChaosHallLeft => "You reached the surface.",
                 CombatNotice.ChaosStairRequired => "Stand beside the Skull Gate or Back Passage.",
                 CombatNotice.ToolHit => "Tool strike landed.",
+                CombatNotice.ArrowHit => "Arrow hit.",
+                CombatNotice.ArrowFired => "Arrow fired.",
+                CombatNotice.NeedArrows => "Craft arrows before shooting.",
+                CombatNotice.FishingNeedsWater => "Aim at open river water from the bank.",
+                CombatNotice.FishingCast => "Float cast. Wait for a bite.",
+                CombatNotice.FishCaught => "Fish added to your pack.",
+                CombatNotice.FishMissed => "The fish got away. Cast again.",
+                CombatNotice.FishCooked => "Cooked fish added to your pack.",
+                CombatNotice.FishEaten => "Cooked fish restored health and stamina.",
+                CombatNotice.CreatureTamed => "Your new companion will follow you.",
+                CombatNotice.TameNeedsBerries => "Bring more berries to tame the animal.",
+                CombatNotice.TameNeedsAnimal => "Crouch and aim at a nearby hare or hen with berries selected.",
+                CombatNotice.CompanionReleased => "You released your companion.",
+                CombatNotice.AlreadyHasCompanion => "Release your companion from Skills before adopting another.",
                 CombatNotice.MiningChipped => "The deposit is cracking. Keep mining.",
                 CombatNotice.Cast => "Casting Firebolt...",
                 CombatNotice.SpellHit => "Firebolt hit.",
@@ -280,6 +304,7 @@ internal sealed partial class Preview
 
     private void DrawSparring(double dt)
     {
+        DrawFlyingArrow(dt);
         sparringSwing = Math.Max(0, sparringSwing - dt);
         harvestSwing = Math.Max(0, harvestSwing - dt);
         sparringGlow = Math.Max(0, sparringGlow - dt);

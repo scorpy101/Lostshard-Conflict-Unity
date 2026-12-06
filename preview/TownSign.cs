@@ -30,7 +30,16 @@ internal sealed partial class Preview
         };
         var back = new Blocks();
         back.Box(x - 0.78, y - 0.012, z - 0.06, 1.56, 0.374, 0.058, "#7F6048");
-        var sign = new Model3DGroup { Children = { back.Build(), new GeometryModel3D(mesh, ink) } };
+        var reverse = new MeshGeometry3D
+        {
+            Positions = { new Point3D(x + 0.77, y, z - 0.063), new Point3D(x - 0.77, y, z - 0.063),
+                new Point3D(x - 0.77, y + 0.35, z - 0.063), new Point3D(x + 0.77, y + 0.35, z - 0.063) },
+            TextureCoordinates = mesh.TextureCoordinates, TriangleIndices = mesh.TriangleIndices
+        };
+        var sign = new Model3DGroup
+        {
+            Children = { back.Build(), new GeometryModel3D(mesh, ink), new GeometryModel3D(reverse, ink) }
+        };
         if (turn != 0)
             sign.Transform = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), turn),
                 new Point3D(x, y, z));

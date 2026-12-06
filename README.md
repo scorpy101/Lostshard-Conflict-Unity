@@ -20,7 +20,7 @@ Order has a light-and-dark central stair, an elevated garden, and the original w
 
 Choose **Host Server** on the character screen to start a private LAN server. Use **Join my server** to enter. Other players on your network can use **Join with LAN invite** with the displayed address and invitation. The host profile has operator access. Type **/tp chaos** or **/tp order** in game, or use the town buttons under **Inventory → Operator**.
 
-The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and vendors use the previous town models for this playtest.
+The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and town vendors use lower-detail versions of the same models, with role gear and floating titles.
 
 The hosted world keeps the same save as the separate standalone server. Return to **Host Server** and select **Stop server**, or close the game to stop hosting. The command-line server still works independently through **Start-Server.cmd**. For a second client on the same PC, launch with a separate profile from a PowerShell window in this folder.
 
@@ -63,7 +63,9 @@ Press **I** to see your pack and crafting recipes together. Search recipes by na
 
 Use **Solo Worlds** on the title screen to start a separate game with its own save and empty hotbar. **Play Solo** opens your original world.
 
-Press **Esc** during play to return to the game, open settings, exit to the main menu, or quit. Settings include mouse sensitivity, field of view, effects volume, invert Y, control hints, shorter view distance, smooth edges, an FPS and frame-time display, and sprint and crouch bindings. Hotbar bindings, appearance, and settings are saved per desktop profile.
+Press **Esc → Help** during play for controls and a walkthrough of gathering, crafting, combat, spells, town services, and clans. The Escape menu also opens Settings, returns to the main menu, or quits. Settings include mouse sensitivity, field of view, effects volume, invert Y, control hints, shorter view distance, smooth edges, an FPS and frame-time display, and sprint and crouch bindings. Hotbar bindings, appearance, and settings are saved per desktop profile.
+
+Craft **a bow and arrows** and left-click to shoot. Equip **a fishing rod** and right-click at open river water, then right-click again when the float dips. **Hold crouch and press E** while aiming at a hare or hen with berries selected to tame it. The Skills screen shows progress and lets you release a companion.
 
 ### Survival and construction
 

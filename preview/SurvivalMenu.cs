@@ -32,6 +32,8 @@ internal sealed partial class Preview
     private string craftNotice = "";
     private string recipeSearch = "";
     private int recipeCategory;
+    private TextBox? recipeSearchInput;
+    private TextBlock? recipeStatusText;
 
     private void ClearSurvival()
     {
@@ -84,12 +86,14 @@ internal sealed partial class Preview
             controls.Children.Add(Label($"Copper {pack.Copper}  •  Iron {pack.Iron}  •  Clay {pack.Clay}", 13, "#E8F3EF"));
         }
         var recipes = new StackPanel();
+        var noRecipes = Label("No recipes match this search.", 12, "#BCCAD1");
         var search = new TextBox
         {
             Text = recipeSearch, Margin = new Thickness(0, 4, 0, 4), ToolTip = "Search recipes",
             Padding = new Thickness(6), Foreground = Brush("#F3EBDD"), Background = Brush("#252831"),
             BorderBrush = Brush("#6D6257"), CaretBrush = Brush("#F3EBDD")
         };
+        recipeSearchInput = search;
         System.Windows.Automation.AutomationProperties.SetName(search, "Search recipes");
         var filters = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
         var categories = new[] { "All", "Tools", "Weapons", "Materials", "Building", "Armor", "Food" };
@@ -130,6 +134,8 @@ internal sealed partial class Preview
             AddRecipe(recipe.Name, string.Join(", ", costs), recipe.Intent,
                 ready && (recipe.Tool != ToolsOwned.CopperPick || pack.NearWorkbench), recipe.Tool);
         }
+        AddRecipe("4 arrows", "1 stick, 1 stone, 1 feather", CombatIntent.CraftArrows,
+            pack.Branches > 0 && pack.Stone > 0 && huntStatus.Feathers > 0 && pack.Arrows <= 96);
         AddRecipe("Iron brigandine", $"{SurvivalRules.BrigandineIron} iron, {SurvivalRules.BrigandinePlanks} planks, workbench",
             CombatIntent.CraftBrigandine, pack.NearWorkbench && pack.Iron >= SurvivalRules.BrigandineIron &&
                 pack.TimberBlocks >= SurvivalRules.BrigandinePlanks);
@@ -137,6 +143,8 @@ internal sealed partial class Preview
             pack.TimberBlocks >= CampfireBlock.Planks && pack.Stone >= CampfireBlock.Stones);
         AddRecipe("Cook meat", pack.NearCampfire ? "1 raw meat" : "at a campfire", CombatIntent.CookMeat,
             pack.NearCampfire && pack.RawMeat > 0);
+        AddRecipe("Cook fish", pack.NearCampfire ? "1 raw fish" : "at a campfire", CombatIntent.CookFish,
+            pack.NearCampfire && pack.RawFish > 0);
         AddRecipe("Storage chest", $"{ChestBlock.PlankCost} planks", CombatIntent.CraftChest,
             pack.TimberBlocks >= ChestBlock.PlankCost && pack.Chests < ChestBlock.CapacityPerItem);
         AddRecipe("3 wooden doors", "6 planks", CombatIntent.CraftDoor, pack.TimberBlocks >= 6 && pack.Doors <= 97);
@@ -146,6 +154,7 @@ internal sealed partial class Preview
         {
             Content = recipes, MaxHeight = compact ? 196 : 285, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         });
+        controls.Children.Add(noRecipes);
         search.TextChanged += (_, _) => { recipeSearch = search.Text; Filter(); };
         Filter();
 
@@ -153,13 +162,19 @@ internal sealed partial class Preview
         {
             foreach (Button tab in filters.Children)
                 tab.BorderBrush = Brush(filters.Children.IndexOf(tab) == recipeCategory ? "#E3C184" : "#565451");
+            var found = false;
             foreach (Button recipe in recipes.Children)
+            {
                 recipe.Visibility = (recipeCategory == 0 || recipe.Tag is int group && group == recipeCategory) &&
                     ((string)recipe.Content).Contains(recipeSearch.Trim(), StringComparison.OrdinalIgnoreCase)
                     ? Visibility.Visible : Visibility.Collapsed;
+                found |= recipe.Visibility == Visibility.Visible;
+            }
+            noRecipes.Visibility = found ? Visibility.Collapsed : Visibility.Visible;
         }
 
         var status = Label(craftNotice, 13, "#FFD597");
+        recipeStatusText = status;
         status.TextWrapping = TextWrapping.Wrap;
         controls.Children.Add(status);
         if (!compact)
@@ -176,11 +191,13 @@ internal sealed partial class Preview
             var owned = armor ? pack.Armor != ArmorState.None : tool != ToolsOwned.None && (pack.Tools & tool) != 0;
             var button = new Button
             {
-                Template = gameButtonTemplate, Foreground = Brush("#F0E9D8"),
+                Template = gameButtonTemplate, ContentTemplate = (DataTemplate)FindResource("WrappedButtonText"),
+                Foreground = Brush("#F0E9D8"),
                 Background = Brush("#2C3237"), BorderBrush = Brush("#62594C"),
-                Tag = intent == CombatIntent.CookMeat ? 6 : armor ? 5 : tool == ToolsOwned.None
+                Tag = intent is CombatIntent.CookMeat or CombatIntent.CookFish ? 6 : armor ? 5 :
+                    intent == CombatIntent.CraftArrows ? 2 : tool == ToolsOwned.None
                     ? intent is CombatIntent.CraftTimberBlocks or CombatIntent.CraftSticks ? 3 : 4
-                    : tool is ToolsOwned.StoneSword or ToolsOwned.WoodenSword ? 2 : 1,
+                    : tool is ToolsOwned.StoneSword or ToolsOwned.WoodenSword or ToolsOwned.Bow ? 2 : 1,
                 Content = owned ? $"{name}  •  Owned" : $"{name}  •  {requirements}",
                 IsEnabled = ready && !owned,
                 Padding = new Thickness(4),
@@ -305,6 +322,7 @@ internal sealed partial class Preview
             CombatNotice.Gathered => "Materials added to pack.",
             CombatNotice.Crafted => "Crafted.",
             CombatNotice.MeatCooked => "Cooked meat added to your pack.",
+            CombatNotice.FishCooked => "Cooked fish added to your pack.",
             CombatNotice.CampfireRequired => "Stand beside an accessible campfire.",
             CombatNotice.CraftMissing => "Missing materials or pack space.",
             CombatNotice.CraftNeedWorkbench => "Move closer to a town workbench.",
@@ -313,11 +331,15 @@ internal sealed partial class Preview
             _ => ""
         };
         if (message.Length > 0)
+        {
             craftNotice = message;
+            if (recipeStatusText is { } label && label.IsVisible)
+                label.Text = message;
+        }
         if (craftingMenu && (countsChanged || message.Length > 0))
             DrawCrafting();
-        if (countsChanged && inventoryOpen && !travelMenu && !marketMenu && !craftingMenu && !bankMenu && !clanMenu && !clanSocialOpen && !plotManagement && !skillsOpen && !operatorMenuOpen)
-            UpdateInventory();
+        if (countsChanged)
+            RefreshOpenPack();
     }
 
     private HarvestNode? AimResource()

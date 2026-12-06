@@ -22,13 +22,31 @@ internal sealed partial class Preview
         AddSkillRow("⚔", "Swordsmanship", combatSkills.Swordsmanship, () => QueueCombat(CombatIntent.LowerSwordsmanship));
         AddSkillRow("✦", "Magery", combatSkills.Magery, () => QueueCombat(CombatIntent.LowerMagery));
         AddSkillRow("✊", "Brawling", combatSkills.Brawling, () => QueueCombat(CombatIntent.LowerBrawling));
+        AddSkillRow("➶", "Archery", combatSkills.Archery, () => QueueCombat(CombatIntent.LowerArchery));
         panel.Children.Add(Label("Gathering", 17, "#F2E2B4"));
         panel.Children.Add(Label($"◆ Mining {survivalStatus.Mining}/20 • Train by mining deposits.", 12, "#CDE4D9"));
         panel.Children.Add(Label($"◆ Lumberjacking {survivalStatus.Woodcutting}/20 • Train by felling trunks.", 12, "#CDE4D9"));
         panel.Children.Add(Label($"◆ Blacksmithy {tradeSkills.Blacksmithy}/20 • Craft stone and metal equipment.", 12, "#CDE4D9"));
         panel.Children.Add(Label($"◆ Survivalism {tradeSkills.Survivalism}/20 • Craft campfires and cook meat.", 12, "#CDE4D9"));
-        panel.Children.Add(Label("Still in development", 17, "#F2E2B4"));
-        panel.Children.Add(Label("Archery, Fishing, and Taming", 12, "#CDE4D9"));
+        panel.Children.Add(Label($"◆ Fishing {tradeSkills.Fishing}/20 • Watch your float and reel in a bite.", 12, "#CDE4D9"));
+        panel.Children.Add(Label($"◆ Taming {tradeSkills.Taming}/20 • Crouch and offer berries to a hare or hen.", 12, "#CDE4D9"));
+        if (outdoors.Companion is { } species)
+        {
+            panel.Children.Add(Label($"Companion  ·  {HuntRules.Name(species)}", 14, "#F2E2B4"));
+            bool confirm = false;
+            var release = GameButton("Release companion…");
+            release.Click += (_, _) =>
+            {
+                if (confirm)
+                    QueueCombat(CombatIntent.ReleaseCompanion);
+                else
+                {
+                    confirm = true;
+                    release.Content = "Confirm release";
+                }
+            };
+            panel.Children.Add(release);
+        }
         if (skillNotice.Length > 0)
             panel.Children.Add(Label(skillNotice, 13, "#FFD597"));
         AddInventoryAction(panel, "Back to inventory", UpdateInventory);
@@ -41,6 +59,7 @@ internal sealed partial class Preview
             {
                 "Swordsmanship" => "Sword hits train the skill and increase sword damage.",
                 "Magery" => "Successful casts train the skill and strengthen Firebolt.",
+                "Archery" => "Bow hits increase arrow damage.",
                 _ => "Landing punches trains the skill and increases fist damage."
             }, 12, "#CDE4D9"));
             AddInventoryAction(panel, $"Lower {name} by 1", lower);
@@ -50,7 +69,7 @@ internal sealed partial class Preview
 
     private void PresentSkills(CombatStatus status)
     {
-        var current = new CombatSkills(status.Swordsmanship, status.Magery, status.Brawling);
+        var current = new CombatSkills(status.Swordsmanship, status.Magery, status.Brawling, status.Outdoors.Archery);
         var changed = current != combatSkills || status.TradeSkills != tradeSkills;
         combatSkills = current;
         tradeSkills = status.TradeSkills;

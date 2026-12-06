@@ -48,8 +48,8 @@ internal sealed partial class Preview
             RefreshHotbar();
         if ((refresh || hotbarChanged) && travelMenu && spellbookPage)
             DrawSpellbook();
-        if (refresh && inventoryOpen && !travelMenu && !marketMenu && !craftingMenu && !bankMenu && !clanMenu && !clanSocialOpen)
-            UpdateInventory();
+        if (refresh || hotbarChanged)
+            RefreshOpenPack();
     }
 
     private void SetWildlife(CreaturePose[] creatures)
@@ -82,7 +82,7 @@ internal sealed partial class Preview
         foreach (var actor in wildActors.Values)
         {
             var target = actor.State;
-            if (target.Health == 0)
+            if (target.Health == 0 || target.Mode is CreatureMode.Companion or CreatureMode.Following)
                 continue;
             var center = new System.Numerics.Vector3(target.X, target.Y + HuntRules.AimHeight(target.Kind), target.Z);
             var along = CombatAim.HitSphere(origin, direction, center, CombatAim.WildlifeRadius(target.Kind, CombatAim.ToolRadius));
@@ -96,12 +96,20 @@ internal sealed partial class Preview
     {
         if (!networked)
             return;
+        if (outdoors.Fishing != FishingPhase.None)
+        {
+            huntHud.Text = outdoors.Fishing == FishingPhase.Bite ? "Bite!  Right-click to reel in" : "Waiting for a bite";
+            huntHud.Foreground = Brush(outdoors.Fishing == FishingPhase.Bite ? "#FFE5AA" : "#E8F3EF");
+            huntHud.Visibility = Visibility.Visible;
+            return;
+        }
+        huntHud.Foreground = Brush("#E8F3EF");
         var target = wildActors.Values
             .Select(actor => (actor.State, Distance: DistanceToCreature(actor.State)))
             .Where(pair => pair.Distance <= 11.0 && pair.State.Mode != CreatureMode.Dropped)
             .OrderBy(pair => pair.Distance).FirstOrDefault();
         var spell = huntStatus.KnowsMend ? $"Mend petals {huntStatus.Petals} • /spells" : "Firebolt • /cast or bind to a stick";
-        var service = ChaosPrompt() ??
+        var service = CanOfferBerries() ? "E  Offer berries" : ChaosPrompt() ??
             (bankStatus.AtBank ? "E  Open bank" : marketStatus.Kind == MarketKind.Hub ? "E  Browse market" : null);
         huntHud.Text = service ?? (huntStatus.LootInReach ? "E Loot creature" :
             target.State.Health == 0 ? spell :
@@ -222,7 +230,7 @@ internal sealed partial class Preview
             turn.Angle += Math.IEEERemainder(heading - turn.Angle, 360) * blend;
             var wisp = State.Kind == CreatureKind.Emberwisp;
             var leap = State.Kind == CreatureKind.MeadowHare ? 0.23 : 0.07;
-            var hopping = State.Mode == CreatureMode.Moving ? Math.Abs(Math.Sin(time * 10)) * leap : 0.0;
+            var hopping = State.Mode is CreatureMode.Moving or CreatureMode.Following ? Math.Abs(Math.Sin(time * 10)) * leap : 0.0;
             var vertical = State.Mode == CreatureMode.Dropped ? 0 : wisp ? Math.Sin(time * 5) * 0.15 : hopping;
             tilt.Angle = State.Mode == CreatureMode.Windup ? -12 + Math.Sin(time * 20) * 4 :
                 State.Mode == CreatureMode.Strike ? 12 : Math.Sin(time * 6) * 2;

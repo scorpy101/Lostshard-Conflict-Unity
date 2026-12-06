@@ -90,15 +90,26 @@ internal sealed partial class Preview
     {
         var update = status != travelStatus;
         travelStatus = status;
-        if (status.Relocation is { } point)
+        if (status.Relocation is { } point && (update || new Point3D(point.X, point.Y, point.Z) != position))
         {
             position = new Point3D(point.X, point.Y, point.Z);
+            lastFooting = null;
             verticalSpeed = 0;
             swimming = false;
             grounded = true;
+            if (update)
+                FaceChaosPassage(point);
         }
         if (update && travelMenu)
             DrawTravelMenu();
+    }
+
+    private void FaceChaosPassage(TravelPoint point)
+    {
+        if (point == ChaosCavern.Back.Cavern || point == ChaosCavern.Back.Surface)
+            yaw = point.Y < 0 ? -Math.PI / 2 : Math.PI / 2;
+        else if (point == ChaosCavern.Skull.Cavern || point == ChaosCavern.Skull.Surface)
+            yaw = point.Y < 0 ? Math.PI : 0;
     }
 
     private void CaptureTravelFrame(int frame)

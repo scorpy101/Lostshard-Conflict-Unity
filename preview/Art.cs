@@ -71,8 +71,15 @@ internal sealed partial class Preview
         }
 
         var structures = new Blocks();
+        const double deckWidth = Lostshard.Protocol.WorldTerrain.BridgeRight - Lostshard.Protocol.WorldTerrain.BridgeLeft;
+        const double deckLength = Lostshard.Protocol.WorldTerrain.BridgeEnd - Lostshard.Protocol.WorldTerrain.BridgeStart;
+        const double plankWidth = deckLength / 11;
+        const double deckBottom = Lostshard.Protocol.WorldTerrain.BridgeBottom;
+        structures.Box(Lostshard.Protocol.WorldTerrain.BridgeLeft, deckBottom,
+            Lostshard.Protocol.WorldTerrain.BridgeStart, deckWidth, -deckBottom - 0.028, deckLength, "#82664E");
         for (var board = 0; board < 11; board++)
-            structures.Box(1.55, -0.13, 12.2 + board * 0.42, 2.9, 0.13, 0.40,
+            structures.Box(Lostshard.Protocol.WorldTerrain.BridgeLeft, -0.027,
+                Lostshard.Protocol.WorldTerrain.BridgeStart + board * plankWidth, deckWidth, 0.027, plankWidth - 0.011,
                 board % 3 == 0 ? "#B98F68" : "#C5A275");
 
         var world = new Model3DGroup();

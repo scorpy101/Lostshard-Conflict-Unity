@@ -11,8 +11,9 @@ namespace Lostshard.Preview;
 internal sealed class CharacterAsset(IReadOnlyDictionary<string, Model3D> parts)
 {
     private static readonly string[] names = ["ragdoll", "flame-skull", "lizard", "ghost"];
-    private static readonly Lazy<CharacterAsset?>[] portraits = MakeCache(false);
-    private static readonly Lazy<CharacterAsset?>[] playModels = MakeCache(true);
+    private static readonly Lazy<CharacterAsset?>[] portraits = MakeCache(null);
+    private static readonly Lazy<CharacterAsset?>[] playModels = MakeCache("play.obj");
+    private static readonly Lazy<CharacterAsset?>[] townModels = MakeCache("town.obj");
     private static readonly Dictionary<string, BitmapImage> textures = new(StringComparer.OrdinalIgnoreCase);
 
     public Model3D? Part(string name) => parts.GetValueOrDefault(name);
@@ -20,14 +21,18 @@ internal sealed class CharacterAsset(IReadOnlyDictionary<string, Model3D> parts)
     public static CharacterAsset? For(AdventurerSpecies species, bool animate) =>
         (uint)species < names.Length ? (animate ? playModels : portraits)[(int)species].Value : null;
 
-    private static Lazy<CharacterAsset?>[] MakeCache(bool animate) => names.Select((name, index) =>
-        new Lazy<CharacterAsset?>(() => Find(name, (AdventurerSpecies)index, animate))).ToArray();
+    public static CharacterAsset? ForTown(AdventurerSpecies species) =>
+        (uint)species < names.Length ? townModels[(int)species].Value : null;
 
-    private static CharacterAsset? Find(string name, AdventurerSpecies species, bool animate)
+    private static Lazy<CharacterAsset?>[] MakeCache(string? variant) => names.Select((name, index) =>
+        new Lazy<CharacterAsset?>(() => Find(name, (AdventurerSpecies)index, variant))).ToArray();
+
+    private static CharacterAsset? Find(string name, AdventurerSpecies species, string? variant)
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Characters", name);
-        var gameplay = Path.Combine(folder, "play.obj");
-        var path = animate && File.Exists(gameplay) ? gameplay : Path.Combine(folder, name + ".obj");
+        var path = Path.Combine(folder, variant ?? name + ".obj");
+        if (!File.Exists(path) && variant is not null)
+            path = Path.Combine(folder, name + ".obj");
         if (!File.Exists(path))
             return null;
         try
@@ -214,17 +219,20 @@ internal sealed class CharacterAsset(IReadOnlyDictionary<string, Model3D> parts)
 
     private static BitmapImage Texture(string path)
     {
-        if (textures.TryGetValue(path, out var bitmap))
+        lock (textures)
+        {
+            if (textures.TryGetValue(path, out var bitmap))
+                return bitmap;
+            using var stream = File.OpenRead(path);
+            bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            textures.Add(path, bitmap);
             return bitmap;
-        using var stream = File.OpenRead(path);
-        bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        textures.Add(path, bitmap);
-        return bitmap;
+        }
     }
 
     private static string AssetPath(string root, string folder, string relative)

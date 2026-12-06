@@ -126,7 +126,8 @@ internal sealed partial class ConstructionStore
             current.Chests + drop.Chests > MaterialLimit ||
             current.Campfires + drop.Campfires > MaterialLimit || current.RawMeat + drop.RawMeat > MaterialLimit ||
             current.CookedMeat + drop.CookedMeat > MaterialLimit ||
-            current.Stew + drop.Stew > MaterialLimit)
+            current.Stew + drop.Stew > MaterialLimit || current.Arrows + drop.Arrows > MaterialLimit ||
+            current.RawFish + drop.RawFish > MaterialLimit || current.CookedFish + drop.CookedFish > MaterialLimit)
             return false;
         merged = current with
         {
@@ -139,7 +140,8 @@ internal sealed partial class ConstructionStore
             Armor = current.Armor != ArmorState.None ? current.Armor : drop.Armor, Coal = (byte)(current.Coal + drop.Coal),
             Chests = (byte)(current.Chests + drop.Chests), Campfires = (byte)(current.Campfires + drop.Campfires),
             RawMeat = (byte)(current.RawMeat + drop.RawMeat), CookedMeat = (byte)(current.CookedMeat + drop.CookedMeat),
-            Stew = (byte)(current.Stew + drop.Stew)
+            Stew = (byte)(current.Stew + drop.Stew), Arrows = (byte)(current.Arrows + drop.Arrows),
+            RawFish = (byte)(current.RawFish + drop.RawFish), CookedFish = (byte)(current.CookedFish + drop.CookedFish)
         };
         return true;
     }

@@ -21,8 +21,9 @@ internal sealed partial class Preview
     private readonly Border settingsPanel = new()
     {
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        Padding = new Thickness(20), Width = 360, Background = Brush("#F517262B"),
-        CornerRadius = new CornerRadius(8), Visibility = Visibility.Collapsed
+        Padding = new Thickness(20), Width = 410, Background = Brush("#FA182330"),
+        BorderBrush = Brush("#556575"), BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(12), Visibility = Visibility.Collapsed
     };
     private readonly Dictionary<AudioCue, SoundPlayer> soundCues = [];
 
@@ -179,10 +180,12 @@ internal sealed partial class Preview
         {
             var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
             row.Children.Add(Label(name, 13, "#E8F3EF"));
-            var button = new Button { Content = current.ToString(), MinWidth = 105, HorizontalAlignment = HorizontalAlignment.Right };
+            var button = GameButton(KeyName(current));
+            button.MinWidth = 105;
+            button.HorizontalAlignment = HorizontalAlignment.Right;
             var listening = false;
             button.Click += (_, _) => { listening = true; button.Content = "Press a key"; button.Focus(); };
-            button.LostKeyboardFocus += (_, _) => { listening = false; button.Content = current.ToString(); };
+            button.LostKeyboardFocus += (_, _) => { listening = false; button.Content = KeyName(current); };
             button.PreviewKeyDown += (_, e) =>
             {
                 if (!listening)
@@ -196,7 +199,7 @@ internal sealed partial class Preview
                 listening = false;
                 current = e.Key;
                 assign(current);
-                button.Content = current.ToString();
+                button.Content = KeyName(current);
                 SavePreferences();
             };
             row.Children.Add(button);

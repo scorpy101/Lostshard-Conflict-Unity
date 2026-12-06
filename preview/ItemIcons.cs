@@ -7,16 +7,24 @@ namespace Lostshard.Preview;
 
 internal sealed partial class Preview
 {
+    private static readonly Lazy<Dictionary<Item, Geometry>> inventoryIconGeometry = new(() =>
+        Enum.GetValues<Item>().ToDictionary(item => item, item =>
+        {
+            var geometry = Geometry.Parse(ItemIcon(item).Shape);
+            geometry.Freeze();
+            return geometry;
+        }));
+
     private static FrameworkElement ItemTile(Item item, int amount, bool available, int key = 0,
         string? subtitle = null)
     {
         var tile = new Grid { MinWidth = 38, Height = 37, Opacity = available ? 1 : 0.58 };
         if (item != Item.Empty && available)
         {
-            var (outline, color, accent) = ItemIcon(item);
+            var (_, color, accent) = ItemIcon(item);
             var icon = new ShapePath
             {
-                Data = Geometry.Parse(outline), Fill = Brush(color), Stroke = Brush(accent),
+                Data = inventoryIconGeometry.Value[item], Fill = Brush(color), Stroke = Brush(accent),
                 StrokeThickness = 0.85, Stretch = Stretch.Uniform, Width = 22, Height = 22,
                 Margin = new Thickness(7, 4, 7, subtitle == null ? 2 : 10),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
@@ -78,6 +86,11 @@ internal sealed partial class Preview
             "#605766", "#2E2733"),
         Item.Copper => ("M2,15 L8,6 L15,4 L22,13 L16,21 L7,21 Z", "#DB8964", "#815846"),
         Item.Iron => ("M2,15 L8,6 L15,4 L22,13 L16,21 L7,21 Z", "#D4C4B4", "#776E68"),
+        Item.Bow => ("M6,2 Q22,6 21,18 L18,23 L16,21 Q21,13 13,6 Z M6,2 L15,20", "#C69667", "#A9876C"),
+        Item.Arrows => ("M2,19 L16,5 L14,3 L22,2 L21,10 L18,7 L5,22 Z", "#E6C490", "#7E6952"),
+        Item.FishingRod => ("M3,21 L13,5 Q16,2 19,4 L17,6 L6,23 Z M19,4 L20,18 Q20,22 16,21", "#C69667", "#A9876C"),
+        Item.RawFish or Item.CookedFish => ("M1,7 L7,12 Q15,4 23,12 Q15,20 7,14 L1,19 Z M18,12 L19,12",
+            item == Item.RawFish ? "#75BBC1" : "#AF7954", "#606A66"),
         Item.Embers => ("M11,22 Q1,19 8,10 L11,14 Q17,8 13,1 Q24,11 21,18 L17,22 Z", "#E98050", "#864A40"),
         _ => ("M12,2 L21,9 L18,20 L6,20 L3,9 Z M12,2 L10,13 L18,20", "#A691C3", "#66527D")
     };

@@ -24,7 +24,7 @@ internal sealed partial class PresenceRoster
             fighter.Notice = construction.ToggleArmor(fighter.PublicId);
             return;
         }
-        if (intent is CombatIntent.EatBerries or CombatIntent.EatCookedMeat or CombatIntent.EatStew)
+        if (intent is CombatIntent.EatBerries or CombatIntent.EatCookedMeat or CombatIntent.EatStew or CombatIntent.EatFish)
         {
             if (fighter.Health >= 100 && fighter.Stamina >= 100)
             {
@@ -37,6 +37,7 @@ internal sealed partial class PresenceRoster
                 CombatNotice.AteBerries => (9, 30),
                 CombatNotice.MeatEaten => (CampfireBlock.CookedHealth, CampfireBlock.CookedStamina),
                 CombatNotice.AteStew => (SurvivalRules.StewHealth, SurvivalRules.StewStamina),
+                CombatNotice.FishEaten => (13, 23),
                 _ => (0, 0)
             };
             fighter.Health = Math.Min(100, fighter.Health + health);

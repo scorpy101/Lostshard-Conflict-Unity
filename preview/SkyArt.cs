@@ -91,12 +91,13 @@ internal sealed partial class Preview
             return;
         underworldLighting = underground;
         renderedDaylight = brightness;
-        worldFill.Color = underground ? Color.FromRgb(144, 111, 134) :
+        worldFill.Color = underground ? Color.FromRgb(156, 129, 148) :
             Blend(Color.FromRgb(86, 95, 131), Color.FromRgb(134, 147, 166), brightness);
         sunlight.Color = underground ? Color.FromRgb(35, 24, 39) :
             Blend(Color.FromRgb(30, 36, 63), Color.FromRgb(255, 229, 192), brightness);
-        if (!underground)
-            root.Background = SkyBackground(brightness);
+        townGlow.Range = underground ? 12.5 : 8.5;
+        townGlow.LinearAttenuation = underground ? 0.19 : 0.27;
+        root.Background = underground ? Brush("#191321") : SkyBackground(brightness);
         skyClouds.Content = underground ? null : cloudField;
     }
 

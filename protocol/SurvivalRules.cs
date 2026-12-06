@@ -1,10 +1,10 @@
 namespace Lostshard.Protocol;
 
 [Flags]
-public enum ToolsOwned : byte
+public enum ToolsOwned : ushort
 {
     None = 0, StoneAxe = 1, StonePick = 2, CopperPick = 4, WoodenAxe = 8, WoodenPick = 16,
-    WoodenSword = 32, StoneSword = 64
+    WoodenSword = 32, StoneSword = 64, Bow = 128, FishingRod = 256
 }
 
 public enum ArmorState : byte { None, Packed, Worn }
@@ -23,7 +23,8 @@ public readonly record struct HarvestNode(int Index, ResourceKind Kind, float X,
 public readonly record struct SurvivalStatus(byte Branches, byte Stone, byte Timber, byte Copper, byte Iron,
     byte Clay, byte Berries, byte TimberBlocks, byte StoneBlocks, byte TerracottaBlocks,
     ToolsOwned Tools, byte Mining, byte Woodcutting, bool NearWorkbench, uint Exhausted, byte Doors = 0, ArmorState Armor = ArmorState.None, byte Coal = 0, byte Chests = 0,
-    byte Campfires = 0, byte RawMeat = 0, byte CookedMeat = 0, bool NearCampfire = false, byte Stew = 0)
+    byte Campfires = 0, byte RawMeat = 0, byte CookedMeat = 0, bool NearCampfire = false, byte Stew = 0,
+    byte Arrows = 0, byte RawFish = 0, byte CookedFish = 0)
 {
     public int MaterialCount(int material) => material switch
     {
@@ -54,6 +55,8 @@ public static class SurvivalRules
         new(CombatIntent.CraftWoodenAxe, ToolsOwned.WoodenAxe, "Wooden axe", 2, Planks: 3),
         new(CombatIntent.CraftWoodenPick, ToolsOwned.WoodenPick, "Wooden pickaxe", 2, Planks: 3),
         new(CombatIntent.CraftWoodenSword, ToolsOwned.WoodenSword, "Wooden sword", 1, Planks: 2),
+        new(CombatIntent.CraftBow, ToolsOwned.Bow, "Bow", 3, Planks: 2),
+        new(CombatIntent.CraftFishingRod, ToolsOwned.FishingRod, "Fishing rod", 2, Planks: 1),
         new(CombatIntent.CraftStoneAxe, ToolsOwned.StoneAxe, "Stone axe", 2, Stone: 3),
         new(CombatIntent.CraftStonePick, ToolsOwned.StonePick, "Stone pickaxe", 2, Stone: 3),
         new(CombatIntent.CraftStoneSword, ToolsOwned.StoneSword, "Stone sword", 1, Stone: 2),

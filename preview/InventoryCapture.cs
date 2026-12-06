@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -47,8 +48,8 @@ internal sealed partial class Preview
                 }
                 if (frame == 15)
                 {
-                    ApplyHotbarDrop(8, new DataObject(ItemDrag, (byte)Item.Stick));
-                    ApplyHotbarDrop(3, new DataObject(ItemDrag, (byte)Item.Timber));
+                    Drop("Hotbar slot 9", new DataObject(ItemDrag, (byte)Item.Stick));
+                    Drop("Hotbar slot 4", new DataObject(ItemDrag, (byte)Item.Timber));
                     if (quickSlots[8].Item != Item.Stick || quickSlots[3].Item != Item.Timber)
                         throw new InvalidOperationException("The pack could not assign arbitrary hotbar slots.");
                     SetHotbarSlot(8);
@@ -56,10 +57,10 @@ internal sealed partial class Preview
                 }
                 if (frame == 27)
                 {
-                    ApplyHotbarDrop(3, new DataObject(SlotDrag, 8));
+                    Drop("Hotbar slot 4", new DataObject(SlotDrag, 8));
                     if (quickSlots[3] != new Slot(Item.Stick, "Firebolt") || quickSlots[8].Item != Item.Timber)
                         throw new InvalidOperationException("Swapping items lost the bound spell or displaced item.");
-                    ApplyPackDrop(new DataObject(SlotDrag, 8));
+                    Drop("Pack", new DataObject(SlotDrag, 8));
                     if (quickSlots[8].Item != Item.Empty || ItemCount(Item.Timber) != 2)
                         throw new InvalidOperationException("Clearing a shortcut affected the carried item.");
                     ApplyHotbarDrop(7, new DataObject(ItemDrag, (byte)Item.Sword));
@@ -92,14 +93,26 @@ internal sealed partial class Preview
                     ToggleInventory();
                 }
 
-                if (frame == 70)
+                if (frame == 65)
                 {
                     ToggleWorldMap();
                     if (!mapOpen || FindCaptureButton(inventoryPanel, "Return to game") is null)
                         throw new InvalidOperationException("The map did not open from the game's inventory overlay.");
                 }
-                if (frame == 77 && (!HandleEscape() || mapOpen || inventoryOpen))
+                if (frame == 67 && (!HandleEscape() || mapOpen || inventoryOpen))
                     throw new InvalidOperationException("Escape did not close the map.");
+                if (frame == 68)
+                {
+                    HandleEscape();
+                    var help = FindCaptureButton(pausePanel, "Help");
+                    help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (!helpOpen || FindCaptureButton(pausePanel, "Back to game menu") is null)
+                        throw new InvalidOperationException("The guide did not open from the game menu.");
+                }
+                if (frame == 78 && (!HandleEscape() || !paused || helpOpen))
+                    throw new InvalidOperationException("Escape did not return to the game menu from Help.");
+                if (frame == 79 && (!HandleEscape() || paused))
+                    throw new InvalidOperationException("Escape did not resume the game.");
 
                 if (playing)
                 {
@@ -127,6 +140,30 @@ internal sealed partial class Preview
             foreach (var file in Directory.EnumerateFiles(profileRoot))
                 File.Delete(file);
             Directory.Delete(profileRoot);
+        }
+
+        void Drop(string name, IDataObject data)
+        {
+            root.UpdateLayout();
+            var target = FindDropZone(inventoryPanel, name) ??
+                throw new InvalidOperationException($"{name} was missing from the inventory layout.");
+            var center = target.TranslatePoint(new Point(target.ActualWidth / 2, target.ActualHeight / 2), inventoryPanel);
+            if (InventoryTarget(data, center)?.Tag is not DropZone zone)
+                throw new InvalidOperationException($"{name} rejected a visual drop at {center}: " +
+                    $"target {target.RenderSize}, panel {inventoryPanel.RenderSize}, payload {DraggedItem(data)}/{DraggedSlot(data)}, " +
+                    $"hit {VisualTreeHelper.HitTest(inventoryPanel, center)?.VisualHit.GetType().Name}.");
+            zone.Drop(data);
+        }
+
+        static FrameworkElement? FindDropZone(DependencyObject from, string name)
+        {
+            if (from is FrameworkElement { Tag: DropZone } element &&
+                System.Windows.Automation.AutomationProperties.GetName(element) == name)
+                return element;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(from); i++)
+                if (FindDropZone(VisualTreeHelper.GetChild(from, i), name) is { } child)
+                    return child;
+            return null;
         }
 
         void EnterSoloCapture(string? name)

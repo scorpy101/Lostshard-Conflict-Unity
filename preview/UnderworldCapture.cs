@@ -150,7 +150,7 @@ internal sealed partial class Preview
             if (update.Combat.Travel.Relocation != destination)
                 throw new InvalidOperationException($"The passage landed at {update.Combat.Travel.Relocation}, expected {destination}.");
             SetPoint(destination);
-            yaw = destination.Y > 0 ? Math.PI : 0;
+            FaceChaosPassage(destination);
         }
     }
 

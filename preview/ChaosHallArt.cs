@@ -34,6 +34,12 @@ internal sealed partial class Preview
             Transform = Located(new Point3D(point.X + (smith ? 0.83 : -0.84), point.Y, point.Z - 0.22), 0),
             Children = { props }
         });
+        var lantern = new Shapes(10);
+        lantern.Ellipsoid(point.X + (smith ? -1.0 : 0.91), point.Y + 1.35, point.Z - 0.20,
+            0.12, 0.19, 0.12, "#F1B26E", 10);
+        shop.Children.Add(lantern.Build(emissive: true));
+        shop.Children.Add(TownServiceSign(smith ? "BUNT'S SMITHY" : "MARVIN'S MAGIC", point.X, point.Z + 0.18,
+            point.Y + 2.0 - GroundAt(point.X, point.Z + 0.18)));
         shop.Freeze();
         return shop;
     }

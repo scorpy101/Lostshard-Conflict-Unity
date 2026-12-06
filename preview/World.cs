@@ -138,7 +138,10 @@ internal sealed partial class Preview
                 roadByRow[ix] = 2.6 + Math.Sin((startZ + ix * spacing) * 0.13) * 2;
             }
             for (var iz = 0; iz <= cells; iz++)
-                grid[ix, iz] = GroundPoint(x, startZ + iz * spacing);
+            {
+                var z = startZ + iz * spacing;
+                grid[ix, iz] = new Point3D(x, TerrainHeight(x, z), z);
+            }
         }
         var lighting = BakeTownShadows(chunkX, chunkZ, cells, spacing);
         var terrainX = TerrainCell.Index(startX);
@@ -201,35 +204,18 @@ internal sealed partial class Preview
             }
         }
 
-        for (var x = startX; x < startX + ChunkSize; x++)
-        {
-            var z = River(x);
-            if (z < startZ || z >= startZ + ChunkSize)
-                continue;
-
-            var next = River(x + 1);
-            var a = new Point3D(x, WorldTerrain.WaterLevel, z - WorldTerrain.RiverHalfWidth);
-            var b = new Point3D(x + 1, WorldTerrain.WaterLevel, next - WorldTerrain.RiverHalfWidth);
-            var c = new Point3D(x + 1, WorldTerrain.WaterLevel, next + WorldTerrain.RiverHalfWidth);
-            var d = new Point3D(x, WorldTerrain.WaterLevel, z + WorldTerrain.RiverHalfWidth);
-            model.Triangle(a, c, b, "#6AAEBC");
-            model.Triangle(a, d, c, "#6AAEBC");
-            var streak = (x & 3) * 0.39 - 0.58;
-            var rippleHeight = WorldTerrain.WaterLevel + 0.003;
-            var start = new Point3D(x + 0.11, rippleHeight, z + streak);
-            var end = new Point3D(x + 0.78, rippleHeight, next + streak);
-            model.Triangle(start, start + (end - start) * 0.53 + new Vector3D(0, 0, 0.032), end, "#83C3C7");
-        }
-
         if (!pristine)
             DrawDigVoids(model, chunkX, chunkZ);
         var rocks = model.Build();
         var sites = BuildDistricts(chunkX, chunkZ);
-        if (sites is null)
+        var riverbed = DrawRiver(startX, startZ);
+        if (sites is null && riverbed is null)
             return rocks;
-        var district = new Model3DGroup();
-        district.Children.Add(rocks);
-        district.Children.Add(sites);
+        var district = new Model3DGroup { Children = { rocks } };
+        if (riverbed is not null)
+            district.Children.Add(riverbed);
+        if (sites is not null)
+            district.Children.Add(sites);
         district.Freeze();
         return district;
     }

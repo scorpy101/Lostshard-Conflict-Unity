@@ -13,12 +13,14 @@ See [README.md](README.md) for controls and [DESIGN.md](DESIGN.md) for the broad
 
 ## Current playtest
 
-- Use protocol 38 on both the client and server. The sky follows the server's 20-minute cycle. Wildlife is distributed across the map, with additional monsters outside towns at night.
+- Use protocol 39 on both the client and server. The sky follows the server's 20-minute cycle. Wildlife is distributed across the map, with additional monsters outside towns at night.
 - Solo and multiplayer both require a player name tied to the profile identity. A name can change after 30 days.
-- Blacksmithy trains through equipment crafting and Survivalism through campfires and cooking. Both save with the character. Archery, Fishing, Taming, and the original skill tiers and perks still need implementation.
+- All ten original skill names are trainable in the standalone build. Craft a bow and arrows for Archery. Craft a rod and reel in a river catch for Fishing. Crouch and offer berries to a hare or hen for Taming. Blacksmithy trains through equipment crafting and Survivalism through campfires and cooking. Further tuning and the original tier perks are open.
+- **Esc → Help** documents movement, both mouse buttons, crafting, building, spells, town services, and the new activities. Pack, hotbar, chest, and vault drags use an in-game icon and highlight valid destinations. Click-to-assign still works.
+- The client and server use the same triangulated ground heights. River tests cover the bridge deck and swimming across both banks. Chaos tests sample the cavern floor and traverse both exits in both directions.
 
 - The creator displays the supplied Meshy exports for Ragdoll, Flame Skull, Lizard, and Ghost. In the world, each mesh uses a texture-preserving 12,500-triangle version with procedural motion in the existing player animation system. Older profiles retain their species.
-- This build applies the new meshes to players. Guards, merchants, and tellers keep the earlier town art, equipment, and floating names while the new player meshes are reviewed. Species taunts are for a later playtest.
+- Guards, merchants, and tellers use reduced versions of the four selected player models. Iron pieces distinguish guards and a colored clasp with a gold pin distinguishes merchants. Species taunts remain for a later playtest.
 - Combat, gathering, excavation, and Teleport use the same standing or crouched viewpoint as the client. Earlier ZIP checkpoints are in `Checkpoints/`. Current source is tracked at [Lostshard-Game](https://github.com/scorpy101/Lostshard-Game).
 
 ## Current Order and Chaos work
@@ -86,7 +88,7 @@ The Windows Release client and server built without warnings. Isolated regressio
 
 - The character can cross the river and climb out from either direction. Space raises you in deep water. A swimming stroke animates in third person and is visible to other clients.
 
-- Chaos has a playable Old Hall from the connected source data. Use **E** at the marked stair. Verified the entrance proximity rule, travel in both directions, the route to Bunt's smithy, and Marvin's normal purchase validation.
+- Bunt's smithy and Marvin's shop now open onto the main cavern. Walk to the Skull Gate or Back Passage, or press **E** at either marked threshold.
 - The iron brigandine is one craftable outfit. The solo capture verified material consumption, equipping, persistence across a host restart, 19 damage from a Briarback's normal 24 damage strike, and unequipping.
 
 - Light uses coal and five mana. Verified learning from a scroll, mining coal, teaching a stick the spell, maintaining a ten-second aura, and declining early recasts. Firebolt now extinguishes in the river, verified against an isolated Release server.

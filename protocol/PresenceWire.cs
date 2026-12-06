@@ -5,11 +5,11 @@ namespace Lostshard.Protocol;
 public enum EquipmentLook : byte
 {
     Empty, WoodenSword, StoneSword, WoodenAxe, StoneAxe, WoodenPick, StonePick, CopperPick,
-    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire
+    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod
 }
 
 public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, float Yaw, byte Flags,
-    int Outfit, float Pitch = 0, byte Equipment = 0, int Dyes = 0)
+    int Outfit, float Pitch = 0, byte Equipment = 0, int Dyes = 0, EquipmentLook Gear = EquipmentLook.Empty)
 {
     public const byte Walking = 1;
     public const byte Sprinting = 2;
@@ -26,7 +26,7 @@ public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, flo
     public const float CrouchingEyeHeight = 0.96f;
     public float EyeHeight => (Flags & Crouching) != 0 ? CrouchingEyeHeight : StandingEyeHeight;
 
-    public EquipmentLook Held => (EquipmentLook)(Equipment & 15);
+    public EquipmentLook Held => Gear != EquipmentLook.Empty ? Gear : (EquipmentLook)(Equipment & 15);
     public int Strike => Equipment >> 4;
 
     public bool IsValid => Id != Guid.Empty &&
@@ -35,7 +35,8 @@ public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, flo
         float.IsFinite(Z) && Math.Abs(Z) <= 144 &&
         float.IsFinite(Yaw) && Math.Abs(Yaw) <= 4 &&
         float.IsFinite(Pitch) && Math.Abs(Pitch) <= 1.4f &&
-        Held <= EquipmentLook.Campfire && Outfit is >= 0 and < 25_312_500 && Dyes is >= 0 and < (1 << 21);
+        Gear is EquipmentLook.Empty or EquipmentLook.Bow or EquipmentLook.FishingRod &&
+        Outfit is >= 0 and < 25_312_500 && Dyes is >= 0 and < (1 << 21);
 }
 
 public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, Atone, Mark1, Mark2, Mark3, Recall1, Recall2, Recall3, Cleanse, VendorList, VendorWithdraw, VendorPrice5, VendorPrice10, VendorPrice20,
@@ -43,7 +44,8 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     Harvest, CraftStoneAxe, CraftStonePick, CraftCopperPick, CraftTimberBlocks, CraftStoneBlocks,
     CraftTerracotta, EatBerries, DepositGold, WithdrawGold, RecoverGold, LootCreature, LearnMend, Mend,
     ClanFound, ClanInvite, ClanAccept, ClanDecline, ClanLeave, ClanMakeHeadquarters, HillClaim, Teleport, LowerSwordsmanship, LowerMagery, ChopTree, LootTree, CraftSticks, CraftWoodenAxe, CraftWoodenPick, CraftWoodenSword,
-    CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName }
+    CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
+    CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -53,9 +55,12 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     CreatureHit, CreatureDefeated, CreatureAttack, MendLearned, MendLocked, MendCast, MendHealed, NeedPetal, ClanFormed, ClanNameInvalid, ClanNameTaken, ClanAlreadyMember,
     ClanLeaderOnly, ClanInviteSent, ClanNoGuest, ClanNoInvite, ClanJoined, ClanLeft, ClanFull,
     ClanNeedsPlot, ClanHeadquartersSet, HillStandOnPoint, HillNeedsClan, HillOccupied,
-    HillClaimStarted, HillClaimBroken, HillClaimScored, HillWon, Rallied, RallyLost, Teleported, NoFeather, NoTeleportPath, SkillLowered, SkillAtZero, TreeChopped, TreeTopFell, TreeFelled, TimberCollected, LootAlreadyOwned, HarvestNeedStonePick, FistHit, ToolHit, MiningChipped, ChaosHallEntered, ChaosHallLeft, ChaosStairRequired, ArmorEquipped, ArmorRemoved, LightLearned, LightLocked, LightCast, NeedCoal, LightCooldown, FireDoused, CampfireRequired, MeatCooked, MeatEaten, ScreechLearned, ScreechLocked, ScreechCast, ScreechCooldown, ScreechNeedsReagents, GuardCalled, GuardNeedsOrder, GuardNeedsLawful, GuardNoEnemy, TownPurchase, AteStew, NameRegistered, NameRejected }
+    HillClaimStarted, HillClaimBroken, HillClaimScored, HillWon, Rallied, RallyLost, Teleported, NoFeather, NoTeleportPath, SkillLowered, SkillAtZero, TreeChopped, TreeTopFell, TreeFelled, TimberCollected, LootAlreadyOwned, HarvestNeedStonePick, FistHit, ToolHit, MiningChipped, ChaosHallEntered, ChaosHallLeft, ChaosStairRequired, ArmorEquipped, ArmorRemoved, LightLearned, LightLocked, LightCast, NeedCoal, LightCooldown, FireDoused, CampfireRequired, MeatCooked, MeatEaten, ScreechLearned, ScreechLocked, ScreechCast, ScreechCooldown, ScreechNeedsReagents, GuardCalled, GuardNeedsOrder, GuardNeedsLawful, GuardNoEnemy, TownPurchase, AteStew, NameRegistered, NameRejected,
+    ArrowHit, ArrowFired, NeedArrows, FishingNeedsWater, FishingCast, FishCaught, FishMissed, FishCooked, FishEaten,
+    CreatureTamed, TameNeedsBerries, TameNeedsAnimal, CompanionReleased, AlreadyHasCompanion }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
-    bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default);
+    bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
+    OutdoorStatus Outdoors = default);
 public readonly record struct TravelPoint(float X, float Y, float Z)
 {
     public bool IsValid => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) &&
@@ -66,7 +71,6 @@ public enum MarketKind : byte { None, Hub, OwnPlot, PlayerPlot }
 public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Price, float X, float Z)
 {
     public const byte HubPrice = 8;
-    public const float ShopX = 4.55f, ShopZ = 17.45f;
 }
 public readonly record struct BankStatus(bool AtBank, int CarriedGold, int NearbyGold, TravelPoint? Purse,
     bool NearbySupplies = false);
@@ -78,8 +82,8 @@ public static class PresenceWire
     public const byte Command = 3;
     public const byte StreamCommand = 13;
     public const int MaxPlayers = 16;
-    private const int PoseBytes = 46;
-    private const int HeaderBytes = 213;
+    private const int PoseBytes = 47;
+    private const int HeaderBytes = 234;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -155,9 +159,10 @@ public static class PresenceWire
                 BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(34)),
                 BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(38))),
             new SurvivalStatus(header[42], header[43], header[44], header[45], header[46], header[47],
-                header[48], header[49], header[50], header[51], (ToolsOwned)header[52], header[53],
+                header[48], header[49], header[50], header[51], (ToolsOwned)(header[52] | header[216] << 8), header[53],
                 header[54], (header[55] & 1) != 0, BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(56)),
-                (byte)(header[199] & 127), (ArmorState)((header[55] >> 1) & 3), header[200], header[203], header[204], header[205], header[206], header[207] != 0, header[209]),
+                (byte)(header[199] & 127), (ArmorState)((header[55] >> 1) & 3), header[200], header[203], header[204], header[205], header[206], header[207] != 0, header[209],
+                header[217], header[218], header[219]),
             new BankStatus((header[60] & 1) != 0, BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(61)),
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(65)),
                 header[69] == 0 ? null : new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(70)),
@@ -171,7 +176,12 @@ public static class PresenceWire
                 ClanRules.ReadName(header.AsSpan(158, 16)), header[174],
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(175)), (header[179] & 1) != 0,
                 (header[179] & 2) != 0), header[198], HasLight: (header[202] & 2) != 0, HasScreech: (header[202] & 8) != 0,
-            TradeSkills: new TradeSkills(header[211], header[212]));
+            TradeSkills: new TradeSkills(header[211], header[212], header[214], header[215]),
+            Outdoors: new OutdoorStatus(header[213], (FishingPhase)header[220], header[220] == 0 ? null :
+                new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(222)),
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(226)),
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(230))),
+                header[221] == 0 ? null : (CreatureKind)(header[221] - 1)));
         var creatures = new CreaturePose[creatureCount];
         var creatureStart = players.Length * PoseBytes;
         for (var i = 0; i < creatures.Length; i++)
@@ -307,6 +317,21 @@ public static class PresenceWire
         response[210] = update.SkyPhase;
         response[211] = status.TradeSkills.Blacksmithy;
         response[212] = status.TradeSkills.Survivalism;
+        response[213] = status.Outdoors.Archery;
+        response[214] = status.TradeSkills.Fishing;
+        response[215] = status.TradeSkills.Taming;
+        response[216] = (byte)((ushort)survival.Tools >> 8);
+        response[217] = survival.Arrows;
+        response[218] = survival.RawFish;
+        response[219] = survival.CookedFish;
+        response[220] = (byte)status.Outdoors.Fishing;
+        response[221] = status.Outdoors.Companion is { } companion ? (byte)((byte)companion + 1) : (byte)0;
+        if (status.Outdoors.Float is { } bobber)
+        {
+            BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(222), bobber.X);
+            BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(226), bobber.Y);
+            BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(230), bobber.Z);
+        }
         response[198] = status.Brawling;
         response[199] = (byte)(survival.Doors | (hasOperatorState ? 128 : 0));
         if (hasOperatorState)
@@ -350,7 +375,7 @@ public static class PresenceWire
         BinaryPrimitives.ReadSingleLittleEndian(data[28..]),
         data[32],
         BinaryPrimitives.ReadInt32LittleEndian(data[33..]),
-        BinaryPrimitives.ReadSingleLittleEndian(data[37..]), data[41], BinaryPrimitives.ReadInt32LittleEndian(data[42..]));
+        BinaryPrimitives.ReadSingleLittleEndian(data[37..]), data[41], BinaryPrimitives.ReadInt32LittleEndian(data[42..]), (EquipmentLook)data[46]);
 
     private static void WritePose(Span<byte> data, PlayerPose pose)
     {
@@ -364,5 +389,6 @@ public static class PresenceWire
         BinaryPrimitives.WriteSingleLittleEndian(data[37..], pose.Pitch);
         data[41] = pose.Equipment;
         BinaryPrimitives.WriteInt32LittleEndian(data[42..], pose.Dyes);
+        data[46] = (byte)pose.Gear;
     }
 }

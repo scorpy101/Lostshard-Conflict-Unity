@@ -35,9 +35,9 @@ internal sealed partial class Preview
     {
         Width = 308,
         Padding = new Thickness(16),
-        Background = Brush("#FF20252D"),
-        BorderBrush = Brush("#82735D"), BorderThickness = new Thickness(2),
-        CornerRadius = new CornerRadius(4),
+        Background = Brush("#FA182330"),
+        BorderBrush = Brush("#556575"), BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(12),
         HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
         Visibility = Visibility.Collapsed
@@ -49,6 +49,7 @@ internal sealed partial class Preview
 
     private void ToggleInventory()
     {
+        EndInventoryPointer(redraw: false);
         inventoryOpen = !inventoryOpen;
         pickedItem = Item.Empty;
         inventoryPanel.Visibility = inventoryOpen ? Visibility.Visible : Visibility.Collapsed;
@@ -76,15 +77,24 @@ internal sealed partial class Preview
     {
         if (openChest.HasValue || mapOpen)
             return;
-        if (inventoryDrag)
+        if (inventoryPointer is not null)
         {
             refreshAfterDrop = true;
             return;
         }
+        var restoreSearch = recipeSearchInput?.IsKeyboardFocusWithin == true;
+        var searchCaret = restoreSearch ? recipeSearchInput!.CaretIndex : 0;
         plotManagement = false;
         skillsOpen = operatorMenuOpen = false;
-        inventoryPanel.Width = 744;
+        inventoryPanel.Width = Math.Min(786, Math.Max(690, ActualWidth - 42));
         var controls = new StackPanel();
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var close = GameButton("Close  ·  I / Esc");
+        close.Click += (_, _) => ToggleInventory();
+        DockPanel.SetDock(close, Dock.Right);
+        header.Children.Add(close);
+        header.Children.Add(Label("Inventory", 26, "#FAE8BF"));
+        controls.Children.Add(header);
         var navigation = new System.Windows.Controls.Primitives.UniformGrid { Columns = networked ? 5 : 1 };
 
         if (networked)
@@ -100,7 +110,16 @@ internal sealed partial class Preview
             AddInventoryAction(navigation, "Settings", OpenSettings);
         }
         controls.Children.Add(navigation);
-        controls.Children.Add(Label("Inventory", 23, "#F2E2B4"));
+        if (networked)
+        {
+            var utilities = new System.Windows.Controls.Primitives.UniformGrid { Columns = 5 };
+            AddInventoryAction(utilities, "Land claim", OpenPlotManagement);
+            AddInventoryAction(utilities, "Clan", OpenClanFromInventory);
+            if (isOperator)
+                AddInventoryAction(utilities, "Operator", OpenOperatorMenu);
+            utilities.Margin = new Thickness(0, 0, 0, 5);
+            controls.Children.Add(utilities);
+        }
         if (survivalStatus.Armor != ArmorState.None)
         {
             var action = survivalStatus.Armor == ArmorState.Worn ? "Remove iron brigandine" : "Equip iron brigandine";
@@ -112,9 +131,16 @@ internal sealed partial class Preview
         if (networked)
             shelves.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
         var pack = new StackPanel();
+        pack.Children.Add(Label("Your pack", 16, "#FAE8BF"));
         pack.Children.Add(BuildItemGrid());
-        pack.Children.Add(Label("Hotbar", 14, "#E4D5BD"));
+        var hotbarHeading = Label("Hotbar", 16, "#FAE8BF");
+        hotbarHeading.Margin = new Thickness(0, 9, 0, 0);
+        pack.Children.Add(hotbarHeading);
         pack.Children.Add(BuildHotbarEditor());
+        var hint = Label(pickedItem == Item.Empty ? "Drag items to any slot. Drag a shortcut back here to clear it." :
+            $"Choose a slot for {ItemName(pickedItem)}.", 12, "#C3CFD8");
+        hint.TextWrapping = TextWrapping.Wrap;
+        pack.Children.Add(hint);
         shelves.Children.Add(pack);
         if (networked)
         {
@@ -133,12 +159,6 @@ internal sealed partial class Preview
 
         if (networked)
         {
-            var utilities = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
-            AddInventoryAction(utilities, "Land claim", OpenPlotManagement);
-            AddInventoryAction(utilities, "Clan", OpenClanFromInventory);
-            if (isOperator)
-                AddInventoryAction(utilities, "Operator", OpenOperatorMenu);
-            controls.Children.Add(utilities);
             if (huntStatus.LightScrolls > 0 && !huntStatus.KnowsLight)
                 AddInventoryAction(controls, "Learn Light scroll", () => QueueCombat(CombatIntent.LearnLight));
             if (huntStatus.ScreechScrolls > 0 && !huntStatus.KnowsScreech)
@@ -159,12 +179,23 @@ internal sealed partial class Preview
             if (magery > 0)
                 AddInventoryAction(controls, "Lower Magery", () => LowerSkill(spell: true));
         }
-        controls.Children.Add(Label("I or Esc to return", 13, "#CDE4D9"));
         inventoryPanel.Child = new ScrollViewer
         {
             Content = controls, MaxHeight = 458, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
+        if (restoreSearch && recipeSearchInput is { } search)
+        {
+            search.Focus();
+            search.CaretIndex = Math.Min(searchCaret, search.Text.Length);
+        }
         RefreshHotbar();
+    }
+
+    private void RefreshOpenPack()
+    {
+        if (inventoryOpen && !travelMenu && !marketMenu && !craftingMenu && !bankMenu && !clanMenu &&
+            !clanSocialOpen && !plotManagement && !skillsOpen && !operatorMenuOpen && !mapOpen && !openChest.HasValue)
+            UpdateInventory();
     }
 
     private void OpenPlotManagement()
@@ -353,6 +384,8 @@ internal sealed partial class Preview
 
     private bool BlockIntersectsPlayer(double x, double y, double z, bool standing = false)
     {
+        if (placed.Count == 0)
+            return false;
         const double radius = 0.23;
         var min = CellAt(new Point3D(x - radius, y + 0.07, z - radius));
         var max = CellAt(new Point3D(x + radius, y + (crouching && !standing ? 1.14 : 1.45), z + radius));
@@ -370,7 +403,7 @@ internal sealed partial class Preview
     {
         var height = Math.Max(NaturalFloor(x, z, ceiling), TownLandmarks.Support(x, z, ceiling));
         height = Math.Max(height, TownLayout.BuildingSupport(x, z, ceiling));
-        if (IsExcavatedColumn(x, z))
+        if (dugColumns.Count != 0 && HasNearbyExcavation(x, z))
         {
             const double footRadius = 0.21;
             for (var sx = -1; sx <= 1; sx++)
@@ -381,16 +414,30 @@ internal sealed partial class Preview
                     height = Math.Max(height, nearby);
             }
         }
-        // Sample the footprint so the edge of a remaining block supports overlapping feet.
-        for (var ix = CellAt(new Point3D(x - 0.21, 0, z)).X; ix <= CellAt(new Point3D(x + 0.21, 0, z)).X; ix++)
-        for (var iz = CellAt(new Point3D(x, 0, z - 0.21)).Z; iz <= CellAt(new Point3D(x, 0, z + 0.21)).Z; iz++)
-        for (var y = (int)Math.Floor(ceiling / BlockSize) - 1;
+        if (placed.Count == 0)
+            return height;
+        // The edge of an overlapping block supports the player's footprint.
+        var right = TerrainCell.Index(x + 0.21);
+        var far = TerrainCell.Index(z + 0.21);
+        var highest = Math.Min(TerrainCell.MaximumY, TerrainCell.Index(ceiling + 0.000001) - 1);
+        for (var ix = TerrainCell.Index(x - 0.21); ix <= right; ix++)
+        for (var iz = TerrainCell.Index(z - 0.21); iz <= far; iz++)
+        for (var y = highest;
              y >= TerrainCell.MinimumY && (y + 1) * BlockSize > height; y--)
         {
             if (SolidPlacedBlock(new Cell(ix, y, iz)))
                 height = (y + 1) * BlockSize;
         }
         return height;
+    }
+
+    private bool HasNearbyExcavation(double x, double z)
+    {
+        for (var ix = TerrainCell.Index(x - 0.21); ix <= TerrainCell.Index(x + 0.21); ix++)
+        for (var iz = TerrainCell.Index(z - 0.21); iz <= TerrainCell.Index(z + 0.21); iz++)
+            if (dugColumns.ContainsKey((ix, iz)))
+                return true;
+        return false;
     }
 
     private void LoadConstruction()
@@ -469,8 +516,17 @@ internal sealed partial class Preview
                 continue;
             }
             var corner = cell.Corner;
-            blocks.Box(corner.X, corner.Y, corner.Z, BlockSize, BlockSize, BlockSize, materials[material].Color);
+            var faces = Blocks.Faces.All;
+            if (FullCube(cell with { Z = cell.Z - 1 })) faces &= ~Blocks.Faces.Back;
+            if (FullCube(cell with { Z = cell.Z + 1 })) faces &= ~Blocks.Faces.Front;
+            if (FullCube(cell with { X = cell.X - 1 })) faces &= ~Blocks.Faces.Left;
+            if (FullCube(cell with { X = cell.X + 1 })) faces &= ~Blocks.Faces.Right;
+            if (FullCube(cell with { Y = cell.Y + 1 })) faces &= ~Blocks.Faces.Top;
+            if (FullCube(cell with { Y = cell.Y - 1 })) faces &= ~Blocks.Faces.Bottom;
+            blocks.Box(corner.X, corner.Y, corner.Z, BlockSize, BlockSize, BlockSize, materials[material].Color, faces);
         }
+
+        bool FullCube(Cell cell) => placed.TryGetValue(cell, out var material) && material is >= 0 and <= 2;
         fires.Children.Add(blocks.Build());
         fires.Freeze();
         construction.Content = fires;

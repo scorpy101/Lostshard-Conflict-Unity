@@ -57,10 +57,12 @@ internal sealed partial class Preview
 
 
 
+        var held = HeldAppearance();
+        var extended = held > EquipmentLook.Campfire;
         return new PlayerPose(localPlayerId, (float)position.X, (float)position.Y, (float)position.Z,
 
             (float)Math.IEEERemainder(yaw, 2 * Math.PI), flags, localOutfitCode, (float)pitch,
-            (byte)((byte)HeldAppearance() | strikeSequence << 4));
+            (byte)((extended ? 0 : (byte)held) | strikeSequence << 4), Gear: extended ? held : EquipmentLook.Empty);
 
     }
 
@@ -393,7 +395,8 @@ internal sealed partial class Preview
             AnimateScreechPulse(screech, (Target.Flags & PlayerPose.Screeching) != 0, elapsed - screechStarted, new Point3D());
             swingTime = Math.Max(0, swingTime - seconds);
             rig.Pose(elapsed, gait, (Target.Flags & PlayerPose.Airborne) != 0, phase,
-                Math.Sin(swingTime / MeleeSwingDuration * Math.PI), (Target.Flags & PlayerPose.Swimming) != 0,
+                Math.Sin(swingTime / MeleeSwingDuration * Math.PI) * (Target.Held == EquipmentLook.Bow ? 0.13 : 1),
+                (Target.Flags & PlayerPose.Swimming) != 0,
                 IsSword(Target.Held) ? SwordStroke(swingTime) : null);
 
         }

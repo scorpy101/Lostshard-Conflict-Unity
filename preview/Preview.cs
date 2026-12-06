@@ -36,6 +36,11 @@ internal sealed partial class Preview : Window
             preview.CaptureInventory(inventoryDirectory);
             return;
         }
+        if (args is ["--capture-outdoor-skills", var outdoorDirectory])
+        {
+            preview.CaptureOutdoor(outdoorDirectory);
+            return;
+        }
         if (args is ["--capture-screech", var screechDirectory])
         {
             preview.CaptureScreech(screechDirectory);
@@ -113,6 +118,10 @@ internal sealed partial class Preview : Window
 
     private Preview()
     {
+        Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("GameUi.xaml", UriKind.Relative)
+        });
         Title = "Lostshard";
         Width = CanvasWidth;
         Height = CanvasHeight;
@@ -124,6 +133,7 @@ internal sealed partial class Preview : Window
         viewport.IsHitTestVisible = false;
         RenderOptions.SetEdgeMode(viewport, EdgeMode.Aliased);
         root.Children.Add(viewport);
+        root.Children.Add(waterTint);
         root.Children.Add(townNameplates);
         root.Children.Add(hurtOverlay);
         root.Children.Add(confirmedHit);
@@ -147,6 +157,8 @@ internal sealed partial class Preview : Window
         viewport.Children.Add(orderWater);
         viewport.Children.Add(avatar);
         viewport.Children.Add(swimWake);
+        viewport.Children.Add(fishingVisual);
+        viewport.Children.Add(arrowVisual);
         viewport.Children.Add(campfireEmbers);
         viewport.Children.Add(spellLight);
         viewport.Children.Add(screechPulse);
@@ -169,6 +181,7 @@ internal sealed partial class Preview : Window
         root.Children.Add(commandPanel);
         root.Children.Add(pausePanel);
         root.Children.Add(settingsPanel);
+        InitializeInventoryPointer();
         Panel.SetZIndex(inventoryPanel, 10);
         Panel.SetZIndex(commandPanel, 11);
         Panel.SetZIndex(pausePanel, 12);
@@ -234,6 +247,8 @@ internal sealed partial class Preview : Window
 
     private void ShowCreator()
     {
+        EndInventoryPointer(redraw: false);
+        nameSight.Clear();
         playing = false;
         HidePause();
         hotbar.Visibility = Visibility.Collapsed;
@@ -267,6 +282,8 @@ internal sealed partial class Preview : Window
         inventoryPanel.Visibility = Visibility.Collapsed;
         swimming = false;
         swimWake.Content = null;
+        fishingVisual.Children.Clear();
+        arrowVisual.Content = null;
         campfireCenters.Clear();
         campfireEmbers.Content = null;
         nearbyLamp.Content = null;
@@ -294,16 +311,24 @@ internal sealed partial class Preview : Window
         joinStatus.Text = "";
         AddAccountNameField(panel);
         panel.Children.Add(Label("Species", 13, "#D0E3DA"));
-        var choices = new ComboBox { ItemsSource = SpeciesNames, SelectedIndex = (int)species, MinHeight = 32 };
+        var choices = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
         System.Windows.Automation.AutomationProperties.SetName(choices, "Species");
-        choices.SelectionChanged += (_, _) =>
+        for (var i = 0; i < SpeciesNames.Length; i++)
         {
-            if (choices.SelectedIndex < 0)
-                return;
-            species = (AdventurerSpecies)choices.SelectedIndex;
-            RefreshCreator();
-            SavePreferences();
-        };
+            var option = (AdventurerSpecies)i;
+            var button = GameButton(SpeciesNames[i]);
+            button.Click += (_, _) =>
+            {
+                if (species == option)
+                    return;
+                species = option;
+                MarkSpecies();
+                RefreshCreator();
+                SavePreferences();
+            };
+            choices.Children.Add(button);
+        }
+        MarkSpecies();
         panel.Children.Add(choices);
         var solo = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 4, 0, 0) };
         AddInventoryAction(solo, "Play Solo", () => _ = JoinSolo());
@@ -315,6 +340,16 @@ internal sealed partial class Preview : Window
         joinStatus.TextWrapping = TextWrapping.Wrap;
         panel.Children.Add(joinStatus);
         View(0);
+
+        void MarkSpecies()
+        {
+            for (var i = 0; i < choices.Children.Count; i++)
+            {
+                var button = (Button)choices.Children[i];
+                button.BorderBrush = Brush(i == (int)species ? "#D5BC8E" : "#445567");
+                button.Background = Brush(i == (int)species ? "#414940" : "#2A3644");
+            }
+        }
     }
 
     private void RefreshCreator()
@@ -325,17 +360,10 @@ internal sealed partial class Preview : Window
 
     private void AddButton(string text, Action action)
     {
-        var button = new Button
-        {
-            Content = text,
-            FontSize = 15,
-            Padding = new Thickness(12, 8, 12, 8),
-            Margin = new Thickness(0, 8, 0, 0),
-            Background = Brush("#345756"),
-            BorderBrush = Brush("#5D8580"),
-            Foreground = Brush("#FFFFFF"),
-            Cursor = System.Windows.Input.Cursors.Hand
-        };
+        var button = GameButton(text);
+        button.FontSize = 14;
+        button.MinHeight = 36;
+        button.Margin = new Thickness(0, 6, 0, 0);
         button.Click += (_, _) => action();
         panel.Children.Add(button);
     }
@@ -348,7 +376,17 @@ internal sealed partial class Preview : Window
         Margin = new Thickness(0, 3, 0, 3)
     };
 
-    private static Brush Brush(string color) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    private static class UiBrushes
+    {
+        internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SolidColorBrush> Colors = new();
+    }
+
+    private static Brush Brush(string color) => UiBrushes.Colors.GetOrAdd(color, static value =>
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(value));
+        brush.Freeze();
+        return brush;
+    });
 
     private void View(double seconds)
     {
@@ -368,6 +406,7 @@ internal sealed partial class Preview : Window
             gameCamera.LookDirection = look;
         if (gameCamera.FieldOfView != fov)
             gameCamera.FieldOfView = fov;
+        PresentWaterTint(eye);
         PresentTownNames(eye, look, fov);
     }
 
@@ -495,10 +534,16 @@ internal sealed partial class Preview : Window
 }
 internal sealed class Blocks
 {
+    [Flags]
+    public enum Faces : byte { Back = 1, Front = 2, Left = 4, Right = 8, Top = 16, Bottom = 32, All = 63 }
+
     private readonly Dictionary<string, MeshGeometry3D> meshes = new();
 
-    public void Box(double x, double y, double z, double width, double height, double depth, string color)
+    public void Box(double x, double y, double z, double width, double height, double depth, string color,
+        Faces faces = Faces.All)
     {
+        if (faces == 0)
+            return;
         if (!meshes.TryGetValue(color, out var mesh))
         {
             mesh = new MeshGeometry3D();
@@ -516,12 +561,12 @@ internal sealed class Blocks
         var f = new Point3D(right, y, front);
         var g = new Point3D(right, top, front);
         var h = new Point3D(x, top, front);
-        Face(mesh, b, a, d, c);
-        Face(mesh, e, f, g, h);
-        Face(mesh, a, e, h, d);
-        Face(mesh, f, b, c, g);
-        Face(mesh, d, h, g, c);
-        Face(mesh, a, b, f, e);
+        if ((faces & Faces.Back) != 0) Face(mesh, b, a, d, c);
+        if ((faces & Faces.Front) != 0) Face(mesh, e, f, g, h);
+        if ((faces & Faces.Left) != 0) Face(mesh, a, e, h, d);
+        if ((faces & Faces.Right) != 0) Face(mesh, f, b, c, g);
+        if ((faces & Faces.Top) != 0) Face(mesh, d, h, g, c);
+        if ((faces & Faces.Bottom) != 0) Face(mesh, a, b, f, e);
     }
 
     private static void Face(MeshGeometry3D mesh, Point3D a, Point3D b, Point3D c, Point3D d)

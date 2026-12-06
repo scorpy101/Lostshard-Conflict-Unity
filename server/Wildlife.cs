@@ -97,10 +97,16 @@ internal sealed partial class PresenceRoster
 
     private CreaturePose[] VisibleWildlife(Fighter fighter) => wildlife
         .Where(mob => mob.Mode != CreatureMode.Hidden && Vector3.DistanceSquared(mob.Location, Position(fighter.Pose)) <= 48 * 48)
-        .OrderBy(mob => Vector3.DistanceSquared(mob.Location, Position(fighter.Pose)))
-        .Take(HuntRules.MaxCreatures)
         .Select(mob => new CreaturePose(mob.Id, mob.Kind, mob.Mode, (byte)mob.Health,
-            mob.Location.X, mob.Location.Y, mob.Location.Z, mob.Yaw)).ToArray();
+            mob.Location.X, mob.Location.Y, mob.Location.Z, mob.Yaw))
+        .Concat(players.Values.Where(owner => owner.Companion is not null && owner.Health > 0 &&
+                Vector3.DistanceSquared(owner.CompanionPosition, Position(fighter.Pose)) <= 48 * 48)
+            .Select(owner => new CreaturePose(owner.CompanionId, owner.Companion!.Value,
+                owner.CompanionMoving ? CreatureMode.Following : CreatureMode.Companion,
+                HuntRules.MaxHealth(owner.Companion.Value), owner.CompanionPosition.X,
+                owner.CompanionPosition.Y, owner.CompanionPosition.Z, owner.CompanionYaw)))
+        .OrderBy(pose => Vector3.DistanceSquared(new Vector3(pose.X, pose.Y, pose.Z), Position(fighter.Pose)))
+        .Take(HuntRules.MaxCreatures).ToArray();
 
     private Wildlife? NearbyLoot(Fighter fighter) => wildlife
         .Where(mob => mob.Mode == CreatureMode.Dropped &&
@@ -158,6 +164,11 @@ internal sealed partial class PresenceRoster
         lastWildlifeTick = now;
         skyPhase = Daylight.Phase(DateTimeOffset.UtcNow);
         var night = Daylight.IsNight(skyPhase);
+        Span<Vector3> observers = stackalloc Vector3[PresenceWire.MaxPlayers];
+        var observerCount = 0;
+        foreach (var fighter in players.Values)
+            if (now - fighter.Received <= 2500 && fighter.Health > 0 && observerCount < observers.Length)
+                observers[observerCount++] = Position(fighter.Pose);
         foreach (var mob in wildlife)
         {
             if (mob.AtNight && mob.Mode != CreatureMode.Dropped)
@@ -171,7 +182,8 @@ internal sealed partial class PresenceRoster
                 if (mob.Mode == CreatureMode.Hidden && now >= mob.TransitionAt)
                     mob.Reset();
             }
-            if (now < mob.StaggerUntil)
+            var nearby = NearObserver(mob.Location, observers[..observerCount]);
+            if (nearby && now < mob.StaggerUntil)
             {
                 MoveWildlife(mob, mob.Recoil * Math.Min(elapsed, 0.05f));
                 mob.Recoil *= MathF.Exp(-6 * elapsed);
@@ -183,8 +195,17 @@ internal sealed partial class PresenceRoster
                     mob.Reset();
                 continue;
             }
-            UpdateWildlife(mob, now, elapsed);
+            if (nearby)
+                UpdateWildlife(mob, now, elapsed);
         }
+    }
+
+    private static bool NearObserver(Vector3 position, ReadOnlySpan<Vector3> observers)
+    {
+        foreach (var observer in observers)
+            if (Vector3.DistanceSquared(position, observer) <= 54 * 54)
+                return true;
+        return false;
     }
 
     private void UpdateWildlife(Wildlife mob, long now, float dt)
@@ -244,6 +265,12 @@ internal sealed partial class PresenceRoster
 
         if (HuntRules.IsPassive(mob.Kind))
         {
+            if ((target.Pose.Flags & PlayerPose.Crouching) != 0 && target.Pose.Held == EquipmentLook.Berries)
+            {
+                mob.Mode = CreatureMode.Idle;
+                mob.Yaw = MathF.Atan2(horizontal.X, horizontal.Z);
+                return;
+            }
             var retreat = -horizontal;
             if (Vector3.DistanceSquared(mob.Location, mob.Home) > 100)
                 retreat = new Vector3(-horizontal.Z, 0, horizontal.X);

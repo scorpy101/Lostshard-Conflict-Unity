@@ -35,11 +35,14 @@ internal sealed partial class Preview
     private static CharacterRig Character(AdventurerSpecies species, TownRole role = TownRole.Adventurer, int detail = 30,
         bool animate = true)
     {
-        if (role == TownRole.Adventurer && CharacterAsset.For(species, animate) is { } asset)
+        var mesh = role == TownRole.Adventurer ? CharacterAsset.For(species, animate) : CharacterAsset.ForTown(species);
+        if (mesh is { } asset)
         {
             var bodyPart = asset.Part("body") ?? new Model3DGroup();
-            var motion = animate && bodyPart is Model3DGroup group ? ImportedMotion.Create(group, species) : null;
-            var importedRig = new CharacterRig(motion?.Model ?? bodyPart,
+            var motion = role == TownRole.Adventurer && animate && bodyPart is Model3DGroup group ? ImportedMotion.Create(group, species) : null;
+            var torso = role == TownRole.Adventurer ? motion?.Model ?? bodyPart :
+                new Model3DGroup { Children = { bodyPart, TownOutfit(species, role) } };
+            var importedRig = new CharacterRig(torso,
                 asset.Part("head") ?? new Model3DGroup(), asset.Part("flame"),
                 species == AdventurerSpecies.Ghost, preserveProportions: true, importedMotion: motion);
             foreach (var (side, label) in new[] { (-1, "right"), (1, "left") })
@@ -128,6 +131,26 @@ internal sealed partial class Preview
         }
 
         return rig;
+    }
+
+    private static Model3D TownOutfit(AdventurerSpecies species, TownRole role)
+    {
+        var gear = new Shapes(12);
+        var height = species == AdventurerSpecies.Ghost ? 0.71 : 0.62;
+        var depth = species == AdventurerSpecies.Lizard ? 0.29 : 0.25;
+        if (role == TownRole.Guard)
+        {
+            gear.Ellipsoid(0, height, depth, 0.205, 0.185, 0.075, "#77878E", 12);
+            gear.Ellipsoid(0, height + 0.013, depth + 0.058, 0.096, 0.107, 0.030, "#ACB9BA", 12);
+            foreach (var side in new[] { -1, 1 })
+                gear.Ellipsoid(side * 0.293, height + 0.17, 0.042, 0.106, 0.074, 0.125, "#95A5AD", 10);
+        }
+        if (role == TownRole.Vendor)
+        {
+            gear.Ellipsoid(0.13, height + 0.035, depth, 0.115, 0.133, 0.066, "#427875", 12);
+            gear.Ellipsoid(0.13, height + 0.07, depth + 0.045, 0.031, 0.044, 0.028, "#E4BD74", 10);
+        }
+        return gear.Build();
     }
 
     private static void RagdollDetails(Shapes head, Shapes body)

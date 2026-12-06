@@ -106,17 +106,14 @@ internal sealed partial class Preview
 
         StackPanel ChestColumn(string title, byte[] counts, ChestAction action)
         {
-            var column = new StackPanel { Margin = new Thickness(0, 8, 10, 8), AllowDrop = true, Background = Brush("#101A1C") };
-            column.DragOver += (_, e) =>
+            var column = new StackPanel
             {
-                e.Effects = ChestDrag(e.Data, action).HasValue ? DragDropEffects.Move : DragDropEffects.None;
-                e.Handled = true;
-            };
-            column.Drop += (_, e) =>
-            {
-                if (ChestDrag(e.Data, action) is { } transfer)
-                    _ = ChangeChest(block, transfer.Action, transfer.Item);
-                e.Handled = true;
+                Margin = new Thickness(0, 8, 10, 8), MinHeight = 94, Background = Brush("#17212D"),
+                Tag = new DropZone(data => !chestBusy && ChestDrag(data, action).HasValue, data =>
+                {
+                    if (ChestDrag(data, action) is { } transfer)
+                        _ = ChangeChest(block, transfer.Action, transfer.Item);
+                })
             };
             column.Children.Add(Label(title, 15, "#F2E2B4"));
             var items = new StackPanel();
@@ -131,21 +128,12 @@ internal sealed partial class Preview
                     ChestItem.Stone => Item.Stone, ChestItem.Copper => Item.Copper, ChestItem.Iron => Item.Iron,
                     ChestItem.Coal => Item.Coal, ChestItem.RuneDust => Item.RuneDust, ChestItem.LightScroll => Item.LightScroll,
                     ChestItem.RawMeat => Item.RawMeat, ChestItem.ScreechScroll => Item.ScreechScroll,
-                    ChestItem.Stew => Item.Stew, _ => Item.CookedMeat
+                    ChestItem.Stew => Item.Stew, ChestItem.Arrows => Item.Arrows, ChestItem.RawFish => Item.RawFish,
+                    ChestItem.CookedFish => Item.CookedFish, _ => Item.CookedMeat
                 };
-                var button = new Button { Content = $"{ItemName(item)}  ×{count}", Margin = new Thickness(0, 3, 4, 0) };
-                Point? start = null;
-                button.PreviewMouseLeftButtonDown += (_, e) => start = e.GetPosition(button);
-                button.PreviewMouseMove += (_, e) =>
-                {
-                    if (chestBusy || start is not { } origin || e.LeftButton != MouseButtonState.Pressed ||
-                        (e.GetPosition(button) - origin).Length < SystemParameters.MinimumHorizontalDragDistance)
-                        return;
-                    start = null;
-                    DragDrop.DoDragDrop(button, new DataObject(ChestDragFormat, (action, value)), DragDropEffects.Move);
-                };
-                button.Template = gameButtonTemplate;
-                button.Click += (_, _) => _ = ChangeChest(block, action, value);
+                var button = GameButton($"{ItemName(item)}  ×{count}");
+                InventorySource(button, new DataObject(ChestDragFormat, (action, value)),
+                    () => ItemTile(item, count, true), () => _ = ChangeChest(block, action, value), () => !chestBusy);
                 items.Children.Add(button);
             }
             if (items.Children.Count == 0)

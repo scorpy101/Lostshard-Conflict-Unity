@@ -32,6 +32,7 @@ internal sealed partial class Preview
     private bool crouching;
     private bool swimming;
     private bool grounded;
+    private Point3D? lastFooting;
     private bool mouseCentered;
     private CharacterRig? playerRig;
     private double animationTime;
@@ -53,6 +54,7 @@ internal sealed partial class Preview
         crouching = swimming = false;
         ClearCombatFeedback();
         grounded = true;
+        lastFooting = null;
         mouseCentered = false;
         verticalSpeed = 0;
         position = new Point3D(2.5, TerrainHeight(2.5, 9.5), 9.5);
@@ -168,6 +170,11 @@ internal sealed partial class Preview
             case Key.E when !inventoryOpen && networked:
                 if (UseAimedDoor() || UseAimedChest())
                     break;
+                if (CanOfferBerries())
+                {
+                    QueueCombat(CombatIntent.TameAnimal);
+                    break;
+                }
                 if (survivalStatus.NearCampfire && AimCampfire())
                 {
                     ToggleCrafting();
@@ -314,7 +321,7 @@ internal sealed partial class Preview
         ViewPlayer();
     }
 
-    private static int Held(params Key[] keys) => keys.Any(Keyboard.IsKeyDown) ? 1 : 0;
+    private static int Held(Key key) => Keyboard.IsKeyDown(key) ? 1 : 0;
 
     private void Step(double forward, double strafe, double speed, double seconds, bool swimUp = false)
     {
@@ -343,6 +350,13 @@ internal sealed partial class Preview
         }
 
         var ground = WalkingSurface(position.X, position.Z, position.Y + 0.06);
+        if (!double.IsFinite(ground) && NaturalSolid(position.X, position.Y + 0.025, position.Z))
+        {
+            var nearby = WalkingSurface(position.X, position.Z, position.Y + 0.51);
+            if (double.IsFinite(nearby) && !TerrainBodyBlocked(position.X, nearby, position.Z) &&
+                !BlockIntersectsPlayer(position.X, nearby, position.Z))
+                ground = nearby;
+        }
         var wet = !NearChaosInterior && WorldTerrain.InRiver(position.X, position.Z) && position.Y < WorldTerrain.WaterLevel;
         var wasSwimming = swimming;
         swimming = wet && (swimming || position.Y <= WorldTerrain.WaterLevel - 0.50);
@@ -362,18 +376,39 @@ internal sealed partial class Preview
             return;
         }
 
-        verticalSpeed -= 15 * seconds;
+        verticalSpeed = Math.Max(-18, verticalSpeed - 15 * seconds);
         var proposedHeight = position.Y + verticalSpeed * seconds;
-        grounded = proposedHeight <= ground;
+        grounded = verticalSpeed <= 0 && proposedHeight <= ground;
         if (verticalSpeed > 0 && (TerrainBodyBlocked(position.X, proposedHeight, position.Z) ||
             BlockIntersectsPlayer(position.X, proposedHeight, position.Z)))
         {
             verticalSpeed = 0;
             proposedHeight = position.Y;
         }
-        position.Y = Math.Max(proposedHeight, ground);
         if (grounded)
+        {
+            position.Y = ground;
             verticalSpeed = 0;
+            lastFooting = position;
+            return;
+        }
+
+        position.Y = proposedHeight;
+        if (position.Y < ExcavationRules.Floor - 0.35)
+            RecoverFooting();
+    }
+
+    private void RecoverFooting()
+    {
+        var candidate = lastFooting;
+        if (candidate is not { } prior ||
+            Math.Abs(WalkingSurface(prior.X, prior.Z, prior.Y + 0.06) - prior.Y) > 0.10 ||
+            BlockIntersectsPlayer(prior.X, prior.Y, prior.Z) || TerrainBodyBlocked(prior.X, prior.Y, prior.Z))
+            candidate = SpawnPoint(NearChaosInterior ? RespawnSite.Outlaw : RespawnSite.Blue);
+        position = candidate.Value;
+        verticalSpeed = 0;
+        grounded = true;
+        mouseCentered = false;
     }
 
     private void TryWalk(double x, double z)
@@ -411,7 +446,8 @@ internal sealed partial class Preview
             }
         }
         var nextFoot = Math.Max(position.Y, ground);
-        if (BlockIntersectsPlayer(x, nextFoot, z) || TerrainBodyBlocked(x, nextFoot, z))
+        if (NaturalSolid(x, nextFoot + 0.025, z) ||
+            BlockIntersectsPlayer(x, nextFoot, z) || TerrainBodyBlocked(x, nextFoot, z))
             return;
         if (ground - position.Y <= stepHeight)
         {
@@ -433,6 +469,7 @@ internal sealed partial class Preview
         PresentOrderFountain();
         AnimateFallingTrees();
         DrawSwimWake();
+        DrawFishing();
         AnimateCampfire();
         DrawSpellLight();
         DrawScreechPulse();
@@ -449,7 +486,10 @@ internal sealed partial class Preview
             var swing = harvestSwing > 0 ? Math.Sin(harvestSwing / 0.48 * Math.PI)
                 : Math.Sin((networked ? sparringSwing : attackTime) / 0.46 * Math.PI);
             var swordTime = networked ? sparringSwing : attackTime;
-            var swordPose = harvestSwing <= 0 && (networked ? IsSword(HeldAppearance()) : !buildMode);
+            var held = HeldAppearance();
+            var swordPose = harvestSwing <= 0 && (networked ? IsSword(held) : !buildMode);
+            if (held == EquipmentLook.Bow)
+                swing *= 0.13;
             playerRig?.Pose(animationTime, gait, !grounded, stridePhase, swing, swimming,
                 swordPose ? SwordStroke(swordTime) : null);
         }

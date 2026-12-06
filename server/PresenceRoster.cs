@@ -35,6 +35,10 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                     return null;
                 fighter = new Fighter(pose, now);
                 fighter.Skills = construction.ReadCombatSkills(fighter.PublicId);
+                fighter.Companion = construction.Companion(fighter.PublicId);
+                fighter.CompanionPosition = Position(pose);
+                fighter.CompanionId = (byte)Enumerable.Range(240, PresenceWire.MaxPlayers)
+                    .First(id => !players.Values.Any(other => other.CompanionId == id));
                 fighter.RegisteredName = construction.CharacterName(fighter.PublicId);
                 if (fighter.RegisteredName is { } name)
                     fighter.Alias = name;
@@ -93,7 +97,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadHunt(fighter.PublicId, NearbyLoot(fighter) is not null),
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
                 operators?.Contains(fighter.Pose.Id) == true, fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
-                now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId));
+                now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now));
             fighter.Notice = CombatNotice.None;
             fighter.OperatorReply = "";
             return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now), skyPhase);
@@ -153,6 +157,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         }
         fighter.Stamina = Math.Min(100, fighter.Stamina + 17 * dt);
         fighter.Mana = Math.Min(70, fighter.Mana + 5 * dt);
+        UpdateOutdoor(fighter, now, dt);
         AdvanceRecall(fighter, now);
         AdvanceRally(fighter, now);
         if (fighter.CastAt > 0 && fighter.CastAt <= now)
@@ -209,7 +214,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             intent is CombatIntent.ChopTree or CombatIntent.LootTree or CombatIntent.CraftSticks or CombatIntent.CraftWoodenAxe
                 or CombatIntent.CraftWoodenPick or CombatIntent.CraftWoodenSword or CombatIntent.CraftStoneSword or CombatIntent.CraftDoor
                 or CombatIntent.CraftBrigandine or CombatIntent.ToggleArmor or CombatIntent.CraftChest
-                or CombatIntent.CraftCampfire or CombatIntent.CookMeat or CombatIntent.EatCookedMeat or CombatIntent.EatStew)
+                or CombatIntent.CraftCampfire or CombatIntent.CookMeat or CombatIntent.EatCookedMeat or CombatIntent.EatStew
+                or CombatIntent.CraftBow or CombatIntent.CraftArrows or CombatIntent.CraftFishingRod or CombatIntent.CookFish or CombatIntent.EatFish)
         {
             if (fighter.CastAt == 0 && fighter.Recall is null && now >= fighter.DodgingUntil)
                 ProcessSurvival(fighter, intent, now, text);
@@ -228,12 +234,17 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         }
         if ((fighter.Recall is not null || fighter.Rally is not null) && intent != CombatIntent.Dodge)
             return;
-        if (intent is CombatIntent.LowerSwordsmanship or CombatIntent.LowerMagery or CombatIntent.LowerBrawling)
+        if (intent is CombatIntent.LowerSwordsmanship or CombatIntent.LowerMagery or CombatIntent.LowerBrawling or CombatIntent.LowerArchery)
         {
             if (fighter.CastAt == 0 && now >= fighter.DodgingUntil)
             {
-                var skill = intent == CombatIntent.LowerMagery ? CombatSkill.Magery
-                    : intent == CombatIntent.LowerBrawling ? CombatSkill.Brawling : CombatSkill.Swordsmanship;
+                var skill = intent switch
+                {
+                    CombatIntent.LowerMagery => CombatSkill.Magery,
+                    CombatIntent.LowerBrawling => CombatSkill.Brawling,
+                    CombatIntent.LowerArchery => CombatSkill.Archery,
+                    _ => CombatSkill.Swordsmanship
+                };
                 (fighter.Skills, fighter.Notice) = construction.ChangeCombatSkill(fighter.PublicId, skill, lower: true);
             }
             return;
@@ -259,6 +270,20 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
 
         switch (intent)
         {
+            case CombatIntent.ShootBow when fighter.CastAt == 0:
+                ShootBow(fighter, now);
+                break;
+            case CombatIntent.Fish when fighter.CastAt == 0:
+                Fish(fighter, now);
+                break;
+            case CombatIntent.TameAnimal when fighter.CastAt == 0:
+                Tame(fighter, now);
+                break;
+            case CombatIntent.ReleaseCompanion when fighter.Companion is not null:
+                fighter.Notice = construction.AdoptCompanion(fighter.PublicId, null);
+                if (fighter.Notice == CombatNotice.CompanionReleased)
+                    fighter.Companion = null;
+                break;
             case CombatIntent.UseChaosStair when fighter.CastAt == 0:
                 UseChaosStair(fighter, now);
                 break;
@@ -466,6 +491,12 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public long Received = received;
         public float Health = 100, Mana = 70, Stamina = 100;
         public CombatSkills Skills;
+        public CastLine? Line;
+        public CreatureKind? Companion;
+        public byte CompanionId;
+        public Vector3 CompanionPosition;
+        public float CompanionYaw;
+        public bool CompanionMoving;
         public bool Sparring, Mending;
         public long ReadyAt, CastAt, DodgingUntil;
         public CombatNotice Notice;
@@ -490,6 +521,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             Health = Stamina = 100;
             Mana = 70;
             CastAt = DodgingUntil = LightUntil = ScreechUntil = 0;
+            Line = null;
         }
     }
 }

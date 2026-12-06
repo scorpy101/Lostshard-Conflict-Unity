@@ -45,6 +45,8 @@ internal sealed partial class Preview
         {
             Item.Sword when !buildMode => EquipmentLook.StoneSword,
             Item.WoodenSword when !buildMode => EquipmentLook.WoodenSword,
+            Item.Bow => EquipmentLook.Bow,
+            Item.FishingRod => EquipmentLook.FishingRod,
             Item.Pick => EquipmentLook.StonePick,
             Item.CopperPick => EquipmentLook.CopperPick,
             Item.Axe => EquipmentLook.StoneAxe,
@@ -54,7 +56,7 @@ internal sealed partial class Preview
             Item.TimberBlock => EquipmentLook.Planks,
             Item.StoneBlock => EquipmentLook.StoneBlock,
             Item.Terracotta => EquipmentLook.Terracotta,
-            Item.Berries or Item.CookedMeat or Item.Stew => EquipmentLook.Berries,
+            Item.Berries or Item.CookedMeat or Item.Stew or Item.CookedFish => EquipmentLook.Berries,
             Item.Campfire => EquipmentLook.Campfire,
             Item.Door => EquipmentLook.Door,
             Item.Chest => EquipmentLook.Chest,
@@ -66,6 +68,8 @@ internal sealed partial class Preview
     {
         EquipmentLook.WoodenSword => woodenSword,
         EquipmentLook.StoneSword => sword,
+        EquipmentLook.Bow => heldBow,
+        EquipmentLook.FishingRod => heldRod,
         EquipmentLook.WoodenAxe => woodenAxe,
         EquipmentLook.StoneAxe => stoneAxe,
         EquipmentLook.WoodenPick => woodenPick,
@@ -111,6 +115,12 @@ internal sealed partial class Preview
                 + right * (0.48 - 0.79 * cut) + new Vector3D(0, -0.44 - 0.32 * cut, 0);
             return (reusable ?? new GripTransform()).Set(grip, -22 - cut * 57,
                 18 + cut * 63, yaw * 180 / Math.PI - 8 - cut * 39);
+        }
+        if (mesh == heldBow)
+        {
+            var grip = CombatEye() + LookDirection() * (1.05 - 0.09 * swing)
+                + right * 0.45 + new Vector3D(0, -0.36, 0);
+            return (reusable ?? new GripTransform()).Set(grip, -12 - swing * 4, 7 + swing * 6, yaw * 180 / Math.PI - 5);
         }
         var stroke = swing;
         var hand = CombatEye() + LookDirection() * 0.96 + right * (0.48 - stroke * 0.38)

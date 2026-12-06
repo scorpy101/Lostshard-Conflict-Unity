@@ -13,15 +13,16 @@ internal sealed partial class Preview
     {
         Empty, Sword, Stick, Pick, Axe, TimberBlock, StoneBlock, Terracotta, Berries,
         Stone, Timber, Copper, Iron, Clay, RuneDust, Feathers, Embers, MendScroll,
-        WoodenAxe, WoodenPick, WoodenSword, CopperPick, Door, Coal, LightScroll, Chest, Campfire, RawMeat, CookedMeat, ScreechScroll, Stew, Petal
+        WoodenAxe, WoodenPick, WoodenSword, CopperPick, Door, Coal, LightScroll, Chest, Campfire, RawMeat, CookedMeat, ScreechScroll, Stew, Petal,
+        Bow, Arrows, FishingRod, RawFish, CookedFish
     }
 
     private readonly record struct Slot(Item Item, string? Spell = null);
     private Slot[] quickSlots = new Slot[9];
     private int activeSlot;
     private Item pickedItem;
-    private bool inventoryDrag;
-    private bool refreshAfterDrop;
+    private readonly (Slot Slot, int Count)[] drawnHotbar = new (Slot, int)[9];
+    private int drawnActiveSlot = -1;
     private const string ItemDrag = "Lostshard.Item";
     private const string SlotDrag = "Lostshard.Slot";
     private readonly Border hotbar = new()
@@ -33,13 +34,12 @@ internal sealed partial class Preview
 
     private UIElement BuildItemGrid()
     {
-        var grid = new UniformGrid { Columns = 6, Margin = new Thickness(0, 0, 4, 0), AllowDrop = true, Background = Brush("#242A30") };
-        grid.DragOver += (_, e) => SetDropEffect(e, allowItem: false);
-        grid.Drop += (_, e) =>
+        var grid = new UniformGrid
         {
-            ApplyPackDrop(e.Data);
-            e.Handled = true;
+            Columns = 6, Margin = new Thickness(0, 0, 4, 0), Background = Brush("#182431"),
+            Tag = new DropZone(data => DraggedSlot(data).HasValue, ApplyPackDrop)
         };
+        System.Windows.Automation.AutomationProperties.SetName(grid, "Pack");
         var stockedItems = Enum.GetValues<Item>().Where(item => ItemCount(item) > 0).ToArray();
         foreach (var item in stockedItems)
         {
@@ -48,22 +48,13 @@ internal sealed partial class Preview
             var button = SlotButton("", pickedItem == item);
             button.Content = ItemTile(item, amount, available: amount > 0);
             button.ToolTip = $"{ItemName(item)} × {amount}";
+            System.Windows.Automation.AutomationProperties.SetName(button, ItemName(item));
             button.MinHeight = 44;
-            button.Click += (_, _) =>
+            InventorySource(button, new DataObject(ItemDrag, (byte)value), () => ItemTile(value, amount, true), () =>
             {
-                pickedItem = value;
+                pickedItem = pickedItem == value ? Item.Empty : value;
                 UpdateInventory();
-            };
-            Point? origin = null;
-            button.PreviewMouseLeftButtonDown += (_, e) => origin = e.GetPosition(button);
-            button.PreviewMouseMove += (_, e) =>
-            {
-                if (origin is not { } start || e.LeftButton != MouseButtonState.Pressed ||
-                    (e.GetPosition(button) - start).Length < 6)
-                    return;
-                origin = null;
-                DragInventory(button, new DataObject(ItemDrag, (byte)value), DragDropEffects.Copy);
-            };
+            });
             grid.Children.Add(button);
         }
         for (var empty = stockedItems.Length; empty < 24; empty++)
@@ -86,34 +77,28 @@ internal sealed partial class Preview
             var available = entry.Item != Item.Empty && ItemCount(entry.Item) > 0;
             button.Content = ItemTile(entry.Item, 0, available, key: available ? index + 1 : 0);
             button.ToolTip = !available ? $"Slot {index + 1}" : $"{SlotName(entry)} • Right-click to clear";
-            button.AllowDrop = true;
-            button.DragOver += (_, e) => SetDropEffect(e, allowItem: true);
-            button.Click += (_, _) =>
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Hotbar slot {slot + 1}");
+            button.Tag = new DropZone(data => DraggedSlot(data).HasValue || DraggedItem(data).HasValue,
+                data => ApplyHotbarDrop(slot, data));
+            void SelectSlot()
             {
                 if (pickedItem != Item.Empty)
                     AssignSlot(slot, pickedItem);
                 else
+                {
                     SetHotbarSlot(slot);
-            };
+                    UpdateInventory();
+                }
+            }
+            if (available)
+                InventorySource(button, new DataObject(SlotDrag, slot), () => ItemTile(entry.Item, 0, true, subtitle: entry.Spell),
+                    SelectSlot);
+            else
+                button.Click += (_, _) => SelectSlot();
             button.PreviewMouseRightButtonUp += (_, e) =>
             {
                 AssignSlot(slot, Item.Empty);
                 e.Handled = true;
-            };
-            Point? start = null;
-            button.PreviewMouseLeftButtonDown += (_, e) => start = e.GetPosition(button);
-            button.PreviewMouseMove += (_, e) =>
-            {
-                if (!available || start is not { } origin || e.LeftButton != MouseButtonState.Pressed ||
-                    (e.GetPosition(button) - origin).Length < 6)
-                    return;
-                start = null;
-                DragInventory(button, new DataObject(SlotDrag, slot), DragDropEffects.Move);
-            };
-            button.Drop += (_, e) =>
-            {
-                e.Handled = true;
-                ApplyHotbarDrop(slot, e.Data);
             };
             grid.Children.Add(button);
         }
@@ -122,59 +107,42 @@ internal sealed partial class Preview
 
     private void ApplyPackDrop(IDataObject item)
     {
-        if (item.GetData(SlotDrag) is int slot && slot >= 0 && slot < quickSlots.Length)
+        if (DraggedSlot(item) is { } slot)
             AssignSlot(slot, Item.Empty);
     }
 
     private void ApplyHotbarDrop(int target, IDataObject item)
     {
-        if (item.GetData(SlotDrag) is int from && from >= 0 && from < quickSlots.Length && from != target)
+        if (DraggedSlot(item) is { } from && from != target)
         {
-            if (quickSlots[from].Item == Item.Empty || ItemCount(quickSlots[from].Item) == 0)
-                return;
             (quickSlots[from], quickSlots[target]) = (quickSlots[target], quickSlots[from]);
+            pickedItem = Item.Empty;
             SetHotbarSlot(activeSlot);
             SavePreferences();
             UpdateInventory();
         }
-        else if (item.GetData(ItemDrag) is byte value && Enum.IsDefined(typeof(Item), value))
-            AssignSlot(target, (Item)value);
+        else if (DraggedItem(item) is { } value)
+            AssignSlot(target, value);
+        else
+            UpdateInventory();
     }
 
-    private void DragInventory(Button source, DataObject item, DragDropEffects mode)
-    {
-        inventoryDrag = true;
-        try
-        {
-            DragDrop.DoDragDrop(source, item, mode);
-        }
-        finally
-        {
-            inventoryDrag = false;
-            if (refreshAfterDrop)
-            {
-                refreshAfterDrop = false;
-                if (inventoryOpen)
-                    UpdateInventory();
-            }
-        }
-    }
+    private int? DraggedSlot(IDataObject item) => item.GetData(SlotDrag) is int slot &&
+        (uint)slot < quickSlots.Length && quickSlots[slot].Item != Item.Empty && ItemCount(quickSlots[slot].Item) > 0
+            ? slot : null;
 
-    private static void SetDropEffect(DragEventArgs e, bool allowItem)
-    {
-        e.Effects = e.Data.GetDataPresent(SlotDrag) ? DragDropEffects.Move :
-            allowItem && e.Data.GetDataPresent(ItemDrag) ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-    }
+    private Item? DraggedItem(IDataObject item) => item.GetData(ItemDrag) is byte value &&
+        Enum.IsDefined((Item)value) && (Item)value != Item.Empty && ItemCount((Item)value) > 0 ? (Item)value : null;
 
     private static readonly ControlTemplate slotTemplate = CreateSlotTemplate();
     private static readonly ControlTemplate gameButtonTemplate = CreateSlotTemplate(new Thickness(9, 6, 9, 6));
 
     private static Button GameButton(string text) => new()
     {
-        Content = text, Template = gameButtonTemplate, Foreground = Brush("#E5DFD2"),
-        Background = Brush("#30353B"), BorderBrush = Brush("#565451"),
-        Margin = new Thickness(0, 4, 4, 0), MinHeight = 28, FontSize = 13
+        Content = text, Template = gameButtonTemplate, Foreground = Brush("#E8EEF2"),
+        Background = Brush("#2A3644"), BorderBrush = Brush("#445567"),
+        Margin = new Thickness(0, 4, 4, 0), MinHeight = 31, FontSize = 13,
+        Cursor = Cursors.Hand
     };
 
     private static ControlTemplate CreateSlotTemplate(Thickness? padding = null)
@@ -182,8 +150,8 @@ internal sealed partial class Preview
         var frame = new FrameworkElementFactory(typeof(Border), "SlotFrame");
         frame.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
         frame.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
-        frame.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
-        frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+        frame.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
         var content = new FrameworkElementFactory(typeof(ContentPresenter));
         content.SetValue(ContentPresenter.MarginProperty, padding ?? new Thickness(3));
         content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
@@ -191,10 +159,10 @@ internal sealed partial class Preview
         frame.AppendChild(content);
         var template = new ControlTemplate(typeof(Button)) { VisualTree = frame };
         var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(Border.BackgroundProperty, Brush("#4D4844"), "SlotFrame"));
+        hover.Setters.Add(new Setter(Border.BackgroundProperty, Brush("#435465"), "SlotFrame"));
         template.Triggers.Add(hover);
         var down = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
-        down.Setters.Add(new Setter(Border.BackgroundProperty, Brush("#232A30"), "SlotFrame"));
+        down.Setters.Add(new Setter(Border.BackgroundProperty, Brush("#202B36"), "SlotFrame"));
         template.Triggers.Add(down);
         var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
         disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.47, "SlotFrame"));
@@ -207,8 +175,8 @@ internal sealed partial class Preview
         Content = new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center, FontSize = 11 },
         Margin = new Thickness(1), MinHeight = 35, Template = slotTemplate,
-        Background = Brush(selected ? "#45413D" : "#272D35"),
-        BorderBrush = Brush(selected ? "#E3C184" : "#525458"),
+        Background = Brush(selected ? "#3E4647" : "#273544"),
+        BorderBrush = Brush(selected ? "#E3C184" : "#46596A"),
         Foreground = Brush("#EFF3DC")
     };
 
@@ -254,11 +222,21 @@ internal sealed partial class Preview
     {
         if (!playing)
             return;
+        var identical = drawnActiveSlot == activeSlot;
+        for (var n = 0; n < quickSlots.Length; n++)
+        {
+            var state = (quickSlots[n], ItemCount(quickSlots[n].Item));
+            identical &= drawnHotbar[n] == state;
+            drawnHotbar[n] = state;
+        }
+        hotbar.Visibility = Visibility.Visible;
+        if (identical)
+            return;
+        drawnActiveSlot = activeSlot;
         var grid = new UniformGrid { Columns = quickSlots.Length };
         for (var n = 0; n < quickSlots.Length; n++)
         {
-            var slot = quickSlots[n];
-            var amount = ItemCount(slot.Item);
+            var (slot, amount) = drawnHotbar[n];
             var label = $"{n + 1}  {SlotName(slot)}" + (slot.Item == Item.Empty ? "" : $"\n{(amount < 0 ? "∞" : amount.ToString())}");
             var tile = SlotButton("", n == activeSlot);
             tile.Content = ItemTile(slot.Item, amount, available: amount > 0, key: amount > 0 ? n + 1 : 0, subtitle: slot.Spell);
@@ -266,7 +244,6 @@ internal sealed partial class Preview
             grid.Children.Add(tile);
         }
         hotbar.Child = grid;
-        hotbar.Visibility = Visibility.Visible;
     }
 
     private bool TryUseHeldItem(MouseButton button)
@@ -293,11 +270,20 @@ internal sealed partial class Preview
                 });
             return true;
         }
-        if (button == MouseButton.Right && slot.Item is Item.Berries or Item.CookedMeat or Item.Stew)
+        if (networked && slot.Item is Item.Bow or Item.FishingRod && ItemCount(slot.Item) > 0)
+        {
+            if (slot.Item == Item.Bow && button == MouseButton.Left)
+                QueueCombat(CombatIntent.ShootBow);
+            if (slot.Item == Item.FishingRod && button == MouseButton.Right)
+                QueueCombat(CombatIntent.Fish);
+            return true;
+        }
+        if (button == MouseButton.Right && slot.Item is Item.Berries or Item.CookedMeat or Item.Stew or Item.CookedFish)
         {
             QueueCombat(slot.Item switch
             {
-                Item.Stew => CombatIntent.EatStew, Item.CookedMeat => CombatIntent.EatCookedMeat, _ => CombatIntent.EatBerries
+                Item.Stew => CombatIntent.EatStew, Item.CookedMeat => CombatIntent.EatCookedMeat,
+                Item.CookedFish => CombatIntent.EatFish, _ => CombatIntent.EatBerries
             });
             return true;
         }
@@ -349,6 +335,8 @@ internal sealed partial class Preview
     {
         Item.Sword => !networked || (survivalStatus.Tools & ToolsOwned.StoneSword) != 0 ? 1 : 0,
         Item.WoodenSword => (survivalStatus.Tools & ToolsOwned.WoodenSword) != 0 ? 1 : 0,
+        Item.Bow => (survivalStatus.Tools & ToolsOwned.Bow) != 0 ? 1 : 0,
+        Item.FishingRod => (survivalStatus.Tools & ToolsOwned.FishingRod) != 0 ? 1 : 0,
         Item.WoodenAxe => (survivalStatus.Tools & ToolsOwned.WoodenAxe) != 0 ? 1 : 0,
         Item.WoodenPick => (survivalStatus.Tools & ToolsOwned.WoodenPick) != 0 ? 1 : 0,
         Item.Stick => networked ? survivalStatus.Branches : 1,
@@ -361,6 +349,7 @@ internal sealed partial class Preview
         Item.Chest => survivalStatus.Chests,
         Item.Campfire => survivalStatus.Campfires, Item.RawMeat => survivalStatus.RawMeat,
         Item.CookedMeat => survivalStatus.CookedMeat, Item.Stew => survivalStatus.Stew, Item.Petal => huntStatus.Petals,
+        Item.Arrows => survivalStatus.Arrows, Item.RawFish => survivalStatus.RawFish, Item.CookedFish => survivalStatus.CookedFish,
         Item.Berries => survivalStatus.Berries, Item.Stone => survivalStatus.Stone, Item.Timber => survivalStatus.Timber,
         Item.Copper => survivalStatus.Copper, Item.Iron => survivalStatus.Iron, Item.Clay => survivalStatus.Clay,
         Item.RuneDust => travelStatus.RuneDust, Item.Feathers => huntStatus.Feathers,
@@ -380,6 +369,7 @@ internal sealed partial class Preview
         Item.Door => "Wooden door", Item.Sword => "Stone sword", Item.WoodenSword => "Wooden sword", Item.WoodenAxe => "Wooden axe",
         Item.WoodenPick => "Wooden pickaxe", Item.Axe => "Stone axe",
         Item.Pick => "Stone pickaxe", Item.CopperPick => "Copper pickaxe", Item.RuneDust => "Rune dust", Item.MendScroll => "Mend scroll", Item.LightScroll => "Light scroll", Item.ScreechScroll => "Screech scroll", Item.Chest => "Storage chest", Item.RawMeat => "Raw meat",
-        Item.CookedMeat => "Cooked meat", Item.Stew => "Mushroom stew", Item.Petal => "Mend petal", _ => item.ToString()
+        Item.CookedMeat => "Cooked meat", Item.Stew => "Mushroom stew", Item.Petal => "Mend petal",
+        Item.FishingRod => "Fishing rod", Item.RawFish => "Raw fish", Item.CookedFish => "Cooked fish", _ => item.ToString()
     };
 }

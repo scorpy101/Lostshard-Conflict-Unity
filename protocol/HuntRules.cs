@@ -1,7 +1,7 @@
 namespace Lostshard.Protocol;
 
 public enum CreatureKind : byte { Briarback, Emberwisp, MeadowHare, Fieldhen, Cragwolf }
-public enum CreatureMode : byte { Idle, Moving, Windup, Strike, Recover, Dropped, Hidden }
+public enum CreatureMode : byte { Idle, Moving, Windup, Strike, Recover, Dropped, Hidden, Companion, Following }
 
 public readonly record struct CreaturePose(byte Id, CreatureKind Kind, CreatureMode Mode, byte Health,
     float X, float Y, float Z, float Yaw);

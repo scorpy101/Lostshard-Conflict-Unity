@@ -9,6 +9,7 @@ internal sealed partial class Preview
 {
     private readonly Canvas townNameplates = new() { IsHitTestVisible = false, ClipToBounds = true };
     private readonly Dictionary<TownName, Border> townLabels = [];
+    private readonly Dictionary<TownName, (Point3D Eye, long Until, bool Visible)> nameSight = [];
     private static readonly Lazy<TownName[]> townNames = new(CreateTownNames);
 
     private readonly record struct TownName(string Text, Point3D Anchor, TownRole Role)
@@ -53,6 +54,7 @@ internal sealed partial class Preview
         right.Normalize();
         var up = Vector3D.CrossProduct(right, look);
         var lens = width / (2 * Math.Tan(fov * Math.PI / 360));
+        var now = Environment.TickCount64;
         foreach (var name in townNames.Value)
         {
             var delta = name.Anchor - eye;
@@ -64,7 +66,14 @@ internal sealed partial class Preview
             }
             var x = width / 2 + Vector3D.DotProduct(delta, right) * lens / depth;
             var y = height / 2 - Vector3D.DotProduct(delta, up) * lens / depth;
-            if (x < 0 || x > width || y < 0 || y > height || !NameInSight(eye, delta))
+            if (x < 0 || x > width || y < 0 || y > height)
+            {
+                Hide(name);
+                continue;
+            }
+            if (!nameSight.TryGetValue(name, out var sight) || now >= sight.Until || (sight.Eye - eye).LengthSquared > 0.16)
+                nameSight[name] = sight = (eye, now + 125, NameInSight(eye, delta));
+            if (!sight.Visible)
             {
                 Hide(name);
                 continue;

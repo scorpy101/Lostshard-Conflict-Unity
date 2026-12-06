@@ -14,7 +14,8 @@ internal sealed partial class ConstructionStore
             return stairFloor;
         if (ChaosCavern.TryFloor(point.X, point.Z, point.Y + 0.15, out var caveFloor))
             return caveFloor;
-        var natural = WorldTerrain.GroundAt(point.X, point.Z);
+        var natural = point.Y >= WorldTerrain.BridgeTop - 0.10 && WorldTerrain.OnBridge(point.X, point.Z)
+            ? WorldTerrain.GroundAt(point.X, point.Z) : WorldTerrain.Height(point.X, point.Z);
         var surface = TerrainCell.At(point.X, natural - 0.02, point.Z);
         var standing = TerrainCell.At(point.X, point.Y + 0.02, point.Z);
         if (!excavations.Contains(surface) && point.Y >= natural - 0.28)
