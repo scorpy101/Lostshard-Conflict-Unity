@@ -35,6 +35,7 @@ internal sealed partial class Preview
         catch (Exception error) when (error is IOException or Win32Exception or SocketException or
             TimeoutException or OperationCanceledException or InvalidOperationException)
         {
+            Console.Error.WriteLine($"[{DateTimeOffset.Now:O}] Solo world startup failed: {error}");
             StopSoloHost();
             if (epoch == networkEpoch && !playing)
                 joinStatus.Text = error.Message;

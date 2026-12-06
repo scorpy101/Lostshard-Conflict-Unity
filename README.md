@@ -6,13 +6,15 @@ A Windows client and dedicated server built with .NET 10. [Game design](DESIGN.m
 
 Install the .NET 10 SDK, then open this standalone folder in File Explorer.
 
-1. Double-click the **Lostshard** desktop shortcut or **Start-Preview.cmd**.
+1. Double-click the **Lostshard** desktop shortcut or **Launch-Lostshard.vbs** to open the game. Use **Start-Preview.cmd** when you want live terminal output.
 2. Enter a player name, choose a species, and select **Play Solo**. Your name is tied to the profile and can change every 30 days. Select Ragdoll, Flame Skull, Lizard, or Ghost in the character creator. Each uses its own fixed appearance. The game starts its private host automatically and uses the same gameplay rules as multiplayer.
 3. A fresh adventurer starts empty-handed. Get close to the bottom of a tree, hold **left click**, then press **E** near the fallen timber.
 4. Open **I** to craft wooden planks, sticks, and a wooden pickaxe. Drag the pickaxe to any hotbar slot and select it and left-click a stone deposit. Use the stone to craft your next tools. Craft a wooden or stone sword if you're heading into combat.
 5. Open **I → Land claim** in the wilderness when you're ready to build.
 
 Solo worlds are saved per profile in `%LOCALAPPDATA%\LostshardStandalone\solo`. Multiplayer saves are separate. To start a new solo world, launch the preview with `--profile fresh` or another unused ASCII profile name.
+
+The desktop launcher writes each session to a dated folder in **Logs** inside the standalone game folder. Start with **launcher.log** for a startup failure and **game-errors.log** for a crash or an error while opening a solo or hosted world. Build output is saved separately for the client and server.
 
 Order has a light-and-dark central stair, an elevated garden, and the original wall footprint and corner towers. The taller walls follow the wider outline of the same four-gate layout and retain the original blue ORDER lettering. Chaos has an underground refuge, a three-dimensional skull with lava spilling from both eyes, the Cake Tree, its original blackstone approach, and part of the original underground hall. Bunt and Marvin are on the main cavern floor. Follow the lit routes to either exit. Bunt's smithy and Marvin's magic shop use the existing workbench and vendor rules.
 

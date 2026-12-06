@@ -38,6 +38,7 @@ internal sealed partial class Preview
         catch (Exception problem) when (problem is IOException or Win32Exception or SocketException or
             TimeoutException or OperationCanceledException or InvalidOperationException)
         {
+            Console.Error.WriteLine($"[{DateTimeOffset.Now:O}] Private server startup failed: {problem}");
             CloseManagedHost();
             error = "The server could not start. Close another standalone server using this world or port and try again.";
         }

@@ -4,7 +4,7 @@ The standalone C#/.NET 10 client and server are in this folder. The Minecraft se
 
 ## Run the current build
 
-1. Open the **Lostshard** desktop shortcut or `Start-Preview.cmd`.
+1. Open the **Lostshard** desktop shortcut or `Launch-Lostshard.vbs`. Check the newest folder under `Logs` for startup details. Use `Start-Preview.cmd` for live terminal output.
 2. Select **Play Solo** for the normal game and its own save, or **Host Server** and **Join my server** for a private LAN game. `Start-Server.cmd` remains available for a separate dedicated server.
 3. Use an unused profile name to test a fresh adventurer. For example, run `.\Start-Preview.cmd --profile new-playtest`. Existing profiles retain their saved items.
 4. To enable the operator menu on the host, open that preview profile once and start the server with `.\Start-Server.cmd --operator default` or substitute the chosen profile name.
