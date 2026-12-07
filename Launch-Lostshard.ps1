@@ -12,14 +12,23 @@ function Write-LauncherLog([string] $Message) {
 
 function Build-GameProject([string] $Project, [string] $LogName) {
     Write-LauncherLog "Building $Project"
-    $buildArguments = @('build', '--configuration', 'Release', '--artifacts-path', ('"' + $buildRoot + '"'), $Project)
+    $buildArguments = @('build', '--disable-build-servers', '--configuration', 'Release', '--artifacts-path', ('"' + $buildRoot + '"'), $Project)
     $build = Start-Process -FilePath $dotnet.Source -ArgumentList $buildArguments `
-        -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -Wait -PassThru `
+        -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $logFolder "$LogName.log") `
         -RedirectStandardError (Join-Path $logFolder "$LogName-errors.log")
-    if ($build.ExitCode -ne 0) {
-        throw "The $LogName failed (exit code $($build.ExitCode))."
+    try {
+        $null = $build.Handle
+        # A lingering build worker must not keep the launcher waiting after dotnet exits.
+        if (!$build.WaitForExit(90000)) {
+            Stop-Process -InputObject $build -ErrorAction SilentlyContinue
+            throw "The $LogName did not finish within 90 seconds."
+        }
+        if ($build.ExitCode -ne 0) {
+            throw "The $LogName failed (exit code $($build.ExitCode))."
+        }
     }
+    finally { $build.Dispose() }
 }
 
 try {
