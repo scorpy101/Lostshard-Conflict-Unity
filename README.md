@@ -14,7 +14,7 @@ Install the .NET 10 SDK, then open this standalone folder in File Explorer.
 
 Solo worlds are saved per profile in `%LOCALAPPDATA%\LostshardStandalone\solo`. Multiplayer saves are separate. To start a new solo world, launch the preview with `--profile fresh` or another unused ASCII profile name.
 
-Drag items between pack slots to move or swap them. Pack positions are saved with your profile. Select an item and click **Drop item** to drop one, or drag the stack onto that button. The bag can be picked up with **E**.
+Drag items between pack slots to move or swap them. Pack positions are saved with your profile. Select an item and click **Drop item** to drop one, or drag the stack onto that button. Press **E** to recover the bag within five minutes.
 
 The desktop launcher writes each session to a dated folder in **Logs** inside the standalone game folder. Start with **launcher.log** for a startup failure and **game-errors.log** for a crash or an error while opening a solo or hosted world. Build output is saved separately for the client and server.
 

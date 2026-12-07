@@ -230,6 +230,7 @@ internal sealed partial class Preview
             {
                 HandleEscape();
                 CheckTerrainCache();
+                CheckConstructionReuse();
             }
             var remaining = 50 - frame;
             var x = position.X + (digX - position.X) / remaining;
@@ -319,6 +320,30 @@ internal sealed partial class Preview
         ApplyExcavations(originalDigs);
         position = before;
         UpdateLandscape();
+    }
+
+    private void CheckConstructionReuse()
+    {
+        var left = new Cell(31, 16, 0);
+        var right = new Cell(32, 16, 0);
+        var remote = new Cell(90, 16, 0);
+        placed.Add(left, 0);
+        placed.Add(right, 0);
+        placed.Add(remote, 1);
+        DrawConstruction();
+        var nearMesh = constructionChunks[(1, 0)];
+        var farMesh = constructionChunks[(2, 0)];
+        DrawConstruction();
+        if (!ReferenceEquals(nearMesh, constructionChunks[(1, 0)]))
+            throw new InvalidOperationException("An unchanged block snapshot remeshed construction.");
+        placed.Remove(left);
+        DrawConstruction();
+        if (ReferenceEquals(nearMesh, constructionChunks[(1, 0)]) ||
+            !ReferenceEquals(farMesh, constructionChunks[(2, 0)]))
+            throw new InvalidOperationException("A boundary edit should update its neighboring face and reuse distant construction.");
+        placed.Remove(right);
+        placed.Remove(remote);
+        DrawConstruction();
     }
 
     private TerrainCell? FindCameraDigTarget()

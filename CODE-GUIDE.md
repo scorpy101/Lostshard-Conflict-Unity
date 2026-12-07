@@ -34,6 +34,8 @@ If a desktop launch cannot build the current source, it opens the newest publish
 | Spells, reagents, and travel | [preview/SpellCommands.cs](preview/SpellCommands.cs), [preview/Spellbook.cs](preview/Spellbook.cs), [server/TravelCasting.cs](server/TravelCasting.cs), [server/TeleportSpell.cs](server/TeleportSpell.cs), [server/TravelStore.cs](server/TravelStore.cs) |
 | Combat, animation, and creatures | [server/PresenceRoster.cs](server/PresenceRoster.cs), [server/HuntStore.cs](server/HuntStore.cs), [preview/Sparring.cs](preview/Sparring.cs), [preview/HeldItems.cs](preview/HeldItems.cs), [preview/CharacterRig.cs](preview/CharacterRig.cs) |
 | Terrain, towns, and building | [protocol/WorldTerrain.cs](protocol/WorldTerrain.cs), [protocol/TownLayout.cs](protocol/TownLayout.cs), [preview/Districts.cs](preview/Districts.cs), [server/ConstructionStore.cs](server/ConstructionStore.cs), [server/ExcavationStore.cs](server/ExcavationStore.cs) |
+| World map and waypoints | [preview/WorldMap.cs](preview/WorldMap.cs), [protocol/TownGates.cs](protocol/TownGates.cs), [protocol/ChaosCavern.cs](protocol/ChaosCavern.cs) |
+| Plot shops and skill perks | [server/VendorGoods.cs](server/VendorGoods.cs), [preview/MarketMenu.cs](preview/MarketMenu.cs), [protocol/SkillTiers.cs](protocol/SkillTiers.cs), [preview/SkillsMenu.cs](preview/SkillsMenu.cs) |
 | Server startup and admin commands | [server/Program.cs](server/Program.cs), [server/Operator.cs](server/Operator.cs), [preview/HostMenu.cs](preview/HostMenu.cs), [preview/SoloPlay.cs](preview/SoloPlay.cs) |
 | Character meshes, poses, and NPC labels | [preview/Characters](preview/Characters), [preview/CharacterAsset.cs](preview/CharacterAsset.cs), [preview/ImportedMotion.cs](preview/ImportedMotion.cs), [preview/TownNameplates.cs](preview/TownNameplates.cs) |
 
@@ -60,5 +62,7 @@ $env:LOSTSHARD_SOLO_SERVER = Join-Path $testBuild 'bin\Lostshard.Server\release\
 ```
 
 If you're learning Git, create a branch for your first experiment with `git switch -c workshop/my-first-change`. After both projects build and the feature works in play, use `git add` with the files you intended to edit and `git commit -m "Describe what changed"`. Keep copies of any irreplaceable save before changing save code. Saves are outside the repo in `%LOCALAPPDATA%\LostshardStandalone`. Profile identity files and private LAN invitations should stay on your machine or with the intended players.
+
+For a build that stutters, turn on **Show FPS and frame time** in Settings. Compare the same route with **Shorter view distance** on and off. The HUD shows the average and P95 frame times. P95 is the frame time that 95% of the sampled frames meet or beat. Record the town, camera mode, and display settings when reporting a drop in frame rate. Placement meshes are grouped by chunk in `preview/Building.cs`. The excavation capture checks that a border edit rebuilds its neighbor and reuses the mesh farther away.
 
 See [README.md](README.md) for the game controls, [DESIGN.md](DESIGN.md) for the design, and [NEXT-PLAYTEST.md](NEXT-PLAYTEST.md) for the current handoff.

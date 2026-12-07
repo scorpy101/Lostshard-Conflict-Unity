@@ -10,6 +10,9 @@ internal sealed partial class Preview
 {
     private static readonly Material riverWater = RiverMaterial();
     private static readonly Material submergedWater = TerrainPalette.Material("#396B83");
+    private readonly ModelVisual3D riverFlow = new();
+    private readonly Dictionary<int, Model3D?[]> riverFrames = [];
+    private const int FlowFrameCount = 12, FlowReach = 12;
     private readonly Border waterTint = new()
     {
         IsHitTestVisible = false, Background = Brush("#66386579"), Visibility = Visibility.Collapsed
@@ -34,10 +37,10 @@ internal sealed partial class Preview
                 continue;
             var nextX = x + step;
             var next = River(nextX);
-            var a = Shore(x, center, -1);
-            var b = Shore(x, center, 1);
-            var c = Shore(nextX, next, -1);
-            var d = Shore(nextX, next, 1);
+            var a = RiverShore(x, center, -1);
+            var b = RiverShore(x, center, 1);
+            var c = RiverShore(nextX, next, -1);
+            var d = RiverShore(nextX, next, 1);
             var index = mesh.Positions.Count;
             Vertex(x, a, 0);
             Vertex(nextX, c, 0);
@@ -61,20 +64,77 @@ internal sealed partial class Preview
             mesh.Positions.Add(new Point3D(x, WorldTerrain.WaterLevel, z));
             mesh.TextureCoordinates.Add(new Point((x - startX) / ChunkSize, lane));
         }
+    }
 
-        static double Shore(double x, double center, int side)
+    private static double RiverShore(double x, double center, int side)
+    {
+        var near = 0.0;
+        var far = WorldTerrain.RiverHalfWidth;
+        for (var step = 0; step < 7; step++)
         {
-            var near = 0.0;
-            var far = WorldTerrain.RiverHalfWidth;
-            for (var step = 0; step < 7; step++)
+            var width = (near + far) / 2;
+            if (WorldTerrain.Height(x, center + side * width) < WorldTerrain.WaterLevel - 0.005)
+                near = width;
+            else
+                far = width;
+        }
+        return center + side * near;
+    }
+
+    private void PresentRiverFlow()
+    {
+        var strip = (int)Math.Floor(position.X / FlowReach);
+        if (!playing || NearChaosInterior || options.ShortView || Math.Abs(position.Z - River(position.X)) > 19)
+        {
+            riverFlow.Content = null;
+            return;
+        }
+        if (!riverFrames.TryGetValue(strip, out var frames))
+        {
+            frames = new Model3D?[FlowFrameCount];
+            riverFrames.Add(strip, frames);
+            if (riverFrames.Count > 8)
+                riverFrames.Remove(riverFrames.Keys.MaxBy(key => Math.Abs(key - strip)));
+        }
+        var phase = (int)(animationTime * 8) % FlowFrameCount;
+        var surface = frames[phase] ??= BuildFlowFrame(strip, phase);
+        if (riverFlow.Content != surface)
+            riverFlow.Content = surface;
+    }
+
+    private static Model3D BuildFlowFrame(int strip, int phase)
+    {
+        var ripples = new Shapes();
+        var time = (double)phase / FlowFrameCount;
+        for (var tile = strip - 1; tile <= strip + 1; tile++)
+        {
+            var random = new Random(tile * 1709 + 1024);
+            for (var i = 0; i < 12; i++)
             {
-                var width = (near + far) / 2;
-                if (WorldTerrain.Height(x, center + side * width) < WorldTerrain.WaterLevel - 0.005)
-                    near = width;
-                else
-                    far = width;
+                var seed = random.NextDouble();
+                var lane = 0.18 + random.NextDouble() * 0.64;
+                var drift = Math.Sin(Math.Tau * (time + seed)) * (0.08 + i % 3 * 0.035);
+                var tail = 0.24 + random.NextDouble() * 0.55;
+                var x = tile * FlowReach + 0.25 + seed * (FlowReach - 1.1) + drift;
+                if (x < -WorldEdge || x + tail > WorldEdge)
+                    continue;
+                var a = RiverPoint(x, lane);
+                var b = RiverPoint(x + tail * 0.55, lane + 0.018);
+                var c = RiverPoint(x + tail, lane);
+                var ripple = i % 5 == 0 ? "#B5E3DA" : "#93C9C4";
+                var width = new Vector3D(0, 0, 0.018);
+                ripples.Quad(a, a + width, b + width, b, ripple);
+                ripples.Quad(b, b + width, c + width, c, ripple);
             }
-            return center + side * near;
+        }
+        return ripples.Build();
+
+        static Point3D RiverPoint(double x, double lane)
+        {
+            var center = River(x);
+            var near = RiverShore(x, center, -1);
+            var far = RiverShore(x, center, 1);
+            return new Point3D(x, WorldTerrain.WaterLevel + 0.008, near + (far - near) * lane);
         }
     }
 

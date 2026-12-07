@@ -149,6 +149,9 @@ internal sealed partial class Preview
             ApplyExcavations(snapshot.Excavations);
         if (snapshot.Blocks is null)
             return;
+        if (snapshot.Blocks.Length == placed.Count && snapshot.Blocks.All(block =>
+            placed.TryGetValue(new Cell(block.X, block.Y, block.Z), out var previous) && previous == block.Material))
+            return;
         placed.Clear();
         foreach (var block in snapshot.Blocks)
         {

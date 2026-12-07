@@ -50,10 +50,15 @@ internal sealed partial class Preview
                 return "I  Craft sticks from planks";
             if (pack.TimberBlocks >= 3 && pack.Branches >= 2)
                 return "I  Craft a wooden pickaxe";
+            if (NearChaosInterior)
+                return "M  Mark an exit on the Chaos map to reach the wilderness";
+            if (TownLayout.InBlue(position.X, position.Z))
+                return "M  Mark an Order gate to find trees outside town";
             return "Hold left click near the base of a tree to punch it";
         }
         if ((pack.Tools & (ToolsOwned.StonePick | ToolsOwned.CopperPick)) == 0)
-            return pack.Stone < 3 ? "Equip your wooden pickaxe and left-click stone" : "I  Craft a stone pickaxe";
+            return pack.Stone < 3 ? "Hold left click on stone with your wooden pickaxe"
+                : pack.Branches < 2 ? "I  Craft sticks for a stone pickaxe" : "I  Craft a stone pickaxe";
         return "Place planks on unclaimed land or claim a plot with I";
     }
 }

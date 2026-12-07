@@ -3,6 +3,8 @@ using Lostshard.Protocol;
 internal sealed partial class ConstructionStore
 {
     private const int MaxPurses = 128;
+    private const int MaxVoluntaryBags = 64;
+    private static readonly TimeSpan VoluntaryBagLifetime = TimeSpan.FromMinutes(5);
     private const int WithdrawAmount = 10;
     private readonly Dictionary<Guid, DroppedPurse> purses = [];
 
@@ -45,6 +47,7 @@ internal sealed partial class ConstructionStore
     {
         lock (gate)
         {
+            RemoveExpiredBags(DateTimeOffset.UtcNow);
             var profile = Profile(who);
             if (!position.IsValid || purses.Count >= MaxPurses)
                 return;
@@ -80,7 +83,9 @@ internal sealed partial class ConstructionStore
         {
             if (!CanLand(position))
                 return CombatNotice.DropNeedsGround;
-            if (purses.Count >= MaxPurses)
+            var now = DateTimeOffset.UtcNow;
+            RemoveExpiredBags(now);
+            if (purses.Count >= MaxPurses || purses.Values.Count(bag => bag.ExpiresAt.HasValue) >= MaxVoluntaryBags)
                 return CombatNotice.TooManyDrops;
             var profile = Profile(who);
             if (!ChangeCarriedItem(profile, parts[0], -quantity, out var remaining, out var removed) || removed == 0)
@@ -91,7 +96,7 @@ internal sealed partial class ConstructionStore
                 return CombatNotice.NothingToDrop;
             var supplies = new LootSupplies(dropped.Survival ?? EmptyPack, dropped.RuneDust, dropped.Feathers,
                 dropped.Petals, dropped.MendScrolls, dropped.Embers, dropped.LightScrolls, dropped.ScreechScrolls, dropped.GateScrolls);
-            var purse = new DroppedPurse(Guid.NewGuid(), position, 0, supplies);
+            var purse = new DroppedPurse(Guid.NewGuid(), position, 0, supplies, now + VoluntaryBagLifetime);
             purses.Add(purse.Id, purse);
             if (ReplaceProfile(remaining))
                 return CombatNotice.ItemDropped;
@@ -178,15 +183,34 @@ internal sealed partial class ConstructionStore
         return true;
     }
 
-    private DroppedPurse? FindPurse(TravelPoint location, double radius) => purses.Values
-        .Select(purse => (Purse: purse, Distance: DistanceSquared(location, purse.Position)))
-        .Where(item => item.Distance <= radius * radius)
-        .OrderBy(item => item.Distance).Select(item => item.Purse).FirstOrDefault();
+    private DroppedPurse? FindPurse(TravelPoint location, double radius)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var nearest = radius * radius;
+        DroppedPurse? found = null;
+        foreach (var bag in purses.Values)
+        {
+            var distance = DistanceSquared(location, bag.Position);
+            if (bag.ExpiresAt <= now || distance > nearest)
+                continue;
+            nearest = distance;
+            found = bag;
+        }
+        return found;
+    }
+
+    private void RemoveExpiredBags(DateTimeOffset now)
+    {
+        foreach (var (id, bag) in purses)
+            if (bag.ExpiresAt <= now)
+                purses.Remove(id);
+    }
 
     private static double DistanceSquared(TravelPoint a, TravelPoint b) =>
         (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z);
 
-    private sealed record DroppedPurse(Guid Id, TravelPoint Position, int Gold, LootSupplies? Supplies = null);
+    private sealed record DroppedPurse(Guid Id, TravelPoint Position, int Gold, LootSupplies? Supplies = null,
+        DateTimeOffset? ExpiresAt = null);
     private sealed record LootSupplies(SurvivalPack Pack, byte RuneDust = 0, byte Feathers = 0,
         byte Petals = 0, byte MendScrolls = 0, byte Embers = 0, byte LightScrolls = 0, byte ScreechScrolls = 0,
         byte GateScrolls = 0)

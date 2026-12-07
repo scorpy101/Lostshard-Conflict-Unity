@@ -61,8 +61,10 @@ internal sealed partial class Preview
         AnimateClouds(frame * 0.125);
         ViewPlayer();
         if (phase == 12 && !townLabels.Any(entry =>
-            bank.TellerNames.Contains(entry.Key.Text) && entry.Value.Visibility == System.Windows.Visibility.Visible))
-            throw new InvalidOperationException("The visible bank tellers had no floating names.");
+            bank.TellerNames.Contains(entry.Key.Text) && entry.Value.Visibility == System.Windows.Visibility.Visible &&
+            entry.Value.Child is System.Windows.Controls.TextBlock text &&
+            text.Text.EndsWith(" [Banker]", StringComparison.Ordinal)))
+            throw new InvalidOperationException("The visible bank tellers did not have Banker nameplates.");
 
         void StartAt(TownBank target, double across, double outside)
         {

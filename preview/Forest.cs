@@ -10,6 +10,9 @@ internal sealed partial class Preview
     private readonly ModelVisual3D forestVisual = new();
     private readonly Model3DGroup forestChunks = new();
     private readonly Dictionary<(int X, int Z), (Model3D Model, bool Detailed)> renderedForest = [];
+    private readonly Dictionary<((int X, int Z) Chunk, bool Detailed), (Model3D Model, long Used)> forestCache = [];
+    private const int ForestCacheLimit = 40;
+    private long forestCacheClock;
     private readonly Dictionary<ushort, TreeState> treeStates = [];
     private readonly List<(Model3DGroup Model, Point3D Pivot, Vector3D Axis, double Start)> fallingTrees = [];
 
@@ -20,6 +23,7 @@ internal sealed partial class Preview
         treeStates.Clear();
         fallingTrees.Clear();
         renderedForest.Clear();
+        forestCache.Clear();
         forestChunks.Children.Clear();
         forestVisual.Content = null;
     }
@@ -73,8 +77,27 @@ internal sealed partial class Preview
             }
             if (!redraw)
                 continue;
+            forestCache.Remove((chunk, false));
+            forestCache.Remove((chunk, true));
             forestChunks.Children.Remove(renderedForest[chunk].Model);
             DrawForestChunk(chunk, ForestDetail(chunk));
+        }
+        // A retained chunk can change while its forest is out of view.
+        foreach (var chunk in forestCache.Keys.Select(key => key.Chunk).Distinct().ToArray())
+        {
+            if (renderedForest.ContainsKey(chunk))
+                continue;
+            foreach (var tree in ForestRules.InChunk(chunk))
+            {
+                var old = previous.GetValueOrDefault(tree.Id);
+                var next = treeStates.GetValueOrDefault(tree.Id);
+                if (old.IsTopFelled == next.IsTopFelled && old.IsBaseFelled == next.IsBaseFelled &&
+                    old.LowerDrop == next.LowerDrop && old.UpperDrop == next.UpperDrop)
+                    continue;
+                forestCache.Remove((chunk, false));
+                forestCache.Remove((chunk, true));
+                break;
+            }
         }
     }
 
@@ -86,6 +109,17 @@ internal sealed partial class Preview
     }
 
     private void DrawForestChunk((int X, int Z) chunk, bool detailed)
+    {
+        var key = (chunk, detailed);
+        var model = forestCache.TryGetValue(key, out var cached) ? cached.Model : BuildForestChunk(chunk, detailed);
+        forestCache[key] = (model, ++forestCacheClock);
+        if (forestCache.Count > ForestCacheLimit)
+            forestCache.Remove(forestCache.MinBy(pair => pair.Value.Used).Key);
+        renderedForest[chunk] = (model, detailed);
+        forestChunks.Children.Add(model);
+    }
+
+    private Model3D BuildForestChunk((int X, int Z) chunk, bool detailed)
     {
         var shapes = new Shapes();
         foreach (var tree in ForestRules.InChunk(chunk))
@@ -104,9 +138,7 @@ internal sealed partial class Preview
             if (state.UpperDrop)
                 DrawTimberBundle(shapes, tree, upper: true);
         }
-        var model = shapes.Build();
-        renderedForest[chunk] = (model, detailed);
-        forestChunks.Children.Add(model);
+        return shapes.Build();
     }
 
     private static void DrawTreeSection(Shapes shapes, ForestTree tree, bool upper, bool hasCrown, bool detailed = true)

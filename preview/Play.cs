@@ -162,6 +162,7 @@ internal sealed partial class Preview
             case Key.F2 when networked && !inventoryOpen:
                 starterGuideEnabled = !starterGuideEnabled;
                 UpdateStarterGuide();
+                SavePreferences();
                 break;
             case Key.F3 when !inventoryOpen:
                 ToggleCoordinates();
@@ -221,7 +222,9 @@ internal sealed partial class Preview
                         ToggleBank();
                         break;
                     }
-                    if (marketStatus.Kind == MarketKind.Hub)
+                    if (marketStatus.Kind is MarketKind.Hub or MarketKind.PlayerPlot ||
+                        marketStatus.Kind == MarketKind.OwnPlot && (marketStatus.Stock > 0 || marketStatus.Shelf.HasStock) &&
+                        WorldSites.Within((float)position.X, (float)position.Z, marketStatus.X, marketStatus.Z, 2.1f))
                     {
                         ToggleMarketMenu();
                         break;
@@ -486,6 +489,7 @@ internal sealed partial class Preview
         UpdateLandscape();
         DrawGuards();
         PresentOrderFountain();
+        PresentRiverFlow();
         AnimateFallingTrees();
         DrawSwimWake();
         DrawFishing();

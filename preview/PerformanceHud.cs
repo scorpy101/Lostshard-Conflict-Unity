@@ -19,6 +19,8 @@ internal sealed partial class Preview
     };
     private TimeSpan lastPresented, firstPresented;
     private int presentedFrames;
+    private readonly double[] recentFrameTimes = new double[360];
+    private int recentFrameCount;
     private long lastWorldHud;
     private readonly TextBlock coordinatesHud = new()
     {
@@ -53,21 +55,30 @@ internal sealed partial class Preview
             if (performanceHud.Visibility != Visibility.Collapsed)
                 performanceHud.Visibility = Visibility.Collapsed;
             presentedFrames = 0;
+            recentFrameCount = 0;
+            lastPresented = default;
             return;
         }
         if (presentedFrames == 0)
             firstPresented = frame.RenderingTime;
         if (lastPresented == frame.RenderingTime)
             return;
+        if (presentedFrames > 0 && recentFrameCount < recentFrameTimes.Length)
+            recentFrameTimes[recentFrameCount++] = (frame.RenderingTime - lastPresented).TotalMilliseconds;
         lastPresented = frame.RenderingTime;
         presentedFrames++;
         var duration = (lastPresented - firstPresented).TotalSeconds;
         if (duration < 1)
             return;
-        performanceHud.Text = $"{(presentedFrames - 1) / duration:F0} FPS  ·  {1000 * duration / (presentedFrames - 1):F1} ms";
+        if (recentFrameCount == 0)
+            return;
+        Array.Sort(recentFrameTimes, 0, recentFrameCount);
+        var slowerFrames = recentFrameTimes[(int)Math.Ceiling(recentFrameCount * 0.95) - 1];
+        performanceHud.Text = $"{(presentedFrames - 1) / duration:F0} FPS  ·  {1000 * duration / (presentedFrames - 1):F1} ms avg  ·  {slowerFrames:F1} ms P95";
         performanceHud.Visibility = Visibility.Visible;
         firstPresented = lastPresented;
         presentedFrames = 1;
+        recentFrameCount = 0;
     }
 
     private void RefreshWorldHud()

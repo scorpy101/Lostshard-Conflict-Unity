@@ -21,6 +21,9 @@ internal sealed partial class Preview
 
     private readonly Dictionary<Cell, int> placed = [];
     private readonly ModelVisual3D construction = new();
+    private readonly Dictionary<Cell, int> drawnPlacement = [];
+    private readonly Dictionary<(int X, int Z), Model3DGroup> constructionChunks = [];
+    private readonly Model3DGroup constructionScene = new();
     private readonly TextBlock aimMarker = new()
     {
         Text = "+",
@@ -526,33 +529,81 @@ internal sealed partial class Preview
 
     private void DrawConstruction()
     {
-        var blocks = new Blocks();
-        hasPlacedDoors = hasPlacedChests = false;
-        campfireCenters.Clear();
-        var fires = new Model3DGroup();
+        var changed = new HashSet<(int X, int Z)>();
         foreach (var (cell, material) in placed)
+            if (!drawnPlacement.TryGetValue(cell, out var previous) || previous != material)
+                Invalidate(cell);
+        foreach (var cell in drawnPlacement.Keys)
+            if (!placed.ContainsKey(cell))
+                Invalidate(cell);
+
+        if (changed.Count > 0)
+        {
+            var redraw = placed.Where(entry => changed.Contains(ChunkAt(entry.Key.X, entry.Key.Z)))
+                .ToLookup(entry => ChunkAt(entry.Key.X, entry.Key.Z));
+            foreach (var chunk in changed)
+            {
+                if (constructionChunks.Remove(chunk, out var previous))
+                    constructionScene.Children.Remove(previous);
+                if (!redraw.Contains(chunk))
+                    continue;
+                var mesh = MakeConstructionChunk(redraw[chunk]);
+                constructionChunks.Add(chunk, mesh);
+                constructionScene.Children.Add(mesh);
+            }
+            drawnPlacement.Clear();
+            foreach (var (cell, material) in placed)
+                drawnPlacement.Add(cell, material);
+        }
+        if (changed.Count > 0 || construction.Content != constructionScene)
+        {
+            hasPlacedDoors = hasPlacedChests = false;
+            campfireCenters.Clear();
+            foreach (var (cell, material) in placed)
+            {
+                hasPlacedDoors |= DoorBlock.IsDoor(material);
+                hasPlacedChests |= material == ChestBlock.Material;
+                if (material == CampfireBlock.Material)
+                    campfireCenters.Add(CampfireCenter(cell));
+            }
+            construction.Content = constructionScene;
+        }
+
+        void Invalidate(Cell cell)
+        {
+            changed.Add(ChunkAt(cell.X, cell.Z));
+            changed.Add(ChunkAt(cell.X - 1, cell.Z));
+            changed.Add(ChunkAt(cell.X + 1, cell.Z));
+            changed.Add(ChunkAt(cell.X, cell.Z - 1));
+            changed.Add(ChunkAt(cell.X, cell.Z + 1));
+        }
+    }
+
+    private static Point3D CampfireCenter(Cell cell) => cell.Corner + new Vector3D(BlockSize / 2, 0, BlockSize / 2);
+
+    private Model3DGroup MakeConstructionChunk(IEnumerable<KeyValuePair<Cell, int>> entries)
+    {
+        var blocks = new Blocks();
+        var fires = new Model3DGroup();
+        foreach (var (cell, material) in entries)
         {
             if (DoorBlock.IsDoor(material))
             {
-                hasPlacedDoors = true;
                 if (!DoorBlock.IsUpper(material))
                     DrawDoor(blocks, cell, material);
                 continue;
             }
             if (material == CampfireBlock.Material)
             {
-                var center = cell.Corner + new Vector3D(BlockSize / 2, 0, BlockSize / 2);
-                campfireCenters.Add(center);
                 fires.Children.Add(new Model3DGroup
                 {
                     Children = { placedCampfire },
-                    Transform = Located(center, 0)
+                    Transform = Located(CampfireCenter(cell), 0)
                 });
                 continue;
             }
             if (material == ChestBlock.Material)
             {
-                hasPlacedChests = true;
                 DrawChestModel(blocks, cell.Corner, BlockSize);
                 continue;
             }
@@ -570,7 +621,7 @@ internal sealed partial class Preview
         bool FullCube(Cell cell) => placed.TryGetValue(cell, out var material) && material is >= 0 and <= 2;
         fires.Children.Add(blocks.Build());
         fires.Freeze();
-        construction.Content = fires;
+        return fires;
     }
 
     private readonly record struct Cell(int X, int Y, int Z)

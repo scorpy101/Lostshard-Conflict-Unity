@@ -155,9 +155,13 @@ internal sealed partial class Preview
         var dz = point.Z - position.Z;
         var distance = Math.Sqrt(dx * dx + dz * dz);
         var heading = (int)Math.Round(Math.Atan2(dx, -dz) * 4 / Math.PI);
+        var right = -dx * Math.Cos(yaw) + dz * Math.Sin(yaw);
+        var forward = dx * Math.Sin(yaw) + dz * Math.Cos(yaw);
+        var turn = (int)Math.Round(Math.Atan2(right, forward) * 4 / Math.PI);
+        var arrow = "↑↗→↘↓↙←↖"[(turn + 8) % 8];
         waypointHud.Text = distance < 2.4
             ? $"{point.Name}  ·  {(point.Underground && !NearChaosInterior ? "below you" : "nearby")}"
-            : $"{point.Name}  ·  {distance:F0} m {AtlasHeadings[(heading + 8) % 8]}";
+            : $"{point.Name}  ·  {distance:F0} m {AtlasHeadings[(heading + 8) % 8]}  {arrow}";
     }
 
     private static IEnumerable<MapLandmark> AtlasLandmarks(AtlasRegion region)

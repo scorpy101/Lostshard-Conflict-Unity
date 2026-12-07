@@ -49,7 +49,8 @@ internal sealed partial class ConstructionStore
                 profile.BankGold >= 0 && profile.CarriedGold >= 0)
                 travel.TryAdd(profile.Player, profile with { VendorPrice = ValidPrice(profile.VendorPrice) ? profile.VendorPrice : (byte)10 });
         }
-        foreach (var purse in (saved.Purses ?? []).Take(MaxPurses))
+        var loadedAt = DateTimeOffset.UtcNow;
+        foreach (var purse in (saved.Purses ?? []).Where(bag => bag.ExpiresAt is null || bag.ExpiresAt > loadedAt).Take(MaxPurses))
         {
             if (purse.Id != Guid.Empty && purse.Position.IsValid && purse.Gold >= 0 &&
                 (purse.Gold > 0 || purse.Supplies is { Empty: false }))

@@ -117,6 +117,10 @@ internal sealed partial class Preview
                     var drop = ExchangeCaptureAction(CombatNotice.ItemDropped).Combat;
                     if (drop.Hunt.Feathers != 0 || !drop.Bank.NearbySupplies)
                         throw new InvalidOperationException("Dropping a stack did not leave a recoverable bag.");
+                    using var snapshot = JsonDocument.Parse(File.ReadAllText(save));
+                    var expiry = snapshot.RootElement.GetProperty("Purses")[0].GetProperty("ExpiresAt").GetDateTimeOffset();
+                    if (expiry <= DateTimeOffset.UtcNow.AddMinutes(4) || expiry > DateTimeOffset.UtcNow.AddMinutes(5))
+                        throw new InvalidOperationException("Voluntary drops should persist with an expiry of five minutes.");
                 }
                 if (frame == 38)
                 {

@@ -12,7 +12,7 @@ internal sealed partial class Preview
 {
     private sealed record PlayerOptions(double Sensitivity = 1, double FieldOfView = 73, double Volume = 0.65,
         bool InvertY = false, bool ShowControls = false, Key Sprint = Key.LeftShift, Key Crouch = Key.LeftCtrl,
-        bool ShortView = false, bool ShowFps = false, bool SmoothEdges = false);
+        bool ShortView = false, bool ShowFps = false, bool SmoothEdges = false, bool StarterGuide = true);
     private sealed record PreferenceFile(PlayerOptions Options, Slot[] Hotbar, int? Species = null,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         int[]? Appearance = null, Item[]? PackSlots = null);
@@ -51,6 +51,7 @@ internal sealed partial class Preview
                     Crouch = CanRebindMovement(values.Crouch) && values.Sprint != values.Crouch ? values.Crouch : Key.LeftCtrl
                 };
             quickSlots = profileHotbar = ValidHotbar(saved.Hotbar);
+            starterGuideEnabled = options.StarterGuide;
             packSlots = ValidPackSlots(saved.PackSlots);
             var formerSpecies = saved.Appearance is { Length: > 11 } appearance ? appearance[11] : 0;
             species = (AdventurerSpecies)Math.Clamp(saved.Species ?? formerSpecies, 0, SpeciesNames.Length - 1);
@@ -94,7 +95,8 @@ internal sealed partial class Preview
             return;
         try
         {
-            var file = new PreferenceFile(options, profileHotbar ?? quickSlots, (int)species, PackSlots: packSlots);
+            var file = new PreferenceFile(options with { StarterGuide = starterGuideEnabled },
+                profileHotbar ?? quickSlots, (int)species, PackSlots: packSlots);
             if (worldHotbarPath is { } path)
             {
                 File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(quickSlots));

@@ -188,6 +188,7 @@ internal sealed partial class Preview : Window
         viewport.Children.Add(cavernVisual);
         viewport.Children.Add(guardsVisual);
         viewport.Children.Add(orderWater);
+        viewport.Children.Add(riverFlow);
         viewport.Children.Add(avatar);
         viewport.Children.Add(swimWake);
         viewport.Children.Add(fishingVisual);
@@ -342,6 +343,7 @@ internal sealed partial class Preview : Window
         guardsVisual.Children.Clear();
         nextGuardUpdate = 0;
         orderWater.Content = null;
+        PresentRiverFlow();
         SetUnderworldLighting(false);
         skyClouds.Content = null;
         nextLightUpdate = 0;
