@@ -76,10 +76,11 @@ internal sealed partial class Preview
         if (tookDamage)
             ShowHurt();
         if (status.Notice is CombatNotice.SwordHit or CombatNotice.FistHit or CombatNotice.ToolHit or
-            CombatNotice.SpellHit or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated or CombatNotice.ArrowHit)
+            CombatNotice.SpellHit or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated or CombatNotice.ArrowHit or
+            CombatNotice.BleedStarted or CombatNotice.FistStun or CombatNotice.ArrowPierced or CombatNotice.ArrowPushed)
             ConfirmHit(status.Notice == CombatNotice.CreatureDefeated);
         if (HeldAppearance() == EquipmentLook.Bow && status.Notice is CombatNotice.ArrowFired or
-            CombatNotice.ArrowHit or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated)
+            CombatNotice.ArrowHit or CombatNotice.ArrowPierced or CombatNotice.ArrowPushed or CombatNotice.CreatureHit or CombatNotice.CreatureDefeated)
             BeginArrow();
         if (currentEmbers != status.Embers)
         {
@@ -111,6 +112,12 @@ internal sealed partial class Preview
                 CombatNotice.Left => "Sparring ended.",
                 CombatNotice.SwordHit => "Sword hit.",
                 CombatNotice.FistHit => "Punch landed.",
+                CombatNotice.BleedStarted => "Your sword left a bleeding wound.",
+                CombatNotice.Bleeding => "You are bleeding.",
+                CombatNotice.FistStun => "Your punch stunned the target.",
+                CombatNotice.Stunned => "You are stunned.",
+                CombatNotice.ArrowPierced => "Your arrow pierced the target’s armor.",
+                CombatNotice.ArrowPushed => "Your arrow knocked the target back.",
                 CombatNotice.MeatCooked => "Cooked meat added to your pack.",
                 CombatNotice.AteStew => "Mushroom stew restored health and stamina.",
                 CombatNotice.TownPurchase => "Purchase complete.",

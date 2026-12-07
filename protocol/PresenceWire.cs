@@ -60,7 +60,7 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     ArrowHit, ArrowFired, NeedArrows, FishingNeedsWater, FishingCast, FishCaught, FishMissed, FishCooked, FishEaten,
     CreatureTamed, TameNeedsBerries, TameNeedsAnimal, CompanionReleased, AlreadyHasCompanion,
     ItemDropped, NothingToDrop, DropNeedsGround, TooManyDrops, VendorGoodsListed, VendorGoodsBought,
-    VendorGoodsMissing, VendorShelvesFull }
+    VendorGoodsMissing, VendorShelvesFull, BleedStarted, Bleeding, FistStun, Stunned, ArrowPierced, ArrowPushed }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default);

@@ -130,6 +130,20 @@ internal sealed partial class Preview
                     PressCaptureButton("4 wooden planks");
                     ExchangeCaptureAction(CombatNotice.Crafted);
                 }
+                if (frame == 51)
+                {
+                    OpenSkills();
+                    var tiers = FindNamedButton(inventoryPanel, "Swordsmanship tiers") ??
+                        throw new InvalidOperationException("The swordsmanship row had no tier button.");
+                    tiers.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    if (selectedSkill != "Swordsmanship")
+                        throw new InvalidOperationException("A skill card did not open its tier view.");
+                }
+                if (frame == 56)
+                {
+                    FindCaptureButton(inventoryPanel, "Back to skills").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    FindCaptureButton(inventoryPanel, "Back to inventory").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
                 if (frame == 60)
                 {
                     ShowCreator();

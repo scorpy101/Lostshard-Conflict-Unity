@@ -131,6 +131,8 @@ internal sealed partial class ConstructionStore
                     return CombatNotice.MiningChipped;
                 }
             }
+            if (pick && Random.Shared.NextDouble() < SkillTiers.BonusOreChance(pack.Mining))
+                updated = AddMiningBonus(updated, item.Kind);
             if (!ReplaceProfile(profile with { Survival = updated }))
                 return CombatNotice.TravelSaveFailed;
 
@@ -139,6 +141,16 @@ internal sealed partial class ConstructionStore
             return CombatNotice.Gathered;
         }
     }
+
+    private static SurvivalPack AddMiningBonus(SurvivalPack pack, ResourceKind kind) => kind switch
+    {
+        ResourceKind.Stone or ResourceKind.LooseStone when pack.Stone < MaterialLimit =>
+            pack with { Stone = (byte)(pack.Stone + 1) },
+        ResourceKind.Coal when pack.Coal < MaterialLimit => pack with { Coal = (byte)(pack.Coal + 1) },
+        ResourceKind.Copper when pack.Copper < MaterialLimit => pack with { Copper = (byte)(pack.Copper + 1) },
+        ResourceKind.Iron when pack.Iron < MaterialLimit => pack with { Iron = (byte)(pack.Iron + 1) },
+        _ => pack
+    };
 
     public CombatNotice Craft(Guid id, TravelPoint location, CombatIntent intent)
     {

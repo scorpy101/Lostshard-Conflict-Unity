@@ -46,7 +46,7 @@ internal sealed partial class PresenceRoster
         }
         var skill = construction.ReadTradeSkills(fighter.PublicId).Fishing;
         var bite = now + Random.Shared.Next(1900, 3900);
-        fighter.Line = new CastLine(water, Position(fighter.Pose), bite, bite + 1800 + skill * 25);
+        fighter.Line = new CastLine(water, Position(fighter.Pose), bite, bite + SkillTiers.FishingBiteWindow(skill));
         fighter.Notice = CombatNotice.FishingCast;
     }
 
@@ -162,7 +162,7 @@ internal sealed partial class ConstructionStore
             if (pack.RawFish >= MaterialLimit)
                 return CombatNotice.PackFull;
             var skills = profile.TradeSkills;
-            var caught = skills.Fishing >= 10 ? 2 : 1;
+            var caught = SkillTiers.FishPerCatch(skills.Fishing);
             return ReplaceProfile(profile with
             {
                 Survival = pack with { RawFish = (byte)Math.Min(MaterialLimit, pack.RawFish + caught) },
@@ -193,7 +193,7 @@ internal sealed partial class ConstructionStore
                 return CombatNotice.AlreadyHasCompanion;
             var pack = profile.Survival ?? EmptyPack;
             var skills = profile.TradeSkills;
-            var berries = skills.Taming >= 10 ? 1 : 2;
+            var berries = SkillTiers.TamingBerryCost(skills.Taming);
             if (pack.Berries < berries)
                 return CombatNotice.TameNeedsBerries;
             return ReplaceProfile(profile with

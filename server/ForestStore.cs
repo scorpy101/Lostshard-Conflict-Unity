@@ -83,6 +83,8 @@ internal sealed partial class ConstructionStore
             var timber = state.Timber(drop.Upper);
             if (pack.Timber > MaterialLimit - timber)
                 return CombatNotice.PackFull;
+            if (pack.Timber + timber < MaterialLimit && Random.Shared.NextDouble() < SkillTiers.BonusTimberChance(pack.Woodcutting))
+                timber++;
             if (!ReplaceProfile(profile with { Survival = pack with { Timber = (byte)(pack.Timber + timber) } }))
                 return CombatNotice.TravelSaveFailed;
             forestCuts[drop.Tree.Id] = drop.Upper
@@ -90,5 +92,11 @@ internal sealed partial class ConstructionStore
                 : state with { LowerDrop = false };
             return CombatNotice.TimberCollected;
         }
+    }
+
+    public int AxeDamageBonus(Guid id)
+    {
+        lock (gate)
+            return SkillTiers.AxeDamageBonus((Profile(id).Survival ?? EmptyPack).Woodcutting);
     }
 }

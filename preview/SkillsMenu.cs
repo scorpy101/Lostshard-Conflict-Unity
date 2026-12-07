@@ -11,15 +11,24 @@ internal sealed partial class Preview
     private TradeSkills tradeSkills;
     private bool skillsOpen;
     private string skillNotice = "";
+    private string? selectedSkill;
 
     private void OpenSkills()
     {
+        if (!skillsOpen)
+            selectedSkill = null;
         skillsOpen = true;
         plotManagement = false;
         bankMenu = marketMenu = travelMenu = craftingMenu = clanMenu = clanSocialOpen = false;
         inventoryPanel.Width = 670;
         var panel = new StackPanel();
-        panel.Children.Add(MenuTitle("Skills"));
+        panel.Children.Add(MenuTitle(selectedSkill ?? "Skills"));
+        if (selectedSkill is { } selection)
+        {
+            DrawSkillTiers(panel, selection);
+            inventoryPanel.Child = panel;
+            return;
+        }
         var columns = new UniformGrid { Columns = 2, Margin = new Thickness(0, 5, 0, 4) };
         var combat = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
         var trades = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
@@ -62,7 +71,7 @@ internal sealed partial class Preview
 
         void AddTrade(string name, int points, string detail)
         {
-            trades.Children.Add(Label($"{name}  {points}/20", 14, "#E8F3EF"));
+            AddInventoryAction(trades, $"{name}   ·   Level {SkillTiers.Level(points)}", () => ShowTiers(name));
             trades.Children.Add(Label(detail, 12, "#CDE4D9"));
         }
 
@@ -76,7 +85,10 @@ internal sealed partial class Preview
             reduce.Click += (_, _) => lower();
             DockPanel.SetDock(reduce, Dock.Right);
             row.Children.Add(reduce);
-            row.Children.Add(Label($"{icon} {name}  {points}/{CombatSkills.PerSkillCap}", 14, "#E8F3EF"));
+            var details = GameButton($"{icon}  {name}   ·   Level {SkillTiers.Level(points)}");
+            System.Windows.Automation.AutomationProperties.SetName(details, $"{name} tiers");
+            details.Click += (_, _) => ShowTiers(name);
+            row.Children.Add(details);
             combat.Children.Add(row);
             combat.Children.Add(Label(name switch
             {
@@ -86,6 +98,67 @@ internal sealed partial class Preview
                 _ => "Landing punches trains the skill and increases fist damage."
             }, 12, "#CDE4D9"));
         }
+
+        void ShowTiers(string skill)
+        {
+            selectedSkill = skill;
+            OpenSkills();
+        }
+    }
+
+    private void DrawSkillTiers(Panel panel, string name)
+    {
+        var points = name switch
+        {
+            "Swordsmanship" => combatSkills.Swordsmanship,
+            "Magery" => combatSkills.Magery,
+            "Brawling" => combatSkills.Brawling,
+            "Archery" => combatSkills.Archery,
+            "Mining" => survivalStatus.Mining,
+            "Lumberjacking" => survivalStatus.Woodcutting,
+            "Blacksmithy" => tradeSkills.Blacksmithy,
+            "Survivalism" => tradeSkills.Survivalism,
+            "Fishing" => tradeSkills.Fishing,
+            _ => tradeSkills.Taming
+        };
+        var currentTier = SkillTiers.Tier(points);
+        panel.Children.Add(Label($"Level {SkillTiers.Level(points)} / 100", 15, "#E8F3EF"));
+        for (var tier = 0; tier <= SkillTiers.MaximumTier; tier++)
+        {
+            var at = tier * SkillTiers.PointsPerTier;
+            var description = name switch
+            {
+                "Swordsmanship" => $"{Chance(SkillTiers.SwordBleedChance(at))} chance to inflict a bleeding wound in PvP.",
+                "Brawling" => $"{Chance(SkillTiers.FistStunChance(at))} chance to stun a player for ¾ second.",
+                "Archery" => $"{Chance(SkillTiers.ArrowPierceChance(at))} armor pierce · {Chance(SkillTiers.ArrowKnockbackChance(at))} knockback.",
+                "Mining" => $"{Chance(SkillTiers.BonusOreChance(at))} chance of an extra unit from a mined deposit.",
+                "Lumberjacking" => $"{Chance(SkillTiers.BonusTimberChance(at))} extra timber chance · +{SkillTiers.AxeDamageBonus(at)} axe damage.",
+                "Fishing" => $"{SkillTiers.FishPerCatch(at)} fish per catch · {SkillTiers.FishingBiteWindow(at) / 1000d:F2}s to reel in a bite.",
+                "Taming" => $"{SkillTiers.TamingBerryCost(at)} berries to approach and tame a hare or hen.",
+                "Magery" => $"Firebolt damage {23 + at} before other effects.",
+                "Blacksmithy" => "Craft stone or metal equipment to train this skill.",
+                _ => "Cook at a campfire or craft one to train this skill."
+            };
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var milestone = Label($"Level {SkillTiers.Level(at)}{(tier == currentTier ? " · Current" : "")}", 13, "#FBEBC9");
+            milestone.Width = 140;
+            DockPanel.SetDock(milestone, Dock.Left);
+            row.Children.Add(milestone);
+            row.Children.Add(Label(description, 13, "#CEE0E5"));
+            panel.Children.Add(new Border
+            {
+                Background = Brush(tier == currentTier ? "#3A3E3B" : "#253342"),
+                Padding = new Thickness(10, 2, 10, 2), CornerRadius = new CornerRadius(5),
+                Margin = new Thickness(0, 2, 0, 2), Child = row
+            });
+        }
+        AddInventoryAction(panel, "Back to skills", () =>
+        {
+            selectedSkill = null;
+            OpenSkills();
+        });
+
+        static string Chance(double probability) => $"{probability * 100:0.#}%";
     }
 
     private void PresentSkills(CombatStatus status)

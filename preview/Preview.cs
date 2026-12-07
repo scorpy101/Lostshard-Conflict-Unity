@@ -450,6 +450,7 @@ internal sealed partial class Preview : Window
         {
             "--capture" or "--capture-network" => CaptureConstructionFrame,
             "--capture-combat" => CaptureCombatFrame,
+            "--capture-punch" => CapturePunchFrame,
             "--capture-sparring" => CaptureSparringFrame,
             "--capture-law" => CaptureLawFrame,
             "--capture-plots" => CapturePlotFrame,

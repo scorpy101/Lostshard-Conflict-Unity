@@ -2,7 +2,8 @@ using System.Numerics;
 using Lostshard.Protocol;
 
 internal sealed partial class PresenceRoster(ConstructionStore construction, Func<long>? time = null,
-    int hillSeconds = ClanRules.ClaimSeconds, HashSet<Guid>? operators = null, Guid? soloOperator = null)
+    int hillSeconds = ClanRules.ClaimSeconds, HashSet<Guid>? operators = null, Guid? soloOperator = null,
+    Func<double>? perkRoll = null)
 {
     private const long CriminalDuration = 300_000;
     private const long AtonementDelay = 45_000;
@@ -55,6 +56,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             }
 
             UpdateFighter(fighter, pose, now);
+            TickBleed(fighter, now);
             RefreshCriminalFlag(fighter, now);
             if (!InPracticeField(fighter.Pose) && fighter.Sparring)
                 LeaveSparring(fighter);
@@ -192,6 +194,11 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
     {
         if (fighter.Health <= 0 || fighter.Relocation.HasValue)
             return;
+        if (now < fighter.StunnedUntil && intent != CombatIntent.None)
+        {
+            fighter.Notice = CombatNotice.Stunned;
+            return;
+        }
         if (fighter.Rally is not null && intent != CombatIntent.Dodge)
             return;
         if (intent is >= CombatIntent.ClanFound and <= CombatIntent.HillClaim)
@@ -338,6 +345,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                     ToolsOwned.StoneAxe => 15, ToolsOwned.WoodenAxe => 11,
                     ToolsOwned.CopperPick => 10, ToolsOwned.StonePick => 9, _ => 8
                 };
+                if (tool is ToolsOwned.StoneAxe or ToolsOwned.WoodenAxe)
+                    damage += construction.AxeDamageBonus(fighter.PublicId);
                 Hit(fighter, now, CombatAim.ToolReach, CombatAim.ToolRadius, damage, CombatNotice.ToolHit);
                 break;
             case CombatIntent.Punch when fighter.CastAt == 0 && fighter.Stamina >= 8:
@@ -415,10 +424,16 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             InPracticeField(attacker.Pose) && InPracticeField(target.Pose);
         attacker.Notice = notice;
         if (notice != CombatNotice.SpellHit && construction.ReadArmor(target.PublicId) == ArmorState.Worn)
-            damage = SurvivalRules.MitigatePhysicalDamage(damage);
+        {
+            if (notice == CombatNotice.ArrowHit && RollPerk(SkillTiers.ArrowPierceChance(attacker.Skills.Archery)))
+                attacker.Notice = CombatNotice.ArrowPierced;
+            else
+                damage = SurvivalRules.MitigatePhysicalDamage(damage);
+        }
         if (!practice && !attacker.Creative && !target.Creative)
             AdjudicateAttack(attacker, target, damage, now);
         Hurt(target, now, damage, CombatNotice.Hit, !practice);
+        ApplyImpactPerk(attacker, target, notice, now);
         return true;
     }
 
@@ -446,6 +461,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             construction.DropBelongings(fighter.PublicId, Location(fighter.Pose));
         LeaveSparring(fighter);
         fighter.Health = 0;
+        fighter.BleedTicks = 0;
+        fighter.StunnedUntil = 0;
         fighter.LightUntil = fighter.ScreechUntil = 0;
         fighter.Recall = null;
         fighter.Rally = null;
@@ -512,6 +529,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public bool CompanionMoving;
         public bool Sparring, Mending;
         public long ReadyAt, CastAt, DodgingUntil;
+        public int BleedTicks;
+        public long NextBleed, StunnedUntil;
         public CombatNotice Notice;
         public RespawnSite Respawn;
         public byte Murders;
