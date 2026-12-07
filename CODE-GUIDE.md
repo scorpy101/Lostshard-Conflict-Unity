@@ -20,7 +20,7 @@ Use **Play Solo** to test gameplay with the real server rules. The game launches
 
 The desktop shortcut runs `Launch-Lostshard.vbs` and `Launch-Lostshard.ps1`. Open the newest dated folder in `Logs` for build output and runtime errors. `Start-Preview.cmd` shows the same kind of output in a terminal instead. The launcher builds from your current source, so take a checkpoint before starting a larger edit.
 
-Run `.\tools\Publish-Playtest.ps1` for a standalone playable checkpoint under `Checkpoints`. Open the resulting `Lostshard.Preview.exe` directly. That copy uses its included server and runs without rebuilding your source. Add `--profile workshop` when starting it from PowerShell to test separately from your usual profile.
+Run `.\tools\Publish-Playtest.ps1` for a standalone playable checkpoint under `Checkpoints`. Open the resulting `Lostshard.Preview.exe` directly. Keep its folder intact because the executable uses the neighboring files and bundled server. That copy runs without rebuilding your source and requires the .NET 10 Desktop Runtime on another Windows PC. Add `--profile workshop` when starting it from PowerShell to test separately from your usual profile.
 
 If a desktop launch cannot build the current source, it opens the newest published checkpoint that supports fallback. The game calls this **Saved playtest** and uses a separate profile and saves. The build failure remains in the latest startup log.
 
@@ -48,6 +48,13 @@ For a spell, start in `SpellCommands.cs`. The client translates the command or b
 For a new collectible, decide what it does and where it comes from. Add the saved quantity and server rules first. Wire up the actions that award, consume, store, or drop it. Then add the item name, icon, and quantity display to the client. Test granting it, using it, and saving and reloading it. If a change adds network fields, update both readers and writers and bump the wire version so different builds cannot silently disagree. Append protocol enum values to preserve existing numeric values.
 
 For a building change, identify the art file and the matching shared collision or support rule. Change both when a solid wall, stair, or floor moves. Walk through the result from both directions in solo and check the same area on a hosted server.
+
+## Try a recipe change
+
+1. Use a new Git branch and a fresh profile such as `recipe-workshop` for this exercise.
+2. Find `"Wooden pickaxe"` in [protocol/SurvivalRules.cs](protocol/SurvivalRules.cs). In that recipe, change `Planks: 3` to `Planks: 4`. The crafting screen reads this shared table to display the price. The server uses the same table to check and consume the ingredients.
+3. Build both projects and launch with `.\Start-Preview.cmd --profile recipe-workshop`. Open **Play Solo** and choose a name. Grant sticks and planks with `/give self stick 2` and `/give self planks 3`. Press **C**, search for **Wooden pickaxe**, and verify that it costs four planks and cannot be crafted yet.
+4. Use `/give self planks 1` and craft the pickaxe. Open the pack with **I**, check that the ingredients were used, and drag the pickaxe to a hotbar slot. Leave and reopen the solo world to check that the pickaxe and its shortcut persist.
 
 ## Make a preview and checkpoint
 
