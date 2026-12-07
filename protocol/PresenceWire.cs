@@ -45,7 +45,8 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftTerracotta, EatBerries, DepositGold, WithdrawGold, RecoverGold, LootCreature, LearnMend, Mend,
     ClanFound, ClanInvite, ClanAccept, ClanDecline, ClanLeave, ClanMakeHeadquarters, HillClaim, Teleport, LowerSwordsmanship, LowerMagery, ChopTree, LootTree, CraftSticks, CraftWoodenAxe, CraftWoodenPick, CraftWoodenSword,
     CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
-    CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem }
+    CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
+    VendorListGoods, VendorWithdrawGoods, VendorBuyGoods }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -58,7 +59,8 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     HillClaimStarted, HillClaimBroken, HillClaimScored, HillWon, Rallied, RallyLost, Teleported, NoFeather, NoTeleportPath, SkillLowered, SkillAtZero, TreeChopped, TreeTopFell, TreeFelled, TimberCollected, LootAlreadyOwned, HarvestNeedStonePick, FistHit, ToolHit, MiningChipped, ChaosHallEntered, ChaosHallLeft, ChaosStairRequired, ArmorEquipped, ArmorRemoved, LightLearned, LightLocked, LightCast, NeedCoal, LightCooldown, FireDoused, CampfireRequired, MeatCooked, MeatEaten, ScreechLearned, ScreechLocked, ScreechCast, ScreechCooldown, ScreechNeedsReagents, GuardCalled, GuardNeedsOrder, GuardNeedsLawful, GuardNoEnemy, TownPurchase, AteStew, NameRegistered, NameRejected,
     ArrowHit, ArrowFired, NeedArrows, FishingNeedsWater, FishingCast, FishCaught, FishMissed, FishCooked, FishEaten,
     CreatureTamed, TameNeedsBerries, TameNeedsAnimal, CompanionReleased, AlreadyHasCompanion,
-    ItemDropped, NothingToDrop, DropNeedsGround, TooManyDrops }
+    ItemDropped, NothingToDrop, DropNeedsGround, TooManyDrops, VendorGoodsListed, VendorGoodsBought,
+    VendorGoodsMissing, VendorShelvesFull }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default);
@@ -69,7 +71,7 @@ public readonly record struct TravelPoint(float X, float Y, float Z)
 }
 public readonly record struct TravelStatus(byte Marks, byte RuneDust, int BankGold, TravelPoint? Relocation);
 public enum MarketKind : byte { None, Hub, OwnPlot, PlayerPlot }
-public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Price, float X, float Z)
+public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Price, float X, float Z, VendorShelf Shelf = default)
 {
     public const byte HubPrice = 8;
 }
@@ -84,7 +86,8 @@ public static class PresenceWire
     public const byte StreamCommand = 13;
     public const int MaxPlayers = 16;
     private const int PoseBytes = 47;
-    private const int HeaderBytes = 234;
+    private const int ShelfOffset = 234;
+    private const int HeaderBytes = ShelfOffset + VendorShelf.WireSize;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -158,7 +161,7 @@ public static class PresenceWire
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(27)))),
             new MarketStatus((MarketKind)header[31], header[32], header[33],
                 BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(34)),
-                BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(38))),
+                BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(38)), VendorShelf.Read(header.AsSpan(ShelfOffset))),
             new SurvivalStatus(header[42], header[43], header[44], header[45], header[46], header[47],
                 header[48], header[49], header[50], header[51], (ToolsOwned)(header[52] | header[216] << 8), header[53],
                 header[54], (header[55] & 1) != 0, BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(56)),
@@ -255,6 +258,7 @@ public static class PresenceWire
         response[33] = status.Market.Price;
         BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(34), status.Market.X);
         BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(38), status.Market.Z);
+        status.Market.Shelf.Write(response.AsSpan(ShelfOffset));
         var survival = status.Survival;
         response[42] = survival.Branches;
         response[43] = survival.Stone;

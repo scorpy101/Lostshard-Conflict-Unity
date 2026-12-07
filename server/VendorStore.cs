@@ -159,19 +159,29 @@ internal sealed partial class ConstructionStore
         var x = (plot.X + 0.5f) * WorldBlock.CellSize;
         var z = (plot.Z + 0.5f) * WorldBlock.CellSize;
         var quantity = Profile(plot.Owner);
-        if (plot.Owner != player && (quantity.VendorStock == 0 ||
+        if (plot.Owner != player && (quantity.VendorStock == 0 && !quantity.VendorShelf.HasStock ||
             !WorldSites.Within(position.X, position.Z, x, z, 3.6f) ||
             Math.Abs(position.Y - WorldTerrain.GroundAt(x, z)) > 2.5))
             return default;
         var kind = plot.Owner == player ? MarketKind.OwnPlot : MarketKind.PlayerPlot;
-        return (new MarketStatus(kind, quantity.VendorStock, quantity.VendorPrice, x, z), plot.Owner);
+        return (new MarketStatus(kind, quantity.VendorStock, quantity.VendorPrice, x, z, quantity.VendorShelf), plot.Owner);
     }
 
     private BuildNotice ReleasePlot(int index, LandPlot plot)
     {
         var prior = Profile(plot.Owner);
-        if (prior.VendorStock != 0)
-            travel[prior.Player] = ReturnStock(prior);
+        var returned = ReturnStock(prior);
+        foreach (var offer in prior.VendorShelf.Listings())
+        {
+            if (!ChangeCarriedItem(returned, offer.Item.ToString(), offer.Stock, out var next, out var added) ||
+                added != offer.Stock)
+                return BuildNotice.PackFull;
+            returned = next;
+        }
+        returned = returned with { VendorShelf = default };
+        var returnedStock = prior.VendorStock != 0 || prior.VendorShelf.HasStock;
+        if (returnedStock)
+            travel[prior.Player] = returned;
         var clan = ClanOf(plot.Owner);
         if (clan?.Headquarters == plot.Owner)
             clans[clan.Id] = clan with { Headquarters = Guid.Empty };
@@ -179,7 +189,7 @@ internal sealed partial class ConstructionStore
         if (Save())
             return BuildNotice.Changed;
 
-        if (prior.VendorStock != 0)
+        if (returnedStock)
             travel[prior.Player] = prior;
         if (clan?.Headquarters == plot.Owner)
             clans[clan.Id] = clan;

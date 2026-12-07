@@ -12,6 +12,8 @@ internal sealed partial class Preview
     private MarketStatus marketStatus;
     private bool marketMenu;
     private string marketNotice = "";
+    private VendorItem vendorChoice = VendorItem.Feathers;
+    private string vendorQuantity = "1", vendorPrice = "5";
 
     private void ClearMarket()
     {
@@ -46,6 +48,7 @@ internal sealed partial class Preview
 
     private void DrawMarketMenu()
     {
+        inventoryPanel.Width = marketStatus.Kind is MarketKind.OwnPlot or MarketKind.PlayerPlot ? 465 : 330;
         var controls = new StackPanel();
         var vendor = marketStatus.Kind == MarketKind.Hub ? OrderVendors.AtMarker(marketStatus.X, marketStatus.Z) : null;
         var title = vendor?.Title ?? (marketStatus.Kind switch
@@ -73,21 +76,27 @@ internal sealed partial class Preview
                 AddInventoryAction(controls, "Buy rune dust • 8 gold", () => MarketAction(CombatIntent.ShopBuy));
                 break;
             case MarketKind.OwnPlot:
-                controls.Children.Add(Label($"{marketStatus.Stock} listed for {marketStatus.Price} gold each",
-                    15, "#F0E9CC"));
+                controls.Children.Add(Label($"Rune dust  ·  {marketStatus.Stock} listed at {marketStatus.Price} gold each",
+                    13, "#F0E9CC"));
                 AddInventoryAction(controls, "List one rune dust", () => MarketAction(CombatIntent.VendorList));
                 var prices = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
                 AddInventoryAction(prices, "5 gold", () => MarketAction(CombatIntent.VendorPrice5));
                 AddInventoryAction(prices, "10 gold", () => MarketAction(CombatIntent.VendorPrice10));
                 AddInventoryAction(prices, "20 gold", () => MarketAction(CombatIntent.VendorPrice20));
                 controls.Children.Add(prices);
-                AddInventoryAction(controls, "Take back unsold stock", () => MarketAction(CombatIntent.VendorWithdraw));
+                if (marketStatus.Stock > 0)
+                    AddInventoryAction(controls, "Take back rune dust", () => MarketAction(CombatIntent.VendorWithdraw));
+                DrawVendorShelves(controls, owner: true);
                 break;
             case MarketKind.PlayerPlot:
-                controls.Children.Add(Label($"{marketStatus.Stock} rune dust in stock", 15, "#F0E9CC"));
-                var intent = marketStatus.Price == 5 ? CombatIntent.VendorBuy5
-                    : marketStatus.Price == 20 ? CombatIntent.VendorBuy20 : CombatIntent.VendorBuy10;
-                AddInventoryAction(controls, $"Buy rune dust • {marketStatus.Price} gold", () => MarketAction(intent));
+                if (marketStatus.Stock > 0)
+                {
+                    var intent = marketStatus.Price == 5 ? CombatIntent.VendorBuy5
+                        : marketStatus.Price == 20 ? CombatIntent.VendorBuy20 : CombatIntent.VendorBuy10;
+                    AddInventoryAction(controls, $"Buy rune dust  ·  {marketStatus.Stock} in stock  ·  {marketStatus.Price} gold",
+                        () => MarketAction(intent));
+                }
+                DrawVendorShelves(controls, owner: false);
                 break;
             default:
                 controls.Children.Add(Label("Visit a town merchant or a stocked plot vendor.", 13, "#E8F3EF"));
@@ -105,11 +114,90 @@ internal sealed partial class Preview
         inventoryPanel.Child = controls;
     }
 
-    private void MarketAction(CombatIntent intent)
+    private void DrawVendorShelves(Panel panel, bool owner)
+    {
+        if (owner)
+        {
+            panel.Children.Add(Label("Stock your shelves", 15, "#F2E2B4"));
+            var form = new DockPanel();
+            var itemPicker = GameButton(VendorItemName(vendorChoice));
+            itemPicker.ToolTip = "Choose the item to list";
+            itemPicker.Click += (_, _) => ChooseVendorItem();
+            var list = GameButton("List stock");
+            DockPanel.SetDock(list, Dock.Right);
+            form.Children.Add(list);
+            var price = VendorField("Gold each", vendorPrice, value => vendorPrice = value);
+            var quantity = VendorField("Quantity", vendorQuantity, value => vendorQuantity = value);
+            form.Children.Add(price);
+            form.Children.Add(quantity);
+            form.Children.Add(itemPicker);
+            list.Click += (_, _) =>
+            {
+                if (!byte.TryParse(vendorQuantity, out var count) || count is 0 or > VendorOffer.MaxStock ||
+                    !byte.TryParse(vendorPrice, out var gold) || gold is 0 or > VendorOffer.MaxPrice)
+                {
+                    marketNotice = $"Enter 1–{VendorOffer.MaxStock} items and a price of 1–{VendorOffer.MaxPrice} gold.";
+                    DrawMarketMenu();
+                    return;
+                }
+                MarketAction(CombatIntent.VendorListGoods, FormattableString.Invariant($"{(byte)vendorChoice} {count} {gold}"));
+            };
+            panel.Children.Add(form);
+        }
+
+        foreach (var offer in marketStatus.Shelf.Listings())
+        {
+            var name = VendorItemName(offer.Item);
+            if (owner)
+                AddInventoryAction(panel, $"Take back {offer.Stock} × {name}  ·  {offer.UnitPrice} gold each",
+                    () => MarketAction(CombatIntent.VendorWithdrawGoods, ((byte)offer.Item).ToString()));
+            else
+            {
+                var x = TerrainCell.Index(marketStatus.X);
+                var z = TerrainCell.Index(marketStatus.Z);
+                var quote = FormattableString.Invariant($"{(byte)offer.Item} {offer.UnitPrice} {x} {z}");
+                AddInventoryAction(panel, $"Buy {name}  ·  {offer.Stock} in stock  ·  {offer.UnitPrice} gold",
+                    () => MarketAction(CombatIntent.VendorBuyGoods, quote));
+            }
+        }
+    }
+
+    private void ChooseVendorItem()
+    {
+        var choices = new StackPanel();
+        choices.Children.Add(MenuTitle("Choose stock", 23));
+        var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+        foreach (var item in Enum.GetValues<VendorItem>().Skip(1))
+            AddInventoryAction(grid, VendorItemName(item), () =>
+            {
+                vendorChoice = item;
+                DrawMarketMenu();
+            });
+        choices.Children.Add(grid);
+        AddInventoryAction(choices, "Back to vendor", DrawMarketMenu);
+        inventoryPanel.Child = choices;
+    }
+
+    private static StackPanel VendorField(string label, string value, Action<string> edit)
+    {
+        var field = new StackPanel { Width = 69, Margin = new Thickness(0, 0, 5, 0) };
+        DockPanel.SetDock(field, Dock.Right);
+        field.Children.Add(Label(label, 11, "#CDE4D9"));
+        var input = new TextBox { Text = value, MaxLength = 3, Padding = new Thickness(4) };
+        System.Windows.Automation.AutomationProperties.SetName(input, label);
+        input.TextChanged += (_, _) => edit(input.Text);
+        field.Children.Add(input);
+        return field;
+    }
+
+    private static string VendorItemName(VendorItem item) =>
+        Enum.TryParse<Item>(item.ToString(), out var display) ? ItemName(display) : item.ToString();
+
+    private void MarketAction(CombatIntent intent, string text = "")
     {
         marketNotice = "Waiting for server...";
         DrawMarketMenu();
-        QueueCombat(intent);
+        QueueCombat(intent, text);
     }
 
     private void PresentMarket(MarketStatus status, CombatNotice notice)
@@ -118,7 +206,8 @@ internal sealed partial class Preview
         marketStatus = status;
         if (changed)
         {
-            var draw = status.Kind is MarketKind.PlayerPlot or MarketKind.OwnPlot && status.Stock > 0;
+            var draw = status.Kind is MarketKind.PlayerPlot or MarketKind.OwnPlot &&
+                (status.Stock > 0 || status.Shelf.HasStock);
             vendorVisual.Content = draw ? playerStall : null;
             if (draw)
                 vendorVisual.Transform = Located(new Point3D(status.X, GroundAt(status.X, status.Z), status.Z), 0);
@@ -131,6 +220,10 @@ internal sealed partial class Preview
             CombatNotice.VendorPriceSet => "New price saved.",
             CombatNotice.TownPurchase => "Purchase complete. The item is in your pack.",
             CombatNotice.VendorBought => "Purchase complete. Rune dust added to your pack.",
+            CombatNotice.VendorGoodsBought => "Purchase complete. The item is in your pack.",
+            CombatNotice.VendorGoodsListed => "Stock listed. Sales go directly to your bank.",
+            CombatNotice.VendorGoodsMissing => "You do not have that quantity in your pack.",
+            CombatNotice.VendorShelvesFull => "All four shelves are stocked. Take one back before listing a new item.",
             CombatNotice.VendorRequiresOwner => "Only the plot owner can stock this vendor.",
             CombatNotice.VendorNoOffer => "No stock remains here.",
             CombatNotice.VendorPriceChanged => "The price changed. Review the new quote.",

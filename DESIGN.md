@@ -43,7 +43,7 @@ The multiplayer prototype uses one 13-by-13 plot per local profile and one trust
 - Wooden doors can be crafted, placed on a floor, and opened with E. Door controls on claimed land follow building permissions. An open door allows anyone through. Claim protection prevents enemies from simply breaking their way in. An intruder can use an overlooked opening, follow someone through an open door, return to a previously saved mark, or get help from an insider.
 - Inside, an intruder can fight occupants, loot their drops, take unlocked storage, use visitor-accessible objects, and set a magical mark. Craftable storage chests start unlocked. Plot owners can lock them. Secured storage follows plot access permissions. Stored materials and locks persist with the world.
 - Owners can pay to clear outsider marks. If they know where an intruder will arrive, they can leave the mark in place and set an in-game ambush with a chance to take the intruderâ€™s drops.
-- A plot owner can stock a vendor whose listings remain available while the owner is offline. Player listings and bank balances persist. The first vendor trades rune dust at a player-selected price; sellers receive bank gold even while offline. Vendors give hunters a route to sell scrolls and give other players a way to acquire them without hunting every source.
+- A plot owner can stock a vendor whose listings remain available while the owner is offline. Player listings and bank balances persist. Alongside rune dust, an owner can offer up to four kinds of goods, including food, building supplies, reagents, and scrolls. Sellers receive bank gold even while offline.
 
 ## Combat, practice, and sorcery
 

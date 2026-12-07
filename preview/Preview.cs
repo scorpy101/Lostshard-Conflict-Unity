@@ -39,6 +39,11 @@ internal sealed partial class Preview : Window
             preview.CaptureInventory(inventoryDirectory);
             return;
         }
+        if (args is ["--capture-plot-shop", var shopDirectory])
+        {
+            preview.CapturePlotShop(shopDirectory);
+            return;
+        }
         if (args is ["--capture-outdoor-skills", var outdoorDirectory])
         {
             preview.CaptureOutdoor(outdoorDirectory);

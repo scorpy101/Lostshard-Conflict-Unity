@@ -160,5 +160,6 @@ internal sealed partial class ConstructionStore
     private sealed record TravelProfile(Guid Player, TravelPoint?[] Marks, byte RuneDust, int BankGold, byte VendorStock = 0, byte VendorPrice = 10, SurvivalPack? Survival = null, int CarriedGold = 0, byte MendScrolls = 0, byte Petals = 0, bool KnowsMend = false, byte Feathers = 0, CombatSkills Skills = default, byte Embers = 0,
         byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false,
         byte[]? Vault = null, LawState Law = default, TradeSkills TradeSkills = default,
-        string? CharacterName = null, DateTimeOffset CharacterNamedAt = default, CreatureKind? Companion = null);
+        string? CharacterName = null, DateTimeOffset CharacterNamedAt = default, CreatureKind? Companion = null,
+        VendorShelf VendorShelf = default);
 }

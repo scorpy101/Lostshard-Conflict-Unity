@@ -26,6 +26,8 @@ Choose **Host Server** on the character screen to start a private LAN server. Us
 
 Operators include the owner of a solo world. Use **/give self feather 5**, **/give self arrows 12**, or **/give self cooked_fish 3** to supply a playtest.
 
+To run a shop, stand on your claimed plot and open **V**. Choose an item, a quantity, and a price per unit. Your vendor can stock four kinds of goods alongside rune dust. Listed stock is held by the stall, and sales go to your bank while you’re offline.
+
 The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and town vendors use lower-detail versions of the same models, with role gear and floating titles.
 
 The hosted world keeps the same save as the separate standalone server. Return to **Host Server** and select **Stop server**, or close the game to stop hosting. The command-line server still works independently through **Start-Server.cmd**. For a second client on the same PC, launch with a separate profile from a PowerShell window in this folder.

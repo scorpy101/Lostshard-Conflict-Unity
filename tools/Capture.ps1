@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Output, [switch]$Network, [switch]$Combat, [switch]$Sparring, [switch]$Law, [switch]$Plots, [switch]$Travel, [switch]$Vendor, [switch]$Survival, [switch]$Digging, [switch]$Towns, [switch]$Wildlife, [switch]$Clans, [switch]$Rally, [switch]$Lan, [switch]$Interface, [switch]$Controls, [switch]$Recovery, [switch]$Doors, [switch]$Solo, [Alias("Wardrobe")][switch]$Species, [switch]$CharacterTour, [switch]$WildlifeRoster, [switch]$Landmarks, [switch]$Swimming, [switch]$ChaosHall, [switch]$Armor, [switch]$Light, [switch]$Storage, [switch]$HostMenu, [switch]$BankInteriors, [switch]$Cooking, [switch]$Underworld, [switch]$Screech, [switch]$Inventory, [switch]$Vault, [switch]$Justice, [switch]$OrderCrown, [switch]$MarketRow, [switch]$OutdoorSkills, [switch]$NoBuild, [string]$ArtifactsPath)
+param([Parameter(Mandatory)][string]$Output, [switch]$Network, [switch]$Combat, [switch]$Sparring, [switch]$Law, [switch]$Plots, [switch]$Travel, [switch]$Vendor, [switch]$Survival, [switch]$Digging, [switch]$Towns, [switch]$Wildlife, [switch]$Clans, [switch]$Rally, [switch]$Lan, [switch]$Interface, [switch]$Controls, [switch]$Recovery, [switch]$Doors, [switch]$Solo, [Alias("Wardrobe")][switch]$Species, [switch]$CharacterTour, [switch]$WildlifeRoster, [switch]$Landmarks, [switch]$Swimming, [switch]$ChaosHall, [switch]$Armor, [switch]$Light, [switch]$Storage, [switch]$HostMenu, [switch]$BankInteriors, [switch]$Cooking, [switch]$Underworld, [switch]$Screech, [switch]$Inventory, [switch]$Vault, [switch]$Justice, [switch]$OrderCrown, [switch]$MarketRow, [switch]$OutdoorSkills, [switch]$PlotShop, [switch]$NoBuild, [string]$ArtifactsPath)
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot '../preview'
 if (!$NoBuild) {
@@ -22,6 +22,7 @@ $exe = if ($ArtifactsPath) {
 if (!(Test-Path -LiteralPath $exe)) { throw 'Preview executable is missing. Build the preview first.' }
 $mode = if ($MarketRow) { '--capture-market-row' }
 elseif ($OutdoorSkills) { '--capture-outdoor-skills' }
+elseif ($PlotShop) { '--capture-plot-shop' }
 elseif ($OrderCrown) { '--capture-order-crown' }
 elseif ($Justice) { '--capture-justice' }
 elseif ($Vault) { '--capture-vault' }

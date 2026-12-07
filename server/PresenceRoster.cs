@@ -234,6 +234,12 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 fighter.Notice = construction.Trade(fighter.PublicId, Location(fighter.Pose), intent);
             return;
         }
+        if (intent is CombatIntent.VendorListGoods or CombatIntent.VendorWithdrawGoods or CombatIntent.VendorBuyGoods)
+        {
+            if (fighter.CastAt == 0 && fighter.Recall is null)
+                fighter.Notice = construction.TradeGoods(fighter.PublicId, Location(fighter.Pose), intent, text);
+            return;
+        }
         if (intent is >= CombatIntent.Mark1 and <= CombatIntent.Cleanse)
         {
             ApplyTravelIntent(fighter, intent, now);
