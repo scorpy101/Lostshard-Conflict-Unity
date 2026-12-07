@@ -11,6 +11,8 @@ The standalone C#/.NET 10 client and server are in this folder. The Minecraft se
 
 See [README.md](README.md) for controls, [DESIGN.md](DESIGN.md) for the broader design, and [CODE-GUIDE.md](CODE-GUIDE.md) for working on the code yourself.
 
+The December 7 package passed a fresh solo launch, claiming and building, and reopening the save with progress intact. The desktop shortcut also opened the game and exited cleanly. The hosted smoke test admitted a guest, checked guest permissions and all three camera views, and reached Chaos. The hosted Order bank step still needs investigation. Its coordinate teleport was rejected as unsafe. Start the next check by walking in from the plaza with a real hosted client and verifying that the server recognizes the customer at the counter.
+
 ## Current playtest
 
 - Use protocol 45 on both the client and server. The sky follows the server's 20-minute cycle. Wildlife is distributed across the map, with additional monsters outside towns at night.
