@@ -14,6 +14,8 @@ Install the .NET 10 SDK, then open this standalone folder in File Explorer.
 
 Solo worlds are saved per profile in `%LOCALAPPDATA%\LostshardStandalone\solo`. Multiplayer saves are separate. To start a new solo world, launch the preview with `--profile fresh` or another unused ASCII profile name.
 
+Drag items between pack slots to move or swap them. Pack positions are saved with your profile. Select an item and click **Drop item** to drop one, or drag the stack onto that button. The bag can be picked up with **E**.
+
 The desktop launcher writes each session to a dated folder in **Logs** inside the standalone game folder. Start with **launcher.log** for a startup failure and **game-errors.log** for a crash or an error while opening a solo or hosted world. Build output is saved separately for the client and server.
 
 Order has a light-and-dark central stair, an elevated garden, and the original wall footprint and corner towers. The taller walls follow the wider outline of the same four-gate layout and retain the original blue ORDER lettering. Chaos has an underground refuge, a three-dimensional skull with lava spilling from both eyes, the Cake Tree, its original blackstone approach, and part of the original underground hall. Bunt and Marvin are on the main cavern floor. Follow the lit routes to either exit. Bunt's smithy and Marvin's magic shop use the existing workbench and vendor rules.
@@ -21,6 +23,8 @@ Order has a light-and-dark central stair, an elevated garden, and the original w
 ## Multiplayer playtest
 
 Choose **Host Server** on the character screen to start a private LAN server. Use **Join my server** to enter. Other players on your network can use **Join with LAN invite** with the displayed address and invitation. The host profile has operator access. Type **/tp chaos** or **/tp order** in game, or use the town buttons under **Inventory → Operator**.
+
+Operators include the owner of a solo world. Use **/give self feather 5**, **/give self arrows 12**, or **/give self cooked_fish 3** to supply a playtest.
 
 The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and town vendors use lower-detail versions of the same models, with role gear and floating titles.
 
@@ -47,6 +51,7 @@ Use **Join with LAN invite** for the menu-hosted server and **Join local server*
 | Enter, / | Open public chat or open the same input with a slash for commands |
 | F2, F5, Esc | Toggle starter hints, switch camera, close a panel or open the game menu |
 | F3 | Show or hide X, Y, and Z world coordinates |
+| Q, Ctrl+Q | Drop one selected item or the whole stack. Press E near the dropped bag to pick it up |
 
 ### Private LAN playtest
 

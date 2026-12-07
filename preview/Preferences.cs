@@ -13,7 +13,9 @@ internal sealed partial class Preview
     private sealed record PlayerOptions(double Sensitivity = 1, double FieldOfView = 73, double Volume = 0.65,
         bool InvertY = false, bool ShowControls = false, Key Sprint = Key.LeftShift, Key Crouch = Key.LeftCtrl,
         bool ShortView = false, bool ShowFps = false, bool SmoothEdges = false);
-    private sealed record PreferenceFile(PlayerOptions Options, Slot[] Hotbar, int? Species = null, [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int[]? Appearance = null);
+    private sealed record PreferenceFile(PlayerOptions Options, Slot[] Hotbar, int? Species = null,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        int[]? Appearance = null, Item[]? PackSlots = null);
     private enum AudioCue { Jump, Strike, Spell, Block, Impact, Hurt, Splash }
     private PlayerOptions options = new(ShortView: System.Windows.Media.RenderCapability.Tier == 0);
     private string? preferencePath, worldHotbarPath;
@@ -49,6 +51,7 @@ internal sealed partial class Preview
                     Crouch = CanRebindMovement(values.Crouch) && values.Sprint != values.Crouch ? values.Crouch : Key.LeftCtrl
                 };
             quickSlots = profileHotbar = ValidHotbar(saved.Hotbar);
+            packSlots = ValidPackSlots(saved.PackSlots);
             var formerSpecies = saved.Appearance is { Length: > 11 } appearance ? appearance[11] : 0;
             species = (AdventurerSpecies)Math.Clamp(saved.Species ?? formerSpecies, 0, SpeciesNames.Length - 1);
             ApplyGraphicsOptions();
@@ -91,7 +94,7 @@ internal sealed partial class Preview
             return;
         try
         {
-            var file = new PreferenceFile(options, profileHotbar ?? quickSlots, (int)species);
+            var file = new PreferenceFile(options, profileHotbar ?? quickSlots, (int)species, PackSlots: packSlots);
             if (worldHotbarPath is { } path)
             {
                 File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(quickSlots));
@@ -242,7 +245,7 @@ internal sealed partial class Preview
     private static bool CanRebindMovement(Key key) => Enum.IsDefined(key) &&
         key is not (Key.W or Key.A or Key.S or Key.D or Key.Space or Key.I or Key.E or Key.Escape
             or Key.System or Key.None or Key.M or Key.C or Key.P or Key.H or Key.F or Key.N or Key.J or Key.K
-            or Key.G or Key.B or Key.V or Key.T or Key.L or Key.R or Key.F2 or Key.F3 or Key.F5 or Key.Oem2) &&
+            or Key.G or Key.B or Key.V or Key.T or Key.L or Key.R or Key.Q or Key.F2 or Key.F3 or Key.F5 or Key.Oem2) &&
         !(key >= Key.D0 && key <= Key.D9);
 
     private void PlayCue(AudioCue cue)

@@ -77,6 +77,15 @@ internal sealed partial class Preview
                     SetHotbarSlot(8);
                     HandleCommand("/bind firebolt");
                 }
+                if (frame == 22)
+                {
+                    var stoneSlot = Array.IndexOf(packSlots, Item.Stone);
+                    Drop("Empty pack slot 24", new DataObject(ItemDrag, (byte)Item.Stick));
+                    Drop("Stone", new DataObject(ItemDrag, (byte)Item.Stick));
+                    if (packSlots[stoneSlot] != Item.Stick || packSlots[23] != Item.Stone ||
+                        ItemCount(Item.Stick) != 3 || ItemCount(Item.Stone) != 5)
+                        throw new InvalidOperationException("Moving or swapping pack slots lost an item or changed its quantity.");
+                }
                 if (frame == 27)
                 {
                     Drop("Hotbar slot 4", new DataObject(SlotDrag, 8));
@@ -95,6 +104,27 @@ internal sealed partial class Preview
                     UpdateInventory();
                     FindCaptureButton(inventoryPanel, "4 wooden planks");
                 }
+                if (frame == 34)
+                {
+                    HandleCommand("/give self feather 5");
+                    var grant = ExchangeCaptureAction().Combat;
+                    if (!grant.IsOperator || grant.Hunt.Feathers != 5)
+                        throw new InvalidOperationException("The solo owner could not grant feathers.");
+                }
+                if (frame == 36)
+                {
+                    Drop("Drop item", new DataObject(ItemDrag, (byte)Item.Feathers));
+                    var drop = ExchangeCaptureAction(CombatNotice.ItemDropped).Combat;
+                    if (drop.Hunt.Feathers != 0 || !drop.Bank.NearbySupplies)
+                        throw new InvalidOperationException("Dropping a stack did not leave a recoverable bag.");
+                }
+                if (frame == 38)
+                {
+                    QueueCombat(CombatIntent.RecoverGold);
+                    var recovered = ExchangeCaptureAction(CombatNotice.PurseRecovered).Combat;
+                    if (recovered.Hunt.Feathers != 5 || recovered.Bank.NearbySupplies)
+                        throw new InvalidOperationException("Recovering a bag did not restore the exact dropped amount.");
+                }
                 if (frame == 47)
                 {
                     PressCaptureButton("4 wooden planks");
@@ -112,6 +142,9 @@ internal sealed partial class Preview
                     ExchangeCaptureAction();
                     if (quickSlots[3] != new Slot(Item.Stick, "Firebolt") || survivalStatus.TimberBlocks != 4)
                         throw new InvalidOperationException("The named world did not retain crafting and its hotbar.");
+                    var preferences = JsonSerializer.Deserialize<PreferenceFile>(File.ReadAllText(preferencePath))!;
+                    if (preferences.PackSlots?[23] != Item.Stone || huntStatus.Feathers != 5)
+                        throw new InvalidOperationException("Pack placement or the recovered stack did not survive a reload.");
                     ToggleInventory();
                 }
 

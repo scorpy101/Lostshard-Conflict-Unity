@@ -83,7 +83,7 @@ if (soloOwner.HasValue || managedHost)
 
 var construction = new ConstructionStore(savePath);
 
-var roster = new PresenceRoster(construction, hillSeconds: hillSeconds, operators: operators);
+var roster = new PresenceRoster(construction, hillSeconds: hillSeconds, operators: operators, soloOperator: soloOwner);
 
 using var lan = enableLan ? new LanHost() : null;
 var listener = new TcpListener(bind, soloOwner.HasValue ? 0 : Handshake.Port);

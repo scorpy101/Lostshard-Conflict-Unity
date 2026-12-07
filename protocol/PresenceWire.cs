@@ -45,7 +45,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftTerracotta, EatBerries, DepositGold, WithdrawGold, RecoverGold, LootCreature, LearnMend, Mend,
     ClanFound, ClanInvite, ClanAccept, ClanDecline, ClanLeave, ClanMakeHeadquarters, HillClaim, Teleport, LowerSwordsmanship, LowerMagery, ChopTree, LootTree, CraftSticks, CraftWoodenAxe, CraftWoodenPick, CraftWoodenSword,
     CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
-    CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion }
+    CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -57,7 +57,8 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     ClanNeedsPlot, ClanHeadquartersSet, HillStandOnPoint, HillNeedsClan, HillOccupied,
     HillClaimStarted, HillClaimBroken, HillClaimScored, HillWon, Rallied, RallyLost, Teleported, NoFeather, NoTeleportPath, SkillLowered, SkillAtZero, TreeChopped, TreeTopFell, TreeFelled, TimberCollected, LootAlreadyOwned, HarvestNeedStonePick, FistHit, ToolHit, MiningChipped, ChaosHallEntered, ChaosHallLeft, ChaosStairRequired, ArmorEquipped, ArmorRemoved, LightLearned, LightLocked, LightCast, NeedCoal, LightCooldown, FireDoused, CampfireRequired, MeatCooked, MeatEaten, ScreechLearned, ScreechLocked, ScreechCast, ScreechCooldown, ScreechNeedsReagents, GuardCalled, GuardNeedsOrder, GuardNeedsLawful, GuardNoEnemy, TownPurchase, AteStew, NameRegistered, NameRejected,
     ArrowHit, ArrowFired, NeedArrows, FishingNeedsWater, FishingCast, FishCaught, FishMissed, FishCooked, FishEaten,
-    CreatureTamed, TameNeedsBerries, TameNeedsAnimal, CompanionReleased, AlreadyHasCompanion }
+    CreatureTamed, TameNeedsBerries, TameNeedsAnimal, CompanionReleased, AlreadyHasCompanion,
+    ItemDropped, NothingToDrop, DropNeedsGround, TooManyDrops }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default);

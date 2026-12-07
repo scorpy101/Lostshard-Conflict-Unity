@@ -22,6 +22,9 @@ internal sealed partial class Preview
     private int activeSlot;
     private Item pickedItem;
     private int packPage;
+    private const int PackPageSize = 24;
+    private const int PackSlotCount = 2 * PackPageSize;
+    private Item[] packSlots = new Item[PackSlotCount];
     private readonly (Slot Slot, int Count)[] drawnHotbar = new (Slot, int)[9];
     private int drawnActiveSlot = -1;
     private const string ItemDrag = "Lostshard.Item";
@@ -35,7 +38,6 @@ internal sealed partial class Preview
 
     private UIElement BuildItemGrid()
     {
-        const int packPageSize = 24;
         var pack = new StackPanel();
         var header = new DockPanel();
         var pager = new MenuPager("pack", packPage);
@@ -50,7 +52,8 @@ internal sealed partial class Preview
         };
         pack.Children.Add(grid);
         System.Windows.Automation.AutomationProperties.SetName(grid, "Pack");
-        var stockedItems = Enum.GetValues<Item>().Where(item => ItemCount(item) > 0).ToArray();
+        PopulatePackSlots();
+        var lastStocked = Array.FindLastIndex(packSlots, item => ItemCount(item) > 0);
         pager.PageChanged += Fill;
         Fill();
         return pack;
@@ -58,30 +61,76 @@ internal sealed partial class Preview
         void Fill()
         {
             grid.Children.Clear();
-            var start = pager.Start(stockedItems.Length, packPageSize);
+            var start = pager.Start(lastStocked + 1, PackPageSize);
             packPage = pager.Page;
-            foreach (var item in stockedItems.Skip(start).Take(packPageSize))
+            for (var index = start; index < start + PackPageSize; index++)
             {
+                var target = index;
+                var item = packSlots[index];
                 var amount = ItemCount(item);
-                var button = SlotButton("", pickedItem == item);
-                button.Content = ItemTile(item, amount, available: amount > 0);
-                button.ToolTip = $"{ItemName(item)} × {amount}";
-                System.Windows.Automation.AutomationProperties.SetName(button, ItemName(item));
+                var button = SlotButton("", amount > 0 && pickedItem == item);
+                button.Tag = new DropZone(data => DraggedItem(data).HasValue || DraggedSlot(data).HasValue,
+                    data => MovePackItem(target, data));
                 button.MinHeight = 40;
-                InventorySource(button, new DataObject(ItemDrag, (byte)item), () => ItemTile(item, amount, true), () =>
+                if (amount == 0)
                 {
-                    pickedItem = pickedItem == item ? Item.Empty : item;
-                    UpdateInventory();
-                });
+                    System.Windows.Automation.AutomationProperties.SetName(button, $"Empty pack slot {index + 1}");
+                }
+                else
+                {
+                    button.Content = ItemTile(item, amount, available: true);
+                    button.ToolTip = $"{ItemName(item)} × {amount}";
+                    System.Windows.Automation.AutomationProperties.SetName(button, ItemName(item));
+                    InventorySource(button, new DataObject(ItemDrag, (byte)item), () => ItemTile(item, amount, true), () =>
+                    {
+                        pickedItem = pickedItem == item ? Item.Empty : item;
+                        UpdateInventory();
+                    });
+                }
                 grid.Children.Add(button);
             }
-            while (grid.Children.Count < packPageSize)
-                grid.Children.Add(new Border
-                {
-                    Margin = new Thickness(1), MinWidth = 44, MinHeight = 40, BorderThickness = new Thickness(1),
-                    BorderBrush = Brush("#384E51"), Background = Brush("#23353B"), CornerRadius = new CornerRadius(3)
-                });
         }
+    }
+
+    private void PopulatePackSlots()
+    {
+        foreach (var item in Enum.GetValues<Item>())
+        {
+            if (ItemCount(item) == 0 || Array.IndexOf(packSlots, item) >= 0)
+                continue;
+            var slot = Array.IndexOf(packSlots, Item.Empty);
+            if (slot >= 0)
+                packSlots[slot] = item;
+        }
+    }
+
+    private void MovePackItem(int target, IDataObject data)
+    {
+        if (DraggedItem(data) is not { } item)
+        {
+            ApplyPackDrop(data);
+            return;
+        }
+        var source = Array.IndexOf(packSlots, item);
+        if (source >= 0 && source != target)
+        {
+            (packSlots[source], packSlots[target]) = (packSlots[target], packSlots[source]);
+            pickedItem = Item.Empty;
+            SavePreferences();
+        }
+        UpdateInventory();
+    }
+
+    private static Item[] ValidPackSlots(Item[]? saved)
+    {
+        var slots = new Item[PackSlotCount];
+        if (saved is null)
+            return slots;
+        var seen = new HashSet<Item>();
+        for (var i = 0; i < Math.Min(saved.Length, slots.Length); i++)
+            if (saved[i] != Item.Empty && Enum.IsDefined(saved[i]) && seen.Add(saved[i]))
+                slots[i] = saved[i];
+        return slots;
     }
 
     private UIElement BuildHotbarEditor()
@@ -151,6 +200,13 @@ internal sealed partial class Preview
 
     private Item? DraggedItem(IDataObject item) => item.GetData(ItemDrag) is byte value &&
         Enum.IsDefined((Item)value) && (Item)value != Item.Empty && ItemCount((Item)value) > 0 ? (Item)value : null;
+
+    private void DropCarriedItem(Item item, bool stack)
+    {
+        if (!networked || item == Item.Empty || ItemCount(item) == 0)
+            return;
+        QueueCombat(CombatIntent.DropItem, $"{item} {(stack ? ItemCount(item) : 1)}");
+    }
 
     private static readonly ControlTemplate slotTemplate = CreateSlotTemplate();
     private static readonly ControlTemplate gameButtonTemplate = CreateSlotTemplate(new Thickness(9, 6, 9, 6));

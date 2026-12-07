@@ -86,6 +86,8 @@ internal sealed partial class Preview
             refreshAfterDrop = true;
             return;
         }
+        if (ItemCount(pickedItem) == 0)
+            pickedItem = Item.Empty;
         var restoreSearch = recipeSearchInput?.IsKeyboardFocusWithin == true;
         var searchCaret = restoreSearch ? recipeSearchInput!.CaretIndex : 0;
         plotManagement = false;
@@ -130,10 +132,33 @@ internal sealed partial class Preview
         hotbarHeading.Margin = new Thickness(0, 3, 0, 0);
         pack.Children.Add(hotbarHeading);
         pack.Children.Add(BuildHotbarEditor());
-        var hint = Label(pickedItem == Item.Empty ? "Drag items to any slot. Drag a shortcut back here to clear it." :
-            $"Choose a slot for {ItemName(pickedItem)}.", 12, "#C3CFD8");
+        var packActions = new DockPanel();
+        if (networked)
+        {
+            var drop = GameButton("Drop item");
+            System.Windows.Automation.AutomationProperties.SetName(drop, "Drop item");
+            drop.Margin = new Thickness(6, 0, 4, 0);
+            drop.ToolTip = "Click with a pack item selected to drop one, or drag a stack here.";
+            drop.Tag = new DropZone(data => DraggedItem(data).HasValue, data =>
+            {
+                if (DraggedItem(data) is { } item)
+                    DropCarriedItem(item, stack: true);
+            });
+            drop.Click += (_, _) =>
+            {
+                if (pickedItem == Item.Empty)
+                    ShowCommandNotice("Select an item from your pack or drag it to Drop item.");
+                else
+                    DropCarriedItem(pickedItem, stack: false);
+            };
+            DockPanel.SetDock(drop, Dock.Right);
+            packActions.Children.Add(drop);
+        }
+        var hint = Label(pickedItem == Item.Empty ? "Drag to move or swap. Drag a hotbar shortcut back to clear it." :
+            $"{ItemName(pickedItem)} selected. Assign a hotbar slot or drop it.", 11, "#C3CFD8");
         hint.TextWrapping = TextWrapping.Wrap;
-        pack.Children.Add(hint);
+        packActions.Children.Add(hint);
+        pack.Children.Add(packActions);
         if (survivalStatus.Armor != ArmorState.None)
         {
             var action = survivalStatus.Armor == ArmorState.Worn ? "Remove iron brigandine" : "Equip iron brigandine";

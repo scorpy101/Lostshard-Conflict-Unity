@@ -69,6 +69,35 @@ internal sealed partial class ConstructionStore
         }
     }
 
+    public CombatNotice DropItem(Guid who, TravelPoint position, string selection)
+    {
+        var parts = selection.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !byte.TryParse(parts[1], out var quantity) || quantity == 0)
+            return CombatNotice.NothingToDrop;
+        lock (gate)
+        {
+            if (!CanLand(position))
+                return CombatNotice.DropNeedsGround;
+            if (purses.Count >= MaxPurses)
+                return CombatNotice.TooManyDrops;
+            var profile = Profile(who);
+            if (!ChangeCarriedItem(profile, parts[0], -quantity, out var remaining, out var removed) || removed == 0)
+                return CombatNotice.NothingToDrop;
+
+            if (!ChangeCarriedItem(Profile(Guid.Empty), parts[0], -removed, out var dropped, out var packed) ||
+                packed != -removed)
+                return CombatNotice.NothingToDrop;
+            var supplies = new LootSupplies(dropped.Survival ?? EmptyPack, dropped.RuneDust, dropped.Feathers,
+                dropped.Petals, dropped.MendScrolls, dropped.Embers, dropped.LightScrolls, dropped.ScreechScrolls);
+            var purse = new DroppedPurse(Guid.NewGuid(), position, 0, supplies);
+            purses.Add(purse.Id, purse);
+            if (ReplaceProfile(remaining))
+                return CombatNotice.ItemDropped;
+            purses.Remove(purse.Id);
+            return CombatNotice.TravelSaveFailed;
+        }
+    }
+
     private CombatNotice RecoverBelongings(TravelProfile profile, TravelPoint location)
     {
         var purse = FindPurse(location, 2.4);

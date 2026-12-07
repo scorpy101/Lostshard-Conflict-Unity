@@ -167,6 +167,11 @@ internal sealed partial class Preview
                 ToggleCoordinates();
                 e.Handled = true;
                 break;
+            case Key.Q when networked:
+                DropCarriedItem(inventoryOpen ? pickedItem : quickSlots[activeSlot].Item,
+                    stack: (Keyboard.Modifiers & ModifierKeys.Control) != 0);
+                e.Handled = true;
+                break;
             case Key.F5 when !inventoryOpen:
                 ToggleCamera();
                 break;

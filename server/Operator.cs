@@ -3,9 +3,12 @@ using Lostshard.Protocol;
 
 internal sealed partial class PresenceRoster
 {
+    private bool IsOperator(Fighter fighter) =>
+        soloOperator == fighter.PublicId || operators?.Contains(fighter.Pose.Id) == true;
+
     private string ExecuteOperator(Fighter actor, string command, long now)
     {
-        if (operators?.Contains(actor.Pose.Id) != true)
+        if (!IsOperator(actor))
             return "Operator permission required.";
         var parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length == 0)
@@ -79,50 +82,86 @@ internal sealed partial class ConstructionStore
     {
         lock (gate)
         {
-            var profile = Profile(player);
-            var pack = profile.Survival ?? EmptyPack;
-            byte Add(byte current, int maximum = MaterialLimit) => (byte)Math.Min(maximum, current + quantity);
-            var key = name.Replace("_", "").ToLowerInvariant() switch
-            {
-                "woodenpickaxe" => "woodenpick", "stonepickaxe" => "stonepick", "copperpickaxe" => "copperpick",
-                "woodenplank" or "woodenplanks" => "planks", "woodendoor" or "woodendoors" => "doors",
-                "stick" => "sticks", "stoneblock" => "stoneblocks", var exact => exact
-            };
-            var tool = Enum.TryParse<ToolsOwned>(key, true, out var known) && Enum.IsDefined(known)
-                ? known : ToolsOwned.None;
-            if (tool != ToolsOwned.None)
-                pack = pack with { Tools = pack.Tools | tool };
-            else
-            {
-                switch (key)
-                {
-                    case "sticks": pack = pack with { Branches = Add(pack.Branches) }; break;
-                    case "planks": pack = pack with { TimberBlocks = Add(pack.TimberBlocks) }; break;
-                    case "stoneblocks": pack = pack with { StoneBlocks = Add(pack.StoneBlocks) }; break;
-                    case "terracotta": pack = pack with { TerracottaBlocks = Add(pack.TerracottaBlocks) }; break;
-                    case "campfire": pack = pack with { Campfires = Add(pack.Campfires) }; break;
-                    case "rawmeat": pack = pack with { RawMeat = Add(pack.RawMeat) }; break;
-                    case "cookedmeat": pack = pack with { CookedMeat = Add(pack.CookedMeat) }; break;
-                    case "chest" or "chests": pack = pack with { Chests = Add(pack.Chests) }; break;
-                    case "doors": pack = pack with { Doors = Add(pack.Doors) }; break;
-                    case "timber": pack = pack with { Timber = Add(pack.Timber) }; break;
-                    case "stone": pack = pack with { Stone = Add(pack.Stone) }; break;
-                    case "copper": pack = pack with { Copper = Add(pack.Copper) }; break;
-                    case "coal": pack = pack with { Coal = Add(pack.Coal) }; break;
-                    case "screechscroll": profile = profile with { ScreechScrolls = Add(profile.ScreechScrolls, byte.MaxValue) }; break;
-                    case "lightscroll": profile = profile with { LightScrolls = Add(profile.LightScrolls, byte.MaxValue) }; break;
-                    case "iron": pack = pack with { Iron = Add(pack.Iron) }; break;
-                    case "clay": pack = pack with { Clay = Add(pack.Clay) }; break;
-                    case "berries": pack = pack with { Berries = Add(pack.Berries) }; break;
-                    case "feathers": profile = profile with { Feathers = Add(profile.Feathers, 40) }; break;
-                    case "petals": profile = profile with { Petals = Add(profile.Petals, 40) }; break;
-                    case "mendscroll" or "mendscrolls": profile = profile with { MendScrolls = Add(profile.MendScrolls) }; break;
-                    case "embers": profile = profile with { Embers = Add(profile.Embers, EmberLimit) }; break;
-                    case "runedust": profile = profile with { RuneDust = Add(profile.RuneDust, MaxOwnedDust - profile.VendorStock) }; break;
-                    default: return "Unknown item. Try planks, sticks, doors, woodenaxe, or stonepick.";
-                }
-            }
-            return ReplaceProfile(profile with { Survival = pack }) ? $"Granted {name} within pack limits." : "The grant could not be saved.";
+            if (!ChangeCarriedItem(Profile(player), name, quantity, out var changed, out var granted))
+                return "Unknown item. Try feather, arrows, cooked_fish, planks, or wooden_pickaxe.";
+            if (granted == 0)
+                return "The player already owns that tool or has a full stack.";
+            return ReplaceProfile(changed) ? $"Granted {granted} × {name}." : "The grant could not be saved.";
         }
+    }
+
+    private static bool ChangeCarriedItem(TravelProfile profile, string name, int quantity,
+        out TravelProfile changed, out int actual)
+    {
+        var pack = profile.Survival ?? EmptyPack;
+        var delta = 0;
+        byte Add(byte current, int maximum = MaterialLimit)
+        {
+            var next = (byte)(quantity > 0 ? Math.Max(current, Math.Min(maximum, current + quantity))
+                : Math.Max(0, current + quantity));
+            delta = next - current;
+            return next;
+        }
+
+        var key = name.Replace("_", "").ToLowerInvariant() switch
+        {
+            "woodenpickaxe" => "woodenpick", "stonepickaxe" or "pick" => "stonepick",
+            "copperpickaxe" => "copperpick", "axe" => "stoneaxe", "sword" => "stonesword",
+            "woodenplank" or "woodenplanks" or "plank" or "timberblock" => "planks",
+            "woodendoor" or "woodendoors" or "door" => "doors",
+            "stick" or "branch" or "branches" => "sticks", "stoneblock" => "stoneblocks",
+            "feather" => "feathers", "petal" or "mendpetal" => "petals", "ember" => "embers",
+            "arrow" => "arrows", "mushroomstew" => "stew", "storagechest" => "chest",
+            "lightscrolls" => "lightscroll", "screechscrolls" => "screechscroll",
+            var exact => exact
+        };
+        var tool = key.Length > 0 && char.IsAsciiLetter(key[0]) && Enum.TryParse<ToolsOwned>(key, true, out var known) &&
+            Enum.IsDefined(known) ? known : ToolsOwned.None;
+        if (tool != ToolsOwned.None)
+        {
+            var owned = (pack.Tools & tool) != 0;
+            delta = quantity > 0 ? (owned ? 0 : 1) : (owned ? -1 : 0);
+            pack = pack with { Tools = quantity > 0 ? pack.Tools | tool : pack.Tools & ~tool };
+        }
+        else
+        {
+            switch (key)
+            {
+                case "sticks": pack = pack with { Branches = Add(pack.Branches) }; break;
+                case "planks": pack = pack with { TimberBlocks = Add(pack.TimberBlocks) }; break;
+                case "stoneblocks": pack = pack with { StoneBlocks = Add(pack.StoneBlocks) }; break;
+                case "terracotta": pack = pack with { TerracottaBlocks = Add(pack.TerracottaBlocks) }; break;
+                case "campfire": pack = pack with { Campfires = Add(pack.Campfires) }; break;
+                case "rawmeat": pack = pack with { RawMeat = Add(pack.RawMeat) }; break;
+                case "cookedmeat": pack = pack with { CookedMeat = Add(pack.CookedMeat) }; break;
+                case "rawfish": pack = pack with { RawFish = Add(pack.RawFish) }; break;
+                case "cookedfish": pack = pack with { CookedFish = Add(pack.CookedFish) }; break;
+                case "stew": pack = pack with { Stew = Add(pack.Stew) }; break;
+                case "arrows": pack = pack with { Arrows = Add(pack.Arrows) }; break;
+                case "chest" or "chests": pack = pack with { Chests = Add(pack.Chests) }; break;
+                case "doors": pack = pack with { Doors = Add(pack.Doors) }; break;
+                case "timber": pack = pack with { Timber = Add(pack.Timber) }; break;
+                case "stone": pack = pack with { Stone = Add(pack.Stone) }; break;
+                case "copper": pack = pack with { Copper = Add(pack.Copper) }; break;
+                case "coal": pack = pack with { Coal = Add(pack.Coal) }; break;
+                case "screechscroll": profile = profile with { ScreechScrolls = Add(profile.ScreechScrolls, byte.MaxValue) }; break;
+                case "lightscroll": profile = profile with { LightScrolls = Add(profile.LightScrolls, byte.MaxValue) }; break;
+                case "iron": pack = pack with { Iron = Add(pack.Iron) }; break;
+                case "clay": pack = pack with { Clay = Add(pack.Clay) }; break;
+                case "berries": pack = pack with { Berries = Add(pack.Berries) }; break;
+                case "feathers": profile = profile with { Feathers = Add(profile.Feathers, 40) }; break;
+                case "petals": profile = profile with { Petals = Add(profile.Petals, 40) }; break;
+                case "mendscroll" or "mendscrolls": profile = profile with { MendScrolls = Add(profile.MendScrolls, byte.MaxValue) }; break;
+                case "embers": profile = profile with { Embers = Add(profile.Embers, EmberLimit) }; break;
+                case "runedust": profile = profile with { RuneDust = Add(profile.RuneDust, MaxOwnedDust - profile.VendorStock) }; break;
+                default:
+                    changed = profile;
+                    actual = 0;
+                    return false;
+            }
+        }
+        changed = profile with { Survival = pack };
+        actual = delta;
+        return true;
     }
 }

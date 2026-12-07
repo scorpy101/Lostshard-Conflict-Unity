@@ -13,10 +13,11 @@ See [README.md](README.md) for controls, [DESIGN.md](DESIGN.md) for the broader 
 
 ## Current playtest
 
-- Use protocol 39 on both the client and server. The sky follows the server's 20-minute cycle. Wildlife is distributed across the map, with additional monsters outside towns at night.
+- Use protocol 40 on both the client and server. The sky follows the server's 20-minute cycle. Wildlife is distributed across the map, with additional monsters outside towns at night.
 - Solo and multiplayer both require a player name tied to the profile identity. A name can change after 30 days.
 - All ten original skill names are trainable in the standalone build. Craft a bow and arrows for Archery. Craft a rod and reel in a river catch for Fishing. Crouch and offer berries to a hare or hen for Taming. Blacksmithy trains through equipment crafting and Survivalism through campfires and cooking. Further tuning and the original tier perks are open.
 - **Esc → Help** documents movement, both mouse buttons, crafting, building, spells, town services, and the new activities. Pack, hotbar, chest, and vault drags use an in-game icon and highlight valid destinations. Click-to-assign still works.
+- Pack stacks can be moved and swapped. The layout saves per profile. Select an item and click **Drop item** or press **Q** to drop one. Drag onto the button or use **Ctrl+Q** to drop a stack. **E** recovers the bag. Solo owners and multiplayer operators can use `/give self feather 5`, `/give self arrows 12`, or other item names.
 - The inventory fits the game window. Use page buttons for longer packs and recipe lists, and tabs for each section of Help. The four species are direct choices in the creator.
 - The home screen uses the original spiral artwork, a glowing geometric wordmark, and a live 3D character display. Drag over the character display to rotate it. The standalone client bundles Comfortaa for menus, HUD, and signs.
 - The client and server use the same triangulated ground heights. River tests cover the bridge deck and swimming across both banks. Chaos tests sample the cavern floor and traverse both exits in both directions.

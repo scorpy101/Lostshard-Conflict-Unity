@@ -1,7 +1,8 @@
 using System.Numerics;
 using Lostshard.Protocol;
 
-internal sealed partial class PresenceRoster(ConstructionStore construction, Func<long>? time = null, int hillSeconds = ClanRules.ClaimSeconds, HashSet<Guid>? operators = null)
+internal sealed partial class PresenceRoster(ConstructionStore construction, Func<long>? time = null,
+    int hillSeconds = ClanRules.ClaimSeconds, HashSet<Guid>? operators = null, Guid? soloOperator = null)
 {
     private const long CriminalDuration = 300_000;
     private const long AtonementDelay = 45_000;
@@ -96,7 +97,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadBank(fighter.PublicId, Location(fighter.Pose)),
                 construction.ReadHunt(fighter.PublicId, NearbyLoot(fighter) is not null),
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
-                operators?.Contains(fighter.Pose.Id) == true, fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
+                IsOperator(fighter), fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
                 now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now));
             fighter.Notice = CombatNotice.None;
             fighter.OperatorReply = "";
@@ -208,6 +209,12 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         {
             if (fighter.CastAt == 0 && fighter.Recall is null)
                 fighter.Notice = construction.Bank(fighter.PublicId, Location(fighter.Pose), intent);
+            return;
+        }
+        if (intent == CombatIntent.DropItem)
+        {
+            if (fighter.CastAt == 0 && fighter.Recall is null)
+                fighter.Notice = construction.DropItem(fighter.PublicId, Location(fighter.Pose), text);
             return;
         }
         if ((intent is >= CombatIntent.Harvest and <= CombatIntent.EatBerries) ||

@@ -36,12 +36,13 @@ internal sealed partial class Preview
         Section("Survival");
         Row("Left click", "Punch or swing. Hold on a tree or deposit with the right tool until it breaks. Cut the base to fell the whole tree.");
         Row("E", "Interact with doors, chests, merchants, and bankers. Pick up dropped timber and loot. Use the marked Chaos passages.");
-        Row("I", "Open your pack. Drag an item to any hotbar slot, or click the item and then a slot. Drag a shortcut back to the pack to clear it.");
+        Row("I", "Open your pack. Drag an item to move or swap it, or drag it to a hotbar slot. Drag a shortcut back to clear it.");
         Row("1–9 / Wheel", "Choose a hotbar slot. Right-click a slot in your inventory to clear its shortcut.");
         Row("C", "Open crafting. Search, choose a category, or use the page arrows. Turn timber into planks and sticks, then make wooden tools to gather stone.");
         Row("Right click", "Place a selected block, eat a selected food, learn from a scroll, or cast a spell bound to a stick.");
         Row("B / L", "Toggle build mode or view plot boundaries. Claim land from the inventory. You can build on unclaimed land and plots you have permission to edit.");
         Row("G / H", "Gather a resource you’re aiming at or eat berries.");
+        Row("Q / Ctrl+Q", "Drop one item or its whole stack. Press E near the bag to recover it.");
         Section("Outdoors");
         Row("Left click", "Shoot a bow with arrows in your pack. Craft arrows from sticks, stone, and feathers.");
         Row("Right click", "With a fishing rod, aim at the river to cast. Right-click again when the float dips and the bite prompt appears. Cook the catch at a campfire.");
