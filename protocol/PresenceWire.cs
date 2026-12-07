@@ -46,7 +46,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     ClanFound, ClanInvite, ClanAccept, ClanDecline, ClanLeave, ClanMakeHeadquarters, HillClaim, Teleport, LowerSwordsmanship, LowerMagery, ChopTree, LootTree, CraftSticks, CraftWoodenAxe, CraftWoodenPick, CraftWoodenSword,
     CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
-    VendorListGoods, VendorWithdrawGoods, VendorBuyGoods }
+    VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -63,7 +63,7 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     VendorGoodsMissing, VendorShelvesFull, BleedStarted, Bleeding, FistStun, Stunned, ArrowPierced, ArrowPushed }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
-    OutdoorStatus Outdoors = default);
+    OutdoorStatus Outdoors = default, string SkillReply = "");
 public readonly record struct TravelPoint(float X, float Y, float Z)
 {
     public bool IsValid => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) &&
@@ -200,8 +200,10 @@ public static class PresenceWire
         if (replySize != 0)
         {
             var opStart = treeStart + trees.Length * TreeBytes;
-            status = status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0,
-                OperatorReply = ClanRules.ReadName(payload.AsSpan(opStart + 1)) };
+            var reply = ClanRules.ReadName(payload.AsSpan(opStart + 1));
+            status = (payload[opStart] & 4) != 0
+                ? status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0, SkillReply = reply }
+                : status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0, OperatorReply = reply };
         }
         return new PresenceUpdate(players, status, creatures, trees, header[210]);
     }
@@ -229,7 +231,8 @@ public static class PresenceWire
         var creatureStart = HeaderBytes + players.Length * PoseBytes;
         var treeStart = creatureStart + creatures.Length * CreatureBytes;
         var opStart = treeStart + update.Trees.Length * TreeBytes;
-        var hasOperatorState = status.IsOperator || status.Creative || status.OperatorReply.Length != 0;
+        var skillReply = status.OperatorReply.Length == 0 && status.SkillReply.Length != 0;
+        var hasOperatorState = status.IsOperator || status.Creative || status.OperatorReply.Length != 0 || skillReply;
         var response = new byte[opStart + (hasOperatorState ? CommandBytes + 1 : 0)];
         response[0] = (byte)players.Length;
         response[1] = status.Health;
@@ -341,8 +344,8 @@ public static class PresenceWire
         response[199] = (byte)(survival.Doors | (hasOperatorState ? 128 : 0));
         if (hasOperatorState)
         {
-            response[opStart] = (byte)((status.IsOperator ? 1 : 0) | (status.Creative ? 2 : 0));
-            ClanRules.WriteName(response.AsSpan(opStart + 1), status.OperatorReply);
+            response[opStart] = (byte)((status.IsOperator ? 1 : 0) | (status.Creative ? 2 : 0) | (skillReply ? 4 : 0));
+            ClanRules.WriteName(response.AsSpan(opStart + 1), skillReply ? status.SkillReply : status.OperatorReply);
         }
         for (var i = 0; i < update.Trees.Length; i++)
         {

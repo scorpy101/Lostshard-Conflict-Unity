@@ -136,8 +136,12 @@ internal sealed partial class Preview
                 "Fishing" => $"{SkillTiers.FishPerCatch(at)} fish per catch · {SkillTiers.FishingBiteWindow(at) / 1000d:F2}s to reel in a bite.",
                 "Taming" => $"{SkillTiers.TamingBerryCost(at)} berries to approach and tame a hare or hen.",
                 "Magery" => $"Firebolt damage {23 + at} before other effects.",
-                "Blacksmithy" => "Craft stone or metal equipment to train this skill.",
-                _ => "Cook at a campfire or craft one to train this skill."
+                "Blacksmithy" => SkillTiers.CanSalvage(at)
+                    ? $"Salvage tools and packed armor at a workbench. Recover up to {SkillTiers.SalvageYield(4, at)} materials."
+                    : "Craft stone or metal equipment. Salvage unlocks at level 25.",
+                _ => SkillTiers.CanTrackPlayers(at) ? "Track creatures or other players."
+                    : SkillTiers.CanTrackCreatures(at) ? "Track nearby creatures. Player tracking unlocks at level 100."
+                    : "Cook at a campfire or craft one. Creature tracking unlocks at level 50."
             };
             var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
             var milestone = Label($"Level {SkillTiers.Level(at)}{(tier == currentTier ? " · Current" : "")}", 13, "#FBEBC9");
@@ -151,6 +155,21 @@ internal sealed partial class Preview
                 Padding = new Thickness(10, 2, 10, 2), CornerRadius = new CornerRadius(5),
                 Margin = new Thickness(0, 2, 0, 2), Child = row
             });
+        }
+        if (name == "Survivalism")
+        {
+            var actions = new UniformGrid { Rows = 1 };
+            if (SkillTiers.CanTrackCreatures(points))
+                AddInventoryAction(actions, "Track creatures", () => QueueCombat(CombatIntent.Track, "creatures"));
+            if (SkillTiers.CanTrackPlayers(points))
+                AddInventoryAction(actions, "Track players", () => QueueCombat(CombatIntent.Track, "players"));
+            panel.Children.Add(actions);
+        }
+        if (skillNotice.Length > 0)
+        {
+            var feedback = Label(skillNotice, 13, "#FFD597");
+            feedback.TextWrapping = TextWrapping.Wrap;
+            panel.Children.Add(feedback);
         }
         AddInventoryAction(panel, "Back to skills", () =>
         {
@@ -167,6 +186,11 @@ internal sealed partial class Preview
         var changed = current != combatSkills || status.TradeSkills != tradeSkills;
         combatSkills = current;
         tradeSkills = status.TradeSkills;
+        if (status.SkillReply.Length > 0)
+        {
+            skillNotice = status.SkillReply;
+            ShowCommandNotice(skillNotice);
+        }
         if (!skillsOpen)
             return;
         var notice = status.Notice switch
@@ -178,7 +202,7 @@ internal sealed partial class Preview
         };
         if (notice.Length > 0)
             skillNotice = notice;
-        if (changed || notice.Length > 0)
+        if (changed || notice.Length > 0 || status.SkillReply.Length > 0)
             OpenSkills();
     }
 }

@@ -30,6 +30,8 @@ To run a shop, stand on your claimed plot and open **V**. Choose an item, a quan
 
 Open **Inventory → Skills** and select a skill to see its perk at levels 0, 25, 50, 75, and 100. Combat skills share a point cap. Use the minus button beside a combat skill to free a point for training another one.
 
+At Survivalism level 50, enter **/track creatures** to get the direction of nearby tracks. At 100, use **/track players** or **/track player name**. At Blacksmithy level 25, stand beside a town workbench and use **/salvage** with an equipped tool to dismantle it and recover materials. Use **/salvage armor** for iron armor in your pack.
+
 The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and town vendors use lower-detail versions of the same models, with role gear and floating titles.
 
 The hosted world keeps the same save as the separate standalone server. Return to **Host Server** and select **Stop server**, or close the game to stop hosting. The command-line server still works independently through **Start-Server.cmd**. For a second client on the same PC, launch with a separate profile from a PowerShell window in this folder.

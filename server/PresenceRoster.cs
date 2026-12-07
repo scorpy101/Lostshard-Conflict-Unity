@@ -100,8 +100,11 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadHunt(fighter.PublicId, NearbyLoot(fighter) is not null),
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
                 IsOperator(fighter), fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
-                now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now));
+                now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now),
+                fighter.SkillReply);
             fighter.Notice = CombatNotice.None;
+            if (fighter.OperatorReply.Length == 0)
+                fighter.SkillReply = "";
             fighter.OperatorReply = "";
             return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now), skyPhase);
         }
@@ -201,6 +204,16 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         }
         if (fighter.Rally is not null && intent != CombatIntent.Dodge)
             return;
+        if (intent is CombatIntent.Track or CombatIntent.Salvage)
+        {
+            if (fighter.CastAt != 0 || fighter.Recall is not null)
+                fighter.SkillReply = "Finish the current cast first.";
+            else if (intent == CombatIntent.Track)
+                fighter.SkillReply = Track(fighter, text, now);
+            else
+                fighter.SkillReply = construction.Salvage(fighter.PublicId, Location(fighter.Pose), text);
+            return;
+        }
         if (intent is >= CombatIntent.ClanFound and <= CombatIntent.HillClaim)
         {
             ApplyClanIntent(fighter, intent, text, now);
@@ -545,6 +558,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public string Alias = "";
         public string? RegisteredName;
         public string OperatorReply = "";
+        public string SkillReply = "";
+        public long NextTrack;
         public bool Creative;
         public TravelPoint? Relocation;
 

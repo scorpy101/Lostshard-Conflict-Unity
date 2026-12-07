@@ -44,6 +44,11 @@ internal sealed partial class Preview : Window
             preview.CapturePlotShop(shopDirectory);
             return;
         }
+        if (args is ["--capture-skill-practice", var skillDirectory])
+        {
+            preview.CaptureSkillPractice(skillDirectory);
+            return;
+        }
         if (args is ["--capture-outdoor-skills", var outdoorDirectory])
         {
             preview.CaptureOutdoor(outdoorDirectory);

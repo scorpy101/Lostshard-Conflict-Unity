@@ -18,6 +18,13 @@ public static class SkillTiers
     public static int FishPerCatch(int points) => Tier(points) >= 2 ? 2 : 1;
     public static int TamingBerryCost(int points) => Tier(points) >= 2 ? 1 : 2;
     public static int FishingBiteWindow(int points) => 1800 + Level(points) * 5;
+    public static bool CanTrackCreatures(int points) => Tier(points) >= 2;
+    public static bool CanTrackPlayers(int points) => Tier(points) >= MaximumTier;
+    public static double TrackChance(int targetPoints) => Trackable[Tier(targetPoints)];
+    public static double TrackNoticeChance(int targetPoints) => Tier(targetPoints) * 0.20;
+    public static bool CanSalvage(int points) => Tier(points) > 0;
+    public static int SalvageYield(int originalCost, int points) => originalCost > 0
+        ? Math.Clamp(Tier(points) - 1, 1, Math.Max(1, originalCost - 1)) : 0;
 
     private static readonly double[] Bleed = [0, 0.05, 0.10, 0.15, 0.225];
     private static readonly double[] Stun = [0, 0.05, 0.10, 0.125, 0.15];
@@ -25,4 +32,5 @@ public static class SkillTiers
     private static readonly double[] Knockback = [0, 0.07, 0.10, 0.15, 0.20];
     private static readonly int[] AxeBonus = [0, 0, 3, 4, 5];
     private static readonly double[] TimberBonus = [0, 0.15, 0.30, 0.45, 0.65];
+    private static readonly double[] Trackable = [0.75, 0.60, 0.45, 0.35, 0.25];
 }

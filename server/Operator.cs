@@ -113,6 +113,7 @@ internal sealed partial class ConstructionStore
             "feather" => "feathers", "petal" or "mendpetal" => "petals", "ember" => "embers",
             "arrow" => "arrows", "mushroomstew" => "stew", "storagechest" => "chest",
             "lightscrolls" => "lightscroll", "screechscrolls" => "screechscroll",
+            "ironarmor" or "ironbrigandine" => "armor",
             var exact => exact
         };
         var tool = key.Length > 0 && char.IsAsciiLetter(key[0]) && Enum.TryParse<ToolsOwned>(key, true, out var known) &&
@@ -154,6 +155,13 @@ internal sealed partial class ConstructionStore
                 case "mendscroll" or "mendscrolls": profile = profile with { MendScrolls = Add(profile.MendScrolls, byte.MaxValue) }; break;
                 case "embers": profile = profile with { Embers = Add(profile.Embers, EmberLimit) }; break;
                 case "runedust": profile = profile with { RuneDust = Add(profile.RuneDust, MaxOwnedDust - profile.VendorStock) }; break;
+                case "armor" when quantity > 0:
+                    if (pack.Armor == ArmorState.None)
+                    {
+                        pack = pack with { Armor = ArmorState.Packed };
+                        delta = 1;
+                    }
+                    break;
                 default:
                     changed = profile;
                     actual = 0;

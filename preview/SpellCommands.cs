@@ -152,6 +152,28 @@ internal sealed partial class Preview
             _ = ChangeChest(ChestBlock.BankVault);
             return;
         }
+        if (networked && split[0].Equals("/track", StringComparison.OrdinalIgnoreCase))
+        {
+            QueueCombat(CombatIntent.Track, split.Length == 2 ? split[1] : "creatures");
+            return;
+        }
+        if (networked && (split[0].Equals("/salvage", StringComparison.OrdinalIgnoreCase) ||
+            split[0].Equals("/smelt", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (split.Length == 2 && !split[1].Equals("armor", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowCommandNotice("Equip the tool and type /salvage, or type /salvage armor.");
+                return;
+            }
+            var tool = HeldAppearance() switch
+            {
+                EquipmentLook.Bow => ToolsOwned.Bow,
+                EquipmentLook.FishingRod => ToolsOwned.FishingRod,
+                _ => SelectedTool
+            };
+            QueueCombat(CombatIntent.Salvage, split.Length == 2 ? "armor" : tool.ToString());
+            return;
+        }
         if (split[0] is "/gamemode" or "/give" or "/tp" or "/players")
         {
             if (networked)
