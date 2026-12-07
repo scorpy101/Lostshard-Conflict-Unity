@@ -46,7 +46,15 @@ public static class SurvivalRules
         ResourceKind.LooseStone or ResourceKind.Stone or ResourceKind.Coal => 6,
         ResourceKind.Copper => 8,
         ResourceKind.Iron => 10,
+        ResourceKind.Clay => 5,
         _ => 0
+    };
+    public static int MiningPower(ToolsOwned tool) => tool switch
+    {
+        ToolsOwned.WoodenPick => 2,
+        ToolsOwned.StonePick => 3,
+        ToolsOwned.CopperPick => 4,
+        _ => 1
     };
     public const ToolsOwned Picks = ToolsOwned.WoodenPick | ToolsOwned.StonePick | ToolsOwned.CopperPick;
     public static ReadOnlySpan<ToolRecipe> ToolRecipes => toolRecipes;

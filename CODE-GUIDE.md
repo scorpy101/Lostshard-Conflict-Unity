@@ -20,6 +20,8 @@ Use **Play Solo** to test gameplay with the real server rules. The game launches
 
 The desktop shortcut runs `Launch-Lostshard.vbs` and `Launch-Lostshard.ps1`. Open the newest dated folder in `Logs` for build output and runtime errors. `Start-Preview.cmd` shows the same kind of output in a terminal instead. The launcher builds from your current source, so take a checkpoint before starting a larger edit.
 
+Run `.\tools\Publish-Playtest.ps1` for a standalone playable checkpoint under `Checkpoints`. Open the resulting `Lostshard.Preview.exe` directly. That copy uses its included server and runs without rebuilding your source. Add `--profile workshop` when starting it from PowerShell to test separately from your usual profile.
+
 ## Where to make changes
 
 | Area | Start here |

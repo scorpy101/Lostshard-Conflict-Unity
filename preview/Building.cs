@@ -47,6 +47,9 @@ internal sealed partial class Preview
     private bool plotManagement;
     private int equippedMaterial;
     private FrameworkElement? packSurface;
+    private const int BlockStrikeIntervalMs = 330;
+    private bool repeatingBreak;
+    private long nextBlockStrike;
 
     private void ToggleInventory()
     {
@@ -283,6 +286,8 @@ internal sealed partial class Preview
         else if (e.ChangedButton != MouseButton.Right || IsBuildingBlockSelected)
         {
             var edited = EditBlock(e.ChangedButton == MouseButton.Right);
+            if (edited && networked && e.ChangedButton == MouseButton.Left)
+                repeatingBreak = true;
             if (!edited && networked && e.ChangedButton == MouseButton.Left && heldTool != ToolsOwned.None)
                 QueueCombat(CombatIntent.ToolStrike, heldTool.ToString());
         }
@@ -344,13 +349,14 @@ internal sealed partial class Preview
             var action = place ? BuildAction.Place : target.HitsBlock ? BuildAction.Remove : BuildAction.Dig;
             if (captureServer)
             {
-                var response = ReadFromCapture(action, block);
+                var response = place ? ReadFromCapture(action, block) :
+                    FinishCaptureBreak(action, block, LocalPose());
                 AcceptSnapshot(response);
                 ShowBuildNotice(action, response.Notice);
                 return response.Accepted;
             }
 
-            if (action == BuildAction.Dig &&
+            if (!creativeMode && action == BuildAction.Dig &&
                 (SelectedTool & SurvivalRules.Picks) == 0)
             {
                 ShowCommandNotice("Equip a pickaxe to dig.");
@@ -359,8 +365,11 @@ internal sealed partial class Preview
 
             if (!SubmitConstruction(action, block))
                 return false;
-            if (action == BuildAction.Dig)
-                BeginDigSwing();
+            if (!place)
+            {
+                nextBlockStrike = Environment.TickCount64 + BlockStrikeIntervalMs;
+                BeginBlockSwing();
+            }
             PlayCue(AudioCue.Block);
             return true;
         }
@@ -373,6 +382,19 @@ internal sealed partial class Preview
         SaveConstruction();
         DrawConstruction();
         return true;
+    }
+
+    private void RepeatBlockBreak()
+    {
+        if (!repeatingBreak)
+            return;
+        if (Mouse.LeftButton != MouseButtonState.Pressed || !buildMode)
+        {
+            repeatingBreak = false;
+            return;
+        }
+        if (!networkBusy && Environment.TickCount64 >= nextBlockStrike && !EditBlock(place: false))
+            repeatingBreak = false;
     }
 
     private Vector3D LookDirection() => new(Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch),

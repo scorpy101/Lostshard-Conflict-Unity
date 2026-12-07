@@ -269,6 +269,8 @@ internal sealed partial class Preview
 
     private void SetHotbarSlot(int index)
     {
+        if (activeSlot != index)
+            repeatingBreak = false;
         activeSlot = index;
         var item = quickSlots[index].Item;
         var material = BuildingMaterial(item);
@@ -368,7 +370,8 @@ internal sealed partial class Preview
         }
         if (button == MouseButton.Left && networked && AimResource() is { } node)
         {
-            repeatingMining = NeedsPick(node.Kind) && (SelectedTool & SurvivalRules.Picks) != 0;
+            repeatingMining = SurvivalRules.MiningHardness(node.Kind) > 0 &&
+                (!NeedsPick(node.Kind) || (SelectedTool & SurvivalRules.Picks) != 0);
             QueueHarvest();
             return true;
         }

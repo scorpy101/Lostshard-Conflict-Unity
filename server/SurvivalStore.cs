@@ -123,7 +123,7 @@ internal sealed partial class ConstructionStore
             if (hardness > 0)
             {
                 var (damage, lastStrike) = miningCuts[item.Index];
-                var strength = held == ToolsOwned.CopperPick ? 4 : held == ToolsOwned.StonePick ? 3 : 2;
+                var strength = SurvivalRules.MiningPower(pick ? held : ToolsOwned.None);
                 var progress = (now - lastStrike <= 15_000 ? damage : 0) + strength;
                 if (progress < hardness)
                 {

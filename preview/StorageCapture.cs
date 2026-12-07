@@ -100,8 +100,8 @@ internal sealed partial class Preview
                             ReadFromCapture(BuildAction.Place, upper).Notice != BuildNotice.Changed)
                             throw new InvalidOperationException("Could not set up the chest visibility check.");
                         Request(ChestNotice.TooFar, ChestAction.Take, 1, guest.Id);
-                        ReadFromCapture(BuildAction.Remove, upper);
-                        AcceptSnapshot(ReadFromCapture(BuildAction.Remove, wall));
+                        FinishCaptureBreak(BuildAction.Remove, upper, LocalPose());
+                        AcceptSnapshot(FinishCaptureBreak(BuildAction.Remove, wall, LocalPose()));
                         break;
                     case 48:
                         host.Restart();
@@ -123,7 +123,7 @@ internal sealed partial class Preview
                         break;
                     case 71:
                         ToggleInventory();
-                        var removed = ReadFromCapture(BuildAction.Remove, block);
+                        var removed = FinishCaptureBreak(BuildAction.Remove, block, LocalPose());
                         AcceptSnapshot(removed);
                         if (removed.Notice != BuildNotice.Changed || ExchangeCaptureAction().Combat.Survival.Chests != 1)
                             throw new InvalidOperationException("An empty chest did not return to the pack.");

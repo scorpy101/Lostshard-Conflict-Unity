@@ -189,12 +189,10 @@ internal sealed partial class Preview
             mesh.Triangle(polygon[0], polygon[i], polygon[i + 1], color);
     }
 
-    private void BeginDigSwing()
+    private void BeginBlockSwing()
     {
         harvestSwing = 0.48;
-        harvestTool = (survivalStatus.Tools & ToolsOwned.CopperPick) != 0 ? copperPick
-            : (survivalStatus.Tools & ToolsOwned.StonePick) != 0 ? stonePick
-            : (survivalStatus.Tools & ToolsOwned.WoodenPick) != 0 ? woodenPick : null;
+        harvestTool = SelectedTool == ToolsOwned.None ? bareHand : HeldItemModel() ?? bareHand;
     }
 
     private void CaptureDigging(string directory)
@@ -252,10 +250,14 @@ internal sealed partial class Preview
             var target = FindCameraDigTarget();
             if (target is not { } cell)
                 throw new InvalidOperationException($"Dig capture missed the ground at frame {frame}.");
-            var result = ReadFromCapture(BuildAction.Dig, new WorldBlock(cell.X, cell.Y, cell.Z, 0));
+            var targetBlock = new WorldBlock(cell.X, cell.Y, cell.Z, 0);
+            if (ReadFromCapture(BuildAction.Dig, targetBlock).Notice != BuildNotice.Breaking)
+                throw new InvalidOperationException("Excavation should require more than one strike.");
+            Thread.Sleep(BlockStrikeIntervalMs);
+            var result = FinishCaptureBreak(BuildAction.Dig, targetBlock, LocalPose());
             if (!result.Accepted)
                 throw new InvalidOperationException($"Dig capture failed at frame {frame}: {result.Notice}.");
-            BeginDigSwing();
+            BeginBlockSwing();
             AcceptSnapshot(result);
             ShowBuildNotice(BuildAction.Dig, result.Notice);
         }

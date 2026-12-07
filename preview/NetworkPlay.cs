@@ -116,6 +116,9 @@ internal sealed partial class Preview
                 return;
             AcceptSnapshot(snapshot);
             ShowBuildNotice(action, snapshot.Notice);
+            if (action is BuildAction.Dig or BuildAction.Remove &&
+                snapshot.Notice is not (BuildNotice.Breaking or BuildNotice.Changed))
+                repeatingBreak = false;
         }
         catch (Exception error) when (error is IOException or SocketException or OperationCanceledException)
         {
@@ -158,6 +161,17 @@ internal sealed partial class Preview
 
     private BuildSnapshot ReadFromCapture(BuildAction action, WorldBlock block) =>
         RequestFromCapture(action, block, LocalPose(), sessionServer);
+
+    private BuildSnapshot FinishCaptureBreak(BuildAction action, WorldBlock block, PlayerPose actor)
+    {
+        var result = RequestFromCapture(action, block, actor, sessionServer);
+        for (var strike = 1; strike < 8 && result.Notice == BuildNotice.Breaking; strike++)
+        {
+            Thread.Sleep(BlockStrikeIntervalMs);
+            result = RequestFromCapture(action, block, actor, sessionServer);
+        }
+        return result;
+    }
 
     private static BuildSnapshot RequestFromCapture(BuildAction action, WorldBlock block, PlayerPose pose, ServerTarget? server = null) =>
         Task.Run(async () =>

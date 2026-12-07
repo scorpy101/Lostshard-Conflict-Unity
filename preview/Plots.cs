@@ -270,6 +270,7 @@ internal sealed partial class Preview
             BuildNotice.DoorNeedsSpace => "The door needs a flat floor and two clear cells.",
             BuildNotice.DoorwayOccupied => "The doorway is occupied.",
             BuildNotice.ChestNotEmpty => "Empty the chest before removing it.",
+            BuildNotice.Breaking => "Hold left click to keep breaking.",
             BuildNotice.NeedPick => "Craft a pick before digging this ground.",
 
             BuildNotice.AimAtTerrain => "Aim at an exposed patch of ground within 5 m.",
@@ -515,7 +516,9 @@ internal sealed partial class Preview
 
     private void VerifyPlotAction(BuildAction action, WorldBlock block, PlayerPose actor, BuildNotice expected)
     {
-        var response = RequestFromCapture(action, block, actor);
+        var response = action == BuildAction.Remove && expected == BuildNotice.Changed
+            ? FinishCaptureBreak(action, block, actor)
+            : RequestFromCapture(action, block, actor);
         if (response.Notice != expected)
             throw new InvalidOperationException($"{action}: expected {expected}, got {response.Notice}.");
         AcceptSnapshot(response);

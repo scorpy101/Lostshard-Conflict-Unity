@@ -33,7 +33,7 @@ public readonly record struct LandPlot(int X, int Z, Guid Owner, Guid TrustedBui
 
 public enum BuildAction : byte { Read, Place, Remove, Claim = 4, Release, TrustNearest, ClearTrust, Dig, ToggleDoor = 10 }
 public enum BuildNotice : byte { None, Changed, NeedActivePlayer, OutOfReach, Protected, AlreadyOwnPlot,
-    Overlap, Reserved, NeedOwnedPlot, NoBuilderNearby, LimitReached, SaveFailed, Invalid, NeedMaterial, PackFull, NeedPick, AimAtTerrain, DoorNeedsSpace, DoorwayOccupied, ChestNotEmpty }
+    Overlap, Reserved, NeedOwnedPlot, NoBuilderNearby, LimitReached, SaveFailed, Invalid, NeedMaterial, PackFull, NeedPick, AimAtTerrain, DoorNeedsSpace, DoorwayOccupied, ChestNotEmpty, Breaking }
 
 public sealed record BuildSnapshot(BuildNotice Notice, long Revision, WorldBlock[]? Blocks, LandPlot[]? Plots, TerrainCell[]? Excavations)
 {

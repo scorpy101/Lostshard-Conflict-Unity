@@ -94,7 +94,7 @@ internal sealed partial class ConstructionStore
             var result = action switch
             {
                 BuildAction.Place or BuildAction.Remove or BuildAction.ToggleDoor => EditBlock(action, block, owner, actor, occupants, creative),
-                BuildAction.Dig => Dig(block, owner, actor),
+                BuildAction.Dig => Dig(block, owner, actor, creative),
                 BuildAction.Claim or BuildAction.Release or BuildAction.TrustNearest or BuildAction.ClearTrust =>
                     EditPlot(action, owner, actor, nearbyBuilder),
                 _ => BuildNotice.Invalid
@@ -152,6 +152,8 @@ internal sealed partial class ConstructionStore
                 return BuildNotice.Invalid;
             if (!creative && currentQuantity >= MaterialLimit)
                 return BuildNotice.PackFull;
+            if (!creative && !BlockBroken(actorId, old, action, HeldBreakingTool(pack, actor)))
+                return BuildNotice.Breaking;
             blocks.Remove(key);
             chests.Remove(key);
         }
@@ -160,7 +162,10 @@ internal sealed partial class ConstructionStore
             travel[actorId] = profile with { Survival = WithBlockQuantity(pack, material,
             (byte)(currentQuantity + (action == BuildAction.Place ? -1 : 1))) };
         if (Save())
+        {
+            ClearBlockDamage(block);
             return BuildNotice.Changed;
+        }
 
         if (prior is null)
             travel.Remove(actorId);

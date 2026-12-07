@@ -29,7 +29,7 @@ internal sealed partial class ConstructionStore
         return bottom * TerrainCell.Size;
     }
 
-    private BuildNotice Dig(WorldBlock request, Guid player, PlayerPose actor)
+    private BuildNotice Dig(WorldBlock request, Guid player, PlayerPose actor, bool creative)
     {
         var cell = new TerrainCell(request.X, request.Y, request.Z);
         if (!ExcavationRules.CanContainTerrain(cell) || excavations.Contains(cell))
@@ -47,18 +47,25 @@ internal sealed partial class ConstructionStore
         var prior = travel.GetValueOrDefault(player);
         var profile = prior ?? Profile(player);
         var pack = profile.Survival ?? EmptyPack;
-        if ((pack.Tools & SurvivalRules.Picks) == 0)
+        var tool = HeldBreakingTool(pack, actor);
+        if (!creative && (tool & SurvivalRules.Picks) == 0)
             return BuildNotice.NeedPick;
-        if (pack.Stone >= MaterialLimit)
+        if (!creative && pack.Stone >= MaterialLimit)
             return BuildNotice.PackFull;
+        if (!creative && !BlockBroken(player, request with { Material = 0 }, BuildAction.Dig, tool))
+            return BuildNotice.Breaking;
 
         excavations.Add(cell);
-        travel[player] = profile with
-        {
-            Survival = pack with { Stone = (byte)(pack.Stone + 1), Mining = (byte)Math.Min(pack.Mining + 1, 20) }
-        };
+        if (!creative)
+            travel[player] = profile with
+            {
+                Survival = pack with { Stone = (byte)(pack.Stone + 1), Mining = (byte)Math.Min(pack.Mining + 1, 20) }
+            };
         if (Save())
+        {
+            ClearBlockDamage(request);
             return BuildNotice.Changed;
+        }
 
         excavations.Remove(cell);
         if (prior is null)

@@ -41,6 +41,7 @@ Use **Join with LAN invite** for the menu-hosted server and **Join local server*
 | WASD, mouse | Move and look |
 | Space, Left Shift, Left Ctrl | Jump or rise in deep water, sprint, and crouch |
 | Left click, right click | Strike or use a tool, place a block or cast from a bound stick |
+| Hold left click | Chop, mine, excavate with a pickaxe, or break a placed block in build mode |
 | 1 through 9, mouse wheel | Select a hotbar slot |
 | R, E | Dodge, interact, loot, or collect timber |
 | I, B, L | Inventory, switch combat/build mode, plot borders for 10 seconds |

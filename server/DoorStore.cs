@@ -69,6 +69,8 @@ internal sealed partial class ConstructionStore
             var pack = profile.Survival ?? EmptyPack;
             if (!creative && pack.Doors >= MaterialLimit)
                 return BuildNotice.PackFull;
+            if (!creative && !BlockBroken(actorId, lower, action, HeldBreakingTool(pack, actor)))
+                return BuildNotice.Breaking;
             if (!creative)
                 travel[actorId] = profile with { Survival = pack with { Doors = (byte)(pack.Doors + 1) } };
             blocks.Remove(lowerKey);
@@ -76,7 +78,11 @@ internal sealed partial class ConstructionStore
         }
 
         if (Save())
+        {
+            if (action == BuildAction.Remove)
+                ClearBlockDamage(lower);
             return BuildNotice.Changed;
+        }
         blocks[lowerKey] = lower;
         blocks[upperKey] = upper;
         RestoreDoorProfile(actorId, prior);

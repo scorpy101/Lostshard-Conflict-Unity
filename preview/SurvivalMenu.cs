@@ -225,7 +225,7 @@ internal sealed partial class Preview
             repeatingMining = false;
             return;
         }
-        if (AimResource() is { } node && NeedsPick(node.Kind) &&
+        if (AimResource() is { } node && SurvivalRules.MiningHardness(node.Kind) > 0 &&
             (survivalStatus.Exhausted & (1u << node.Index)) == 0)
             QueueHarvest();
     }
@@ -241,7 +241,7 @@ internal sealed partial class Preview
             return;
         }
 
-        if (NeedsPick(target.Kind))
+        if (SurvivalRules.MiningHardness(target.Kind) > 0)
         {
             var now = Environment.TickCount64;
             if (now < nextMiningSwing)

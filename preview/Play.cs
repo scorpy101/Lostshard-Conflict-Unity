@@ -67,7 +67,7 @@ internal sealed partial class Preview
         yaw = networked ? 0 : Math.PI + 0.035;
         pitch = -0.04;
         playerRig = Character(species);
-        repeatingChop = repeatingMining = false;
+        repeatingChop = repeatingMining = repeatingBreak = false;
         bareHand = HandMesh(species);
         animationTime = 0;
         inventoryOpen = false;
@@ -285,7 +285,7 @@ internal sealed partial class Preview
         if (!IsActive || inventoryOpen || commandOpen || settingsOpen || paused)
         {
             mouseCentered = false;
-            repeatingChop = repeatingMining = false;
+            repeatingChop = repeatingMining = repeatingBreak = false;
             return;
         }
 
@@ -293,6 +293,7 @@ internal sealed partial class Preview
         AnimateWildlife(seconds);
         RepeatChop();
         RepeatMining();
+        RepeatBlockBreak();
         var center = root.PointToScreen(new Point(root.ActualWidth / 2, root.ActualHeight / 2));
         var centerX = (int)Math.Round(center.X);
         var centerY = (int)Math.Round(center.Y);
