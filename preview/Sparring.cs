@@ -159,7 +159,7 @@ internal sealed partial class Preview
                 CombatNotice.RecallInterrupted => "Travel spell interrupted.",
                 CombatNotice.Teleported => "Teleported. Spent one feather.",
                 CombatNotice.NoFeather => "Teleport requires one feather.",
-                CombatNotice.NoTeleportPath => "Aim at a reachable surface.",
+                CombatNotice.NoTeleportPath => "No safe landing in that direction.",
                 CombatNotice.Rallied => "Arrived beside your clanmate.",
                 CombatNotice.RallyLost => "Your clanmate moved out of a safe landing area.",
                 CombatNotice.RecallCooldown => "Recall is cooling down.",
@@ -314,7 +314,8 @@ internal sealed partial class Preview
         {
             var swing = harvestSwing > 0 ? Math.Sin(harvestSwing / 0.48 * Math.PI)
                 : Math.Sin(sparringSwing / 0.46 * Math.PI);
-            sparringWeapon.Transform = FirstPersonGrip(sparringWeapon.Content, swing, sparringSwing, worldGrip);
+            var remaining = harvestSwing > 0 ? harvestSwing * MeleeSwingDuration / 0.48 : sparringSwing;
+            sparringWeapon.Transform = FirstPersonGrip(sparringWeapon.Content, swing, remaining, worldGrip);
         }
 
         sparringCast.Content = sparringGlow > 0 ? firebolt : null;

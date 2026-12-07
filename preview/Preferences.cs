@@ -242,7 +242,7 @@ internal sealed partial class Preview
     private static bool CanRebindMovement(Key key) => Enum.IsDefined(key) &&
         key is not (Key.W or Key.A or Key.S or Key.D or Key.Space or Key.I or Key.E or Key.Escape
             or Key.System or Key.None or Key.M or Key.C or Key.P or Key.H or Key.F or Key.N or Key.J or Key.K
-            or Key.G or Key.B or Key.V or Key.T or Key.L or Key.R or Key.F2 or Key.F5 or Key.Oem2) &&
+            or Key.G or Key.B or Key.V or Key.T or Key.L or Key.R or Key.F2 or Key.F3 or Key.F5 or Key.Oem2) &&
         !(key >= Key.D0 && key <= Key.D9);
 
     private void PlayCue(AudioCue cue)

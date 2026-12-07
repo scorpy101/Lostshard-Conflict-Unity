@@ -163,6 +163,10 @@ internal sealed partial class Preview
                 starterGuideEnabled = !starterGuideEnabled;
                 UpdateStarterGuide();
                 break;
+            case Key.F3 when !inventoryOpen:
+                ToggleCoordinates();
+                e.Handled = true;
+                break;
             case Key.F5 when !inventoryOpen:
                 ToggleCamera();
                 break;
@@ -492,10 +496,14 @@ internal sealed partial class Preview
             var swordTime = networked ? sparringSwing : attackTime;
             var held = HeldAppearance();
             var swordPose = harvestSwing <= 0 && (networked ? IsSword(held) : !buildMode);
+            var punching = networked && (harvestSwing > 0 ? harvestTool == bareHand : held == EquipmentLook.Empty);
+            var directedStroke = punching ? PunchStroke(harvestSwing > 0
+                ? harvestSwing * MeleeSwingDuration / 0.48 : swordTime) * 0.68
+                : swordPose ? SwordStroke(swordTime) : (double?)null;
             if (held == EquipmentLook.Bow)
                 swing *= 0.13;
             playerRig?.Pose(animationTime, gait, !grounded, stridePhase, swing, swimming,
-                swordPose ? SwordStroke(swordTime) : null);
+                directedStroke);
         }
 
         if (thirdPerson)

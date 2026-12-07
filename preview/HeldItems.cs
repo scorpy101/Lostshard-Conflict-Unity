@@ -104,17 +104,57 @@ internal sealed partial class Preview
         static double Ease(double t) => t * t * (3 - 2 * t);
     }
 
-    private Transform3D FirstPersonGrip(Model3D mesh, double swing, double swordTime = 0, GripTransform? reusable = null)
+    private static double PunchStroke(double remaining)
+    {
+        var phase = Math.Clamp(1 - remaining / MeleeSwingDuration, 0, 1);
+        if (phase < 0.18)
+            return -0.55 * Math.Sin(phase / 0.18 * Math.PI / 2);
+        if (phase < 0.45)
+            return -0.55 + 1.55 * Math.Sin((phase - 0.18) / 0.27 * Math.PI / 2);
+        return Math.Cos((phase - 0.45) / 0.55 * Math.PI / 2);
+    }
+
+    private Transform3D FirstPersonGrip(Model3D mesh, double swing, double attackRemaining = 0, GripTransform? reusable = null)
     {
         var right = new Vector3D(-Math.Cos(yaw), 0, Math.Sin(yaw));
         var swordInHand = mesh == sword || mesh == woodenSword;
         if (swordInHand)
         {
-            var cut = SwordStroke(swordTime);
+            var cut = SwordStroke(attackRemaining);
             var grip = CombatEye() + LookDirection() * (1.16 + 0.20 * cut)
                 + right * (0.48 - 0.79 * cut) + new Vector3D(0, -0.44 - 0.32 * cut, 0);
             return (reusable ?? new GripTransform()).Set(grip, -22 - cut * 57,
                 18 + cut * 63, yaw * 180 / Math.PI - 8 - cut * 39);
+        }
+        if (mesh == bareHand)
+        {
+            var stroke = PunchStroke(attackRemaining);
+            var look = LookDirection();
+            var up = Vector3D.CrossProduct(right, look);
+            var phase = Math.Clamp(1 - attackRemaining / MeleeSwingDuration, 0, 1);
+            double across, height;
+            if (phase < 0.18)
+            {
+                var lift = Math.Sin(phase / 0.18 * Math.PI / 2);
+                across = 0.45 + 0.06 * lift;
+                height = -0.43 + 0.18 * lift;
+            }
+            else if (phase < 0.45)
+            {
+                var arc = (phase - 0.18) / 0.27 * Math.PI / 2;
+                across = 0.51 - 0.46 * Math.Sin(arc);
+                height = -0.25 - 0.28 * (1 - Math.Cos(arc));
+            }
+            else
+            {
+                var settle = (phase - 0.45) / 0.55;
+                across = 0.05 + 0.40 * settle;
+                height = -0.53 + 0.10 * settle - 0.36 * Math.Sin(Math.PI * settle);
+            }
+            var grip = CombatEye() + look * (0.98 + 0.25 * stroke)
+                + right * across + up * height;
+            return (reusable ?? new GripTransform()).Set(grip, -18 - 20 * stroke,
+                48 - 16 * stroke, yaw * 180 / Math.PI - 12 * stroke);
         }
         if (mesh == heldBow)
         {
@@ -122,12 +162,11 @@ internal sealed partial class Preview
                 + right * 0.45 + new Vector3D(0, -0.36, 0);
             return (reusable ?? new GripTransform()).Set(grip, -12 - swing * 4, 7 + swing * 6, yaw * 180 / Math.PI - 5);
         }
-        var stroke = swing;
-        var hand = CombatEye() + LookDirection() * 0.96 + right * (0.48 - stroke * 0.38)
-            + new Vector3D(0, -0.48 - stroke * 0.10, 0);
+        var hand = CombatEye() + LookDirection() * 0.96 + right * (0.48 - swing * 0.38)
+            + new Vector3D(0, -0.48 - swing * 0.10, 0);
         var isAxe = mesh == stoneAxe || mesh == woodenAxe;
-        return (reusable ?? new GripTransform()).Set(hand, (isAxe ? -13 : -22) + stroke * 15,
-            23 + stroke * 52, yaw * 180 / Math.PI + (isAxe ? 55 : -8) - stroke * 36);
+        return (reusable ?? new GripTransform()).Set(hand, (isAxe ? -13 : -22) + swing * 15,
+            23 + swing * 52, yaw * 180 / Math.PI + (isAxe ? 55 : -8) - swing * 36);
     }
 
     private sealed class GripTransform

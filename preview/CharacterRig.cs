@@ -91,7 +91,7 @@ internal sealed class CharacterRig
         feet.Add((offset, side));
     }
 
-    public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0, bool swimming = false, double? swordStroke = null)
+    public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0, bool swimming = false, double? directedStroke = null)
     {
         var stride = Math.Sin(stridePhase);
         swimTilt.Angle = swimming ? 30 + Math.Sin(time * 6) * 5 : 0;
@@ -128,7 +128,7 @@ internal sealed class CharacterRig
                 : -side * stride * gait * 28 + Math.Sin(time * 2.2 + side) * (1 - Math.Min(gait, 1)) * 3;
             if (swimming)
                 angle = -25 + Math.Sin(time * 8 + side * Math.PI / 2) * 54;
-            return side == -1 ? angle + (swordStroke is { } stroke ? stroke * 74 : -swing * 112) : angle;
+            return side == -1 ? angle + (directedStroke is { } stroke ? stroke * 74 : -swing * 112) : angle;
         }
     }
 }

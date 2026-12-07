@@ -127,7 +127,7 @@ internal sealed partial class Preview : Window
         });
         Title = "Lostshard";
         FontFamily = GameLettering.Family;
-        FontSize = 16;
+        FontSize = 13;
         Width = CanvasWidth;
         Height = CanvasHeight;
         MinWidth = 780;
@@ -211,6 +211,7 @@ internal sealed partial class Preview : Window
         root.LostMouseCapture += (_, _) => orbitOrigin = null;
         root.Children.Add(networkInfo);
         root.Children.Add(performanceHud);
+        root.Children.Add(coordinatesHud);
         root.Children.Add(combatHud);
         root.Children.Add(sparringHud);
         root.Children.Add(plotHud);
@@ -270,6 +271,7 @@ internal sealed partial class Preview : Window
         EndInventoryPointer(redraw: false);
         nameSight.Clear();
         playing = false;
+        RefreshCoordinates();
         HidePause();
         hotbar.Visibility = Visibility.Collapsed;
         CloseCommand();
@@ -386,7 +388,7 @@ internal sealed partial class Preview : Window
     private void AddButton(string text, Action action)
     {
         var button = GameButton(text);
-        button.FontSize = 17;
+        button.FontSize = 14;
         button.MinHeight = 36;
         button.Margin = new Thickness(0, 6, 0, 0);
         button.Click += (_, _) => action();
@@ -396,7 +398,7 @@ internal sealed partial class Preview : Window
     private static TextBlock Label(string text, double size, string color) => new()
     {
         Text = text,
-        FontSize = Math.Round(size * 1.12),
+        FontSize = size,
         Foreground = Brush(color),
         Margin = new Thickness(0, 3, 0, 3)
     };

@@ -38,8 +38,8 @@ internal sealed partial class Preview
             var x = sign.X + Math.Sin(radians) * 0.083;
             var z = sign.Z + Math.Cos(radians) * 0.083;
             var height = floor - GroundAt(x, z);
-            district.Children.Add(TownServiceSign(sign.Name, x, z, height + 1.50, sign.Turn));
-            district.Children.Add(TownServiceSign(sign.Direction, x, z, height + 1.12, sign.Turn));
+            district.Children.Add(TownServiceSign(sign.Name, x, z, height + 1.50, sign.Turn, depth: 0.24));
+            district.Children.Add(TownServiceSign(sign.Direction, x, z, height + 1.12, sign.Turn, depth: 0.24));
         }
     }
 }

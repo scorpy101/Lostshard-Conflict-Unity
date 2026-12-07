@@ -159,7 +159,7 @@ internal sealed partial class Preview
     {
         Content = text, Template = gameButtonTemplate, Foreground = Brush("#E8EEF2"),
         Background = Brush("#2A3644"), BorderBrush = Brush("#445567"),
-        Margin = new Thickness(0, 4, 4, 0), MinHeight = 31, FontSize = 16,
+        Margin = new Thickness(0, 4, 4, 0), MinHeight = 31, FontSize = 13,
         Cursor = Cursors.Hand
     };
 

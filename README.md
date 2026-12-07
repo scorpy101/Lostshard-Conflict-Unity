@@ -46,6 +46,7 @@ Use **Join with LAN invite** for the menu-hosted server and **Join local server*
 | M | Open the map and locate Order, Chaos, its two surface entrances, and the clan hill |
 | Enter, / | Open public chat or open the same input with a slash for commands |
 | F2, F5, Esc | Toggle starter hints, switch camera, close a panel or open the game menu |
+| F3 | Show or hide X, Y, and Z world coordinates |
 
 ### Private LAN playtest
 
@@ -79,7 +80,7 @@ Select a block and right-click to build on unclaimed land or on a plot where you
 
 ### Magic and trade
 
-Press **/** to type **/cast Teleport**, **/cast Firebolt**, **/cast Mark**, **/cast Recall**, or **/cast Mend** after learning it. Select a gathered stick in the hotbar, type **/bind Teleport** or another spell name, and right-click to cast it from that stick. **/spells** lists available commands. Teleport uses 10 mana and one feather. It needs an aimed surface within 15 world units (20 building cells). Firebolt uses mana and embers. Press **T** to save up to three marks. Recall takes 1.75 seconds. Movement and hits can interrupt the cast. A successful Recall costs 25 mana and one rune dust. A plot owner can spend 20 bank gold to purge outsider marks. The server verifies landing space and charges only on success. Marks, rune dust, and bank balances persist.
+Press **/** to type **/cast Teleport**, **/cast Firebolt**, **/cast Mark**, **/cast Recall**, or **/cast Mend** after learning it. Select a gathered stick in the hotbar, type **/bind Teleport** or another spell name, and right-click to cast it from that stick. **/spells** lists available commands. Teleport uses 10 mana and one feather and reaches up to 24 world units (32 building cells). Aim at a surface or cast into open air to move toward the farthest safe landing in that direction. Firebolt uses mana and embers. Press **T** to save up to three marks. Recall takes 1.75 seconds. Movement and hits can interrupt the cast. A successful Recall costs 25 mana and one rune dust. A plot owner can spend 20 bank gold to purge outsider marks. The server verifies landing space and charges only on success. Marks, rune dust, and bank balances persist.
 
 Press **V** on your plot to list rune dust, choose a price, or take back unsold stock. Visitors can buy near a stocked stall. Proceeds go to the seller's bank even while they are offline. Visit the Order reagent hall or Marvin’s magic shop in Chaos for rune dust.
 

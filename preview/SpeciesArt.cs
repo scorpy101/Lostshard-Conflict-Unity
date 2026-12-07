@@ -3,7 +3,7 @@ using System.Windows.Media.Media3D;
 namespace Lostshard.Preview;
 
 internal enum AdventurerSpecies { Ragdoll, FlameSkull, Lizard, Ghost }
-internal enum TownRole { Adventurer, Guard, Vendor }
+internal enum TownRole { Adventurer, Guard, Vendor, Banker }
 
 internal sealed partial class Preview
 {
@@ -30,7 +30,7 @@ internal sealed partial class Preview
     };
 
     private static double NameHeight(AdventurerSpecies species, TownRole role) =>
-        species == AdventurerSpecies.FlameSkull ? 1.90 : role == TownRole.Vendor ? 1.66 : 1.54;
+        species == AdventurerSpecies.FlameSkull ? 1.90 : role is TownRole.Vendor or TownRole.Banker ? 1.66 : 1.54;
 
     private static CharacterRig Character(AdventurerSpecies species, TownRole role = TownRole.Adventurer, int detail = 30,
         bool animate = true)
@@ -352,8 +352,8 @@ internal sealed partial class Preview
     private void CaptureSpeciesFrame(int frame)
     {
         if (frame == 0 && (!GameLettering.Bold.TryGetGlyphTypeface(out var glyph) ||
-            !glyph.FamilyNames.Values.Contains("Caveat")))
-            throw new InvalidOperationException("The bundled Caveat font did not load.");
+            !glyph.FamilyNames.Values.Contains("Comfortaa")))
+            throw new InvalidOperationException("The bundled Comfortaa font did not load.");
         if (frame % 20 == 0)
         {
             species = (AdventurerSpecies)(frame / 20);

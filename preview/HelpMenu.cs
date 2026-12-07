@@ -30,6 +30,7 @@ internal sealed partial class Preview
         Row("Space", "Jump. Hold Space to rise while swimming.");
         Row(KeyName(options.Sprint), "Sprint while moving.");
         Row(KeyName(options.Crouch), "Crouch. In creative mode, use this key to fly down.");
+        Row("F3", "Show or hide your X, Y, and Z world coordinates.");
         Row("F5", "Cycle first person, third person behind you, and front view.");
         Row("R", "Dodge. Moving sets the dodge direction.");
         Section("Survival");

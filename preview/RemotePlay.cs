@@ -397,7 +397,8 @@ internal sealed partial class Preview
             rig.Pose(elapsed, gait, (Target.Flags & PlayerPose.Airborne) != 0, phase,
                 Math.Sin(swingTime / MeleeSwingDuration * Math.PI) * (Target.Held == EquipmentLook.Bow ? 0.13 : 1),
                 (Target.Flags & PlayerPose.Swimming) != 0,
-                IsSword(Target.Held) ? SwordStroke(swingTime) : null);
+                IsSword(Target.Held) ? SwordStroke(swingTime) :
+                Target.Held == EquipmentLook.Empty ? PunchStroke(swingTime) * 0.68 : null);
 
         }
 

@@ -28,7 +28,7 @@ internal sealed partial class Preview
             for (var i = 0; i < bank.Counters.Length; i++)
             {
                 var (x, z) = bank.Point(bank.Counters[i], -0.84);
-                Add(bank.TellerNames[i], x, bank.Floor + TownBank.TellerPlatform, z, TownRole.Vendor);
+                Add(bank.TellerNames[i], x, bank.Floor + TownBank.TellerPlatform, z, TownRole.Banker);
             }
         Add("Bunt", ChaosHall.Smith.X, ChaosHall.Smith.Y, ChaosHall.Smith.Z - 0.12, TownRole.Vendor);
         Add("Marvin", ChaosHall.MagicShop.X, ChaosHall.MagicShop.Y, ChaosHall.MagicShop.Z - 0.12, TownRole.Vendor);

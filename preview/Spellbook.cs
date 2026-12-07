@@ -10,7 +10,7 @@ internal sealed partial class Preview
     private static readonly (string Name, string Detail)[] spells =
     [
         ("Firebolt", "18 mana and 1 ember. Aim at your target while casting."),
-        ("Teleport", "10 mana and 1 feather. Aim at a place with room to stand."),
+        ("Teleport", "10 mana and 1 feather. Travel up to 24 units toward a safe landing, even when aiming into open air."),
         ("Light", "5 mana and 1 coal. Light follows you for ten seconds."),
         ("Mend", "23 mana and 1 petal. Restore up to 34 health."),
         ("Screech", "20 mana, 1 ember and 1 rune dust. Nearby mobs retreat for ten seconds.")

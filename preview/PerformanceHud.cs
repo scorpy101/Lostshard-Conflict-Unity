@@ -20,6 +20,31 @@ internal sealed partial class Preview
     private TimeSpan lastPresented, firstPresented;
     private int presentedFrames;
     private long lastWorldHud;
+    private readonly TextBlock coordinatesHud = new()
+    {
+        HorizontalAlignment = HorizontalAlignment.Left,
+        VerticalAlignment = VerticalAlignment.Top,
+        Margin = new Thickness(17, 48, 0, 0),
+        Padding = new Thickness(8, 4, 8, 4),
+        Background = Brush("#D017262B"),
+        Foreground = Brush("#E8F3EF"),
+        IsHitTestVisible = false,
+        Visibility = Visibility.Collapsed
+    };
+    private bool showCoordinates;
+
+    private void ToggleCoordinates()
+    {
+        showCoordinates = !showCoordinates;
+        RefreshCoordinates();
+    }
+
+    private void RefreshCoordinates()
+    {
+        coordinatesHud.Visibility = playing && showCoordinates ? Visibility.Visible : Visibility.Collapsed;
+        if (coordinatesHud.Visibility == Visibility.Visible)
+            coordinatesHud.Text = FormattableString.Invariant($"X {position.X:F1}   Y {position.Y:F1}   Z {position.Z:F1}");
+    }
 
     private void MeasurePresentation(object? sender, EventArgs args)
     {
@@ -51,6 +76,7 @@ internal sealed partial class Preview
         if (now - lastWorldHud < 66)
             return;
         lastWorldHud = now;
+        RefreshCoordinates();
         UpdatePlotHud();
         UpdateSurvivalHud();
         UpdateHuntHud();

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,7 +13,7 @@ internal sealed partial class Preview
 
     private static class GameLettering
     {
-        internal static readonly FontFamily Family = new(new Uri(AppContext.BaseDirectory), "./Fonts/#Caveat");
+        internal static readonly FontFamily Family = new(new Uri(AppContext.BaseDirectory), "./Fonts/#Comfortaa");
         internal static readonly Typeface Bold = new(Family, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
         internal static readonly Lazy<DrawingImage> Wordmark = new(CreateWordmark);
     }
@@ -28,31 +27,46 @@ internal sealed partial class Preview
 
     private static DrawingImage CreateWordmark()
     {
-        var lettering = new FormattedText("Lostshard", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            GameLettering.Bold, 68, Brushes.White, 1);
-        var geometry = lettering.BuildGeometry(new Point());
-        var finish = new LinearGradientBrush
+        // Centerlines of the original Lostshard wordmark, drawn on a 24-unit cap height.
+        var letters = new[]
         {
-            StartPoint = new Point(0, 0), EndPoint = new Point(0, 1),
-            GradientStops =
-            {
-                new GradientStop(Color.FromRgb(255, 248, 225), 0),
-                new GradientStop(Color.FromRgb(255, 237, 193), 0.44),
-                new GradientStop(Color.FromRgb(235, 184, 108), 0.52),
-                new GradientStop(Color.FromRgb(255, 222, 147), 1)
-            }
+            ("M 0,0 V 16 Q 0,24 8,24 H 18", 18), // L
+            ("M 24,12 A 12,12 0 1 1 0,12 A 12,12 0 1 1 24,12", 24), // O
+            ("M 22,0 H 8 C -2,0 -2,12 8,12 H 15 C 25,12 25,24 15,24 H 1", 22), // S
+            ("M 0,2 Q 3,0 7,0 H 17 Q 21,0 24,2 M 12,0 V 24", 24), // T
+            ("M 22,0 H 8 C -2,0 -2,12 8,12 H 15 C 25,12 25,24 15,24 H 1", 22), // S
+            ("M 0,0 V 24 M 23,0 V 24 M 0,16 Q 0,11 7,11 H 16 Q 23,11 23,16", 23), // H
+            ("M 0,24 V 13 C 0,-4 24,-4 24,13 V 24", 24), // A
+            ("M 0,0 H 14 C 25,0 25,12 14,12 H 7 Q 0,12 0,19 V 24 M 10,12 Q 18,16 24,24", 24), // R
+            ("M 0,0 H 10 C 29,0 29,24 10,24 H 0", 24) // D
         };
+        var geometry = new GeometryGroup();
+        double offset = 0;
+        for (var i = 0; i < letters.Length; i++)
+        {
+            var (path, width) = letters[i];
+            var glyph = Geometry.Parse(path).Clone();
+            glyph.Transform = new TranslateTransform(offset, 0);
+            geometry.Children.Add(glyph);
+            if (i == 6)
+                geometry.Children.Add(new EllipseGeometry(new Point(offset + 12, 13), 0.9, 0.9));
+            offset += width + 6;
+        }
         var mark = new DrawingGroup();
         using (var drawing = mark.Open())
         {
-            drawing.PushTransform(new TranslateTransform(1, 3));
-            drawing.DrawGeometry(Brush("#5B331F"), new Pen(Brush("#5B331F"), 3), geometry);
-            drawing.Pop();
-            drawing.DrawGeometry(finish, new Pen(Brush("#FFDE9E"), 0.8), geometry);
+            drawing.DrawGeometry(null, Glow("#2BFF9A4A", 8), geometry);
+            drawing.DrawGeometry(null, Glow("#75FFD095", 4.1), geometry);
+            drawing.DrawGeometry(null, Glow("#FFF6E4", 2.3), geometry);
         }
         var image = new DrawingImage(mark);
         image.Freeze();
         return image;
+
+        static Pen Glow(string color, double width) => new(Brush(color), width)
+        {
+            StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round
+        };
     }
 
     private static BitmapImage LoadHomeEmblem()
