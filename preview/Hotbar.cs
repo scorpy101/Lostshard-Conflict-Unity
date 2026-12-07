@@ -14,7 +14,7 @@ internal sealed partial class Preview
         Empty, Sword, Stick, Pick, Axe, TimberBlock, StoneBlock, Terracotta, Berries,
         Stone, Timber, Copper, Iron, Clay, RuneDust, Feathers, Embers, MendScroll,
         WoodenAxe, WoodenPick, WoodenSword, CopperPick, Door, Coal, LightScroll, Chest, Campfire, RawMeat, CookedMeat, ScreechScroll, Stew, Petal,
-        Bow, Arrows, FishingRod, RawFish, CookedFish
+        Bow, Arrows, FishingRod, RawFish, CookedFish, GateScroll
     }
 
     private readonly record struct Slot(Item Item, string? Spell = null);
@@ -335,13 +335,14 @@ internal sealed partial class Preview
                 RunSpell(slot.Spell);
             return true;
         }
-        if (button == MouseButton.Right && slot.Item is Item.LightScroll or Item.MendScroll or Item.ScreechScroll)
+        if (button == MouseButton.Right && slot.Item is Item.LightScroll or Item.MendScroll or Item.ScreechScroll or Item.GateScroll)
         {
             if (ItemCount(slot.Item) > 0)
                 QueueCombat(slot.Item switch
                 {
                     Item.LightScroll => CombatIntent.LearnLight,
                     Item.ScreechScroll => CombatIntent.LearnScreech,
+                    Item.GateScroll => CombatIntent.LearnGate,
                     _ => CombatIntent.LearnMend
                 });
             return true;
@@ -432,7 +433,8 @@ internal sealed partial class Preview
         Item.RuneDust => travelStatus.RuneDust, Item.Feathers => huntStatus.Feathers,
         Item.Embers => networked ? currentEmbers : embers,
         Item.MendScroll => networked ? huntStatus.MendScrolls : mendScrolls,
-        Item.Coal => survivalStatus.Coal, Item.LightScroll => huntStatus.LightScrolls, Item.ScreechScroll => huntStatus.ScreechScrolls, _ => 0
+        Item.Coal => survivalStatus.Coal, Item.LightScroll => huntStatus.LightScrolls, Item.ScreechScroll => huntStatus.ScreechScrolls,
+        Item.GateScroll => huntStatus.GateScrolls, _ => 0
     };
 
     private byte currentEmbers;
@@ -447,6 +449,7 @@ internal sealed partial class Preview
         Item.WoodenPick => "Wooden pickaxe", Item.Axe => "Stone axe",
         Item.Pick => "Stone pickaxe", Item.CopperPick => "Copper pickaxe", Item.RuneDust => "Rune dust", Item.MendScroll => "Mend scroll", Item.LightScroll => "Light scroll", Item.ScreechScroll => "Screech scroll", Item.Chest => "Storage chest", Item.RawMeat => "Raw meat",
         Item.CookedMeat => "Cooked meat", Item.Stew => "Mushroom stew", Item.Petal => "Mend petal",
-        Item.FishingRod => "Fishing rod", Item.RawFish => "Raw fish", Item.CookedFish => "Cooked fish", _ => item.ToString()
+        Item.FishingRod => "Fishing rod", Item.RawFish => "Raw fish", Item.CookedFish => "Cooked fish", Item.GateScroll => "Gate Travel scroll",
+        _ => item.ToString()
     };
 }

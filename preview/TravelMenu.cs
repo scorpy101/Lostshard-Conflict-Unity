@@ -15,6 +15,7 @@ internal sealed partial class Preview
     {
         travelMenu = spellbookPage = false;
         travelStatus = default;
+        DrawTravelGate();
     }
 
     private void ToggleTravelMenu()
@@ -44,7 +45,7 @@ internal sealed partial class Preview
         clanMenu = clanSocialOpen = false;
         skillsOpen = operatorMenuOpen = plotManagement = false;
         spellbookPage = spellbook;
-        inventoryPanel.Width = spellbook ? 520 : 308;
+        inventoryPanel.Width = spellbook ? 520 : 410;
         marketMenu = false;
         craftingMenu = bankMenu = false;
         travelMenu = true;
@@ -76,6 +77,12 @@ internal sealed partial class Preview
                     QueueCombat((CombatIntent)((int)CombatIntent.Recall1 + slot));
                     ToggleInventory();
                 });
+            if (marked && huntStatus.KnowsGate)
+                AddInventoryAction(row, "Gate", () =>
+                {
+                    QueueCombat((CombatIntent)((int)CombatIntent.Gate1 + slot));
+                    ToggleInventory();
+                });
             controls.Children.Add(row);
         }
         AddInventoryAction(controls, "Back to inventory", () =>
@@ -102,6 +109,8 @@ internal sealed partial class Preview
         }
         if (update && travelMenu)
             DrawTravelMenu();
+        if (update)
+            DrawTravelGate();
     }
 
     private void FaceChaosPassage(TravelPoint point)

@@ -80,7 +80,7 @@ internal sealed partial class Preview
         Item.Feathers => ("M3,21 Q3,6 20,2 Q24,14 8,19 L5,23 Z M7,18 L19,6", "#F0E5C8", "#A19076"),
         Item.Berries => ("M7,7 A5,5 0 1 1 7,17 A5,5 0 1 1 7,7 M17,9 A5,5 0 1 1 17,19 A5,5 0 1 1 17,9",
             "#C36176", "#6F4559"),
-        Item.MendScroll or Item.LightScroll or Item.ScreechScroll => ("M4,3 L20,3 L20,7 L17,10 L17,21 L3,21 L3,17 L6,14 L6,6 Z M9,9 L15,9 M9,12 L15,12",
+        Item.MendScroll or Item.LightScroll or Item.ScreechScroll or Item.GateScroll => ("M4,3 L20,3 L20,7 L17,10 L17,21 L3,21 L3,17 L6,14 L6,6 Z M9,9 L15,9 M9,12 L15,12",
             "#E1C494", "#826447"),
         Item.Coal => ("M3,14 L9,4 L17,6 L22,15 L16,22 L7,20 Z M9,4 L12,14 L22,15",
             "#605766", "#2E2733"),

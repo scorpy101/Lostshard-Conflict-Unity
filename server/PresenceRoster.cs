@@ -21,6 +21,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         lock (gate)
         {
             var now = time?.Invoke() ?? Environment.TickCount64;
+            gates.RemoveAll(gate => now >= gate.ClosesAt);
             foreach (var id in players.Where(item => now - item.Value.Received > 2500)
                          .Select(item => item.Key).ToArray())
             {
@@ -93,7 +94,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             var status = new CombatStatus((byte)fighter.Health, (byte)fighter.Mana,
                 (byte)fighter.Stamina, construction.ReadEmbers(fighter.PublicId), fighter.Sparring, fighter.Notice,
                 fighter.Skills.Swordsmanship, fighter.Skills.Magery, GetAlignment(fighter, now), fighter.Murders, fighter.Respawn,
-                construction.ReadTravel(fighter.PublicId, fighter.Relocation),
+                construction.ReadTravel(fighter.PublicId, fighter.Relocation) with { Gate = VisibleGate(Location(fighter.Pose)) },
                 construction.ReadMarket(fighter.PublicId, Location(fighter.Pose)),
                 construction.ReadSurvival(fighter.PublicId, Location(fighter.Pose), now),
                 construction.ReadBank(fighter.PublicId, Location(fighter.Pose)),
@@ -265,6 +266,11 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             ApplyTravelIntent(fighter, intent, now);
             return;
         }
+        if (intent is >= CombatIntent.Gate1 and <= CombatIntent.Gate3)
+        {
+            BeginGate(fighter, (int)intent - (int)CombatIntent.Gate1, now);
+            return;
+        }
         if ((fighter.Recall is not null || fighter.Rally is not null) && intent != CombatIntent.Dodge)
             return;
         if (intent is CombatIntent.LowerSwordsmanship or CombatIntent.LowerMagery or CombatIntent.LowerBrawling or CombatIntent.LowerArchery)
@@ -303,6 +309,12 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
 
         switch (intent)
         {
+            case CombatIntent.LearnGate when fighter.CastAt == 0:
+                fighter.Notice = construction.LearnGate(fighter.PublicId);
+                break;
+            case CombatIntent.UseGate:
+                UseGate(fighter, now);
+                break;
             case CombatIntent.ShootBow when fighter.CastAt == 0:
                 ShootBow(fighter, now);
                 break;
@@ -548,7 +560,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public RespawnSite Respawn;
         public byte Murders;
         public long LastCrime;
-        public long NextRecall;
+        public long NextRecall, NextGate;
         public long LightUntil, ScreechUntil;
         public long NextHarvest;
         public RecallCast? Recall;

@@ -13,7 +13,8 @@ internal sealed partial class Preview
         ("Teleport", "10 mana and 1 feather. Travel up to 24 units toward a safe landing, even when aiming into open air."),
         ("Light", "5 mana and 1 coal. Light follows you for ten seconds."),
         ("Mend", "23 mana and 1 petal. Restore up to 34 health."),
-        ("Screech", "20 mana, 1 ember and 1 rune dust. Nearby mobs retreat for ten seconds.")
+        ("Screech", "20 mana, 1 ember and 1 rune dust. Nearby mobs retreat for ten seconds."),
+        ("Gate Travel", "Magery level 40. Spend 25 mana, 1 rune dust, and 1 stick to open a two-way gate to a saved mark for ten seconds.")
     ];
     private int spellbookSelection;
 
@@ -21,12 +22,20 @@ internal sealed partial class Preview
     {
         var controls = new StackPanel();
         controls.Children.Add(Label("Spellbook", 23, "#F2E2B4"));
-        var list = new ComboBox { Margin = new Thickness(0, 8, 0, 8) };
-        foreach (var entry in spells)
-            list.Items.Add(entry.Name);
-        list.SelectedIndex = spellbookSelection;
-        controls.Children.Add(list);
         var entryPanel = new StackPanel();
+        var list = new UniformGrid { Columns = 3, Margin = new Thickness(0, 8, 0, 8) };
+        for (var i = 0; i < spells.Length; i++)
+        {
+            var index = i;
+            var tab = GameButton(spells[i].Name);
+            tab.Click += (_, _) =>
+            {
+                spellbookSelection = index;
+                PresentSpell();
+            };
+            list.Children.Add(tab);
+        }
+        controls.Children.Add(list);
         controls.Children.Add(entryPanel);
         var actions = new UniformGrid { Columns = 2 };
         AddInventoryAction(actions, "Marks and Recall", OpenTravelFromInventory);
@@ -37,25 +46,25 @@ internal sealed partial class Preview
         });
         controls.Children.Add(actions);
         inventoryPanel.Child = controls;
-        list.SelectionChanged += (_, _) =>
-        {
-            spellbookSelection = Math.Max(0, list.SelectedIndex);
-            PresentSpell();
-        };
         PresentSpell();
 
         void PresentSpell()
         {
             var (name, detail) = spells[spellbookSelection];
             var intent = ResolveSpell(name)!.Value.Intent;
+            for (var index = 0; index < list.Children.Count; index++)
+                ((Button)list.Children[index]).BorderBrush = Brush(index == spellbookSelection ? "#D5BC8E" : "#445567");
             entryPanel.Children.Clear();
-            entryPanel.Children.Add(Label(detail, 13, "#E8F3EF"));
+            var description = Label(detail, 13, "#E8F3EF");
+            description.TextWrapping = TextWrapping.Wrap;
+            entryPanel.Children.Add(description);
             if (!KnowsSpell(intent))
             {
                 var (scrolls, learn, source) = intent switch
                 {
                     CombatIntent.Light => (huntStatus.LightScrolls, CombatIntent.LearnLight, "Fieldhen"),
                     CombatIntent.Screech => (huntStatus.ScreechScrolls, CombatIntent.LearnScreech, "Cragwolf"),
+                    CombatIntent.Gate1 => (huntStatus.GateScrolls, CombatIntent.LearnGate, "Emberwisp"),
                     _ => (huntStatus.MendScrolls, CombatIntent.LearnMend, "Emberwisp")
                 };
                 if (scrolls != 0)
@@ -71,9 +80,28 @@ internal sealed partial class Preview
                 CombatIntent.Mend => $"Petals {huntStatus.Petals}",
                 CombatIntent.Screech => $"Embers {currentEmbers}  |  Rune dust {travelStatus.RuneDust}",
                 CombatIntent.Teleport => $"Feathers {huntStatus.Feathers}",
+                CombatIntent.Gate1 => $"Rune dust {travelStatus.RuneDust}  |  Sticks {survivalStatus.Branches}",
                 _ => $"Embers {currentEmbers}"
             };
             entryPanel.Children.Add(Label(reagent, 13, "#CDE4D9"));
+            if (intent == CombatIntent.Gate1)
+            {
+                entryPanel.Children.Add(Label("Choose a saved mark. Anyone nearby can press E to step through.", 12, "#CDE4D9"));
+                var gates = new UniformGrid { Columns = 3 };
+                for (var i = 0; i < 3; i++)
+                {
+                    var mark = i + 1;
+                    if ((travelStatus.Marks & (1 << i)) != 0)
+                        AddInventoryAction(gates, $"Open to mark {mark}", () =>
+                        {
+                            ToggleInventory();
+                            RunSpell($"Gate {mark}");
+                        });
+                }
+                entryPanel.Children.Add(gates);
+                entryPanel.Children.Add(Label("Use /bind gate 1, /bind gate 2, or /bind gate 3 to bind a mark to a stick.", 12, "#CDE4D9"));
+                return;
+            }
             var buttons = new UniformGrid { Columns = 2 };
             AddInventoryAction(buttons, $"Cast {name}", () =>
             {

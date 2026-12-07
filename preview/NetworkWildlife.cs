@@ -42,7 +42,8 @@ internal sealed partial class Preview
         var hotbarChanged = status.Feathers != huntStatus.Feathers || status.Petals != huntStatus.Petals;
         var refresh = status.MendScrolls != huntStatus.MendScrolls || status.KnowsMend != huntStatus.KnowsMend ||
             status.LightScrolls != huntStatus.LightScrolls || status.KnowsLight != huntStatus.KnowsLight ||
-            status.ScreechScrolls != huntStatus.ScreechScrolls || status.KnowsScreech != huntStatus.KnowsScreech;
+            status.ScreechScrolls != huntStatus.ScreechScrolls || status.KnowsScreech != huntStatus.KnowsScreech ||
+            status.GateScrolls != huntStatus.GateScrolls || status.KnowsGate != huntStatus.KnowsGate;
         huntStatus = status;
         if (refresh || hotbarChanged)
             RefreshHotbar();

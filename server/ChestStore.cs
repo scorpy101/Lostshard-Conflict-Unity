@@ -109,7 +109,7 @@ internal sealed partial class ConstructionStore
         [
             pack.Timber, pack.TimberBlocks, pack.Branches, pack.Stone, pack.Copper, pack.Iron,
             pack.Coal, owner.RuneDust, owner.LightScrolls, pack.RawMeat, pack.CookedMeat, owner.ScreechScrolls, pack.Stew,
-            pack.Arrows, pack.RawFish, pack.CookedFish
+            pack.Arrows, pack.RawFish, pack.CookedFish, owner.GateScrolls
         ];
     }
 
@@ -122,7 +122,7 @@ internal sealed partial class ConstructionStore
         var stored = contents[index];
         var withdrawing = action == ChestAction.Take;
         var limit = item == ChestItem.RuneDust ? MaterialLimit - owner.VendorStock :
-            item is ChestItem.LightScroll or ChestItem.ScreechScroll ? byte.MaxValue : MaterialLimit;
+            item is ChestItem.LightScroll or ChestItem.ScreechScroll or ChestItem.GateScroll ? byte.MaxValue : MaterialLimit;
         var source = withdrawing ? stored : carried[index];
         var room = withdrawing ? limit - carried[index] : ChestBlock.CapacityPerItem - stored;
         var amount = Math.Min(quantity, Math.Min(source, room));
@@ -150,6 +150,7 @@ internal sealed partial class ConstructionStore
             ChestItem.Arrows => owner with { Survival = pack with { Arrows = balance } },
             ChestItem.RawFish => owner with { Survival = pack with { RawFish = balance } },
             ChestItem.CookedFish => owner with { Survival = pack with { CookedFish = balance } },
+            ChestItem.GateScroll => owner with { GateScrolls = balance },
             _ => owner with { Survival = pack with { CookedMeat = balance } }
         };
         return true;

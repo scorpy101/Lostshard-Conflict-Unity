@@ -54,7 +54,8 @@ internal sealed partial class ConstructionStore
                     Mining = 0, Woodcutting = 0,
                     Armor = pack.Armor == ArmorState.Worn ? ArmorState.Packed : pack.Armor
                 },
-                profile.RuneDust, profile.Feathers, profile.Petals, profile.MendScrolls, profile.Embers, profile.LightScrolls, profile.ScreechScrolls);
+                profile.RuneDust, profile.Feathers, profile.Petals, profile.MendScrolls, profile.Embers, profile.LightScrolls,
+                profile.ScreechScrolls, profile.GateScrolls);
             if (supplies.Empty && profile.CarriedGold == 0)
                 return;
 
@@ -63,7 +64,8 @@ internal sealed partial class ConstructionStore
             if (!ReplaceProfile(profile with
                 {
                     CarriedGold = 0, Survival = new SurvivalPack(Mining: pack.Mining, Woodcutting: pack.Woodcutting),
-                    RuneDust = 0, Feathers = 0, Petals = 0, MendScrolls = 0, Embers = 0, LightScrolls = 0, ScreechScrolls = 0
+                    RuneDust = 0, Feathers = 0, Petals = 0, MendScrolls = 0, Embers = 0, LightScrolls = 0,
+                    ScreechScrolls = 0, GateScrolls = 0
                 }))
                 purses.Remove(purse.Id);
         }
@@ -88,7 +90,7 @@ internal sealed partial class ConstructionStore
                 packed != -removed)
                 return CombatNotice.NothingToDrop;
             var supplies = new LootSupplies(dropped.Survival ?? EmptyPack, dropped.RuneDust, dropped.Feathers,
-                dropped.Petals, dropped.MendScrolls, dropped.Embers, dropped.LightScrolls, dropped.ScreechScrolls);
+                dropped.Petals, dropped.MendScrolls, dropped.Embers, dropped.LightScrolls, dropped.ScreechScrolls, dropped.GateScrolls);
             var purse = new DroppedPurse(Guid.NewGuid(), position, 0, supplies);
             purses.Add(purse.Id, purse);
             if (ReplaceProfile(remaining))
@@ -115,7 +117,7 @@ internal sealed partial class ConstructionStore
                 revised.RuneDust + goods.RuneDust + revised.VendorStock > MaxOwnedDust || revised.Feathers + goods.Feathers > 40 ||
                 revised.Petals + goods.Petals > 40 || revised.MendScrolls + goods.MendScrolls > byte.MaxValue ||
                 revised.Embers + goods.Embers > EmberLimit || revised.LightScrolls + goods.LightScrolls > byte.MaxValue ||
-                revised.ScreechScrolls + goods.ScreechScrolls > byte.MaxValue)
+                revised.ScreechScrolls + goods.ScreechScrolls > byte.MaxValue || revised.GateScrolls + goods.GateScrolls > byte.MaxValue)
                 return CombatNotice.PackFull;
             remainder = new SurvivalPack(Tools: pack.Tools & goods.Pack.Tools,
                 Armor: pack.Armor != ArmorState.None && goods.Pack.Armor != ArmorState.None
@@ -129,7 +131,8 @@ internal sealed partial class ConstructionStore
                 MendScrolls = (byte)(revised.MendScrolls + goods.MendScrolls),
                 Embers = (byte)(revised.Embers + goods.Embers),
                 LightScrolls = (byte)(revised.LightScrolls + goods.LightScrolls),
-                ScreechScrolls = (byte)(revised.ScreechScrolls + goods.ScreechScrolls)
+                ScreechScrolls = (byte)(revised.ScreechScrolls + goods.ScreechScrolls),
+                GateScrolls = (byte)(revised.GateScrolls + goods.GateScrolls)
             };
         }
 
@@ -185,8 +188,10 @@ internal sealed partial class ConstructionStore
 
     private sealed record DroppedPurse(Guid Id, TravelPoint Position, int Gold, LootSupplies? Supplies = null);
     private sealed record LootSupplies(SurvivalPack Pack, byte RuneDust = 0, byte Feathers = 0,
-        byte Petals = 0, byte MendScrolls = 0, byte Embers = 0, byte LightScrolls = 0, byte ScreechScrolls = 0)
+        byte Petals = 0, byte MendScrolls = 0, byte Embers = 0, byte LightScrolls = 0, byte ScreechScrolls = 0,
+        byte GateScrolls = 0)
     {
-        public bool Empty => Pack == new SurvivalPack() && RuneDust == 0 && Feathers == 0 && Petals == 0 && MendScrolls == 0 && Embers == 0 && LightScrolls == 0 && ScreechScrolls == 0;
+        public bool Empty => Pack == new SurvivalPack() && RuneDust == 0 && Feathers == 0 && Petals == 0 &&
+            MendScrolls == 0 && Embers == 0 && LightScrolls == 0 && ScreechScrolls == 0 && GateScrolls == 0;
     }
 }

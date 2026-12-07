@@ -209,6 +209,7 @@ internal sealed partial class Preview
         CombatIntent.Mend => networked ? huntStatus.KnowsMend : mendLearned,
         CombatIntent.Light => huntStatus.KnowsLight,
         CombatIntent.Screech => huntStatus.KnowsScreech,
+        CombatIntent.Gate1 or CombatIntent.Gate2 or CombatIntent.Gate3 => huntStatus.KnowsGate,
         _ => true
     };
 
@@ -269,6 +270,9 @@ internal sealed partial class Preview
             "light" => ("Light", CombatIntent.Light),
             "screech" => ("Screech", CombatIntent.Screech),
             "teleport" => ("Teleport", CombatIntent.Teleport),
+            "gate travel" or "gate" or "gate 1" or "gate travel 1" => ("Gate 1", CombatIntent.Gate1),
+            "gate 2" or "gate travel 2" => ("Gate 2", CombatIntent.Gate2),
+            "gate 3" or "gate travel 3" => ("Gate 3", CombatIntent.Gate3),
             "mark" or "mark 1" => ("Mark 1", CombatIntent.Mark1),
             "mark 2" => ("Mark 2", CombatIntent.Mark2),
             "mark 3" => ("Mark 3", CombatIntent.Mark3),

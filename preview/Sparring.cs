@@ -38,7 +38,8 @@ internal sealed partial class Preview
             strikeSequence = (strikeSequence + 1) % 16;
             PlayCue(AudioCue.Strike);
         }
-        else if (intent is CombatIntent.Teleport or CombatIntent.Firebolt or CombatIntent.Mend or CombatIntent.Light or CombatIntent.Screech)
+        else if (intent is CombatIntent.Teleport or CombatIntent.Firebolt or CombatIntent.Mend or CombatIntent.Light or
+            CombatIntent.Screech or >= CombatIntent.Gate1 and <= CombatIntent.Gate3)
             PlayCue(AudioCue.Spell);
         pendingCombatText = text;
         if (intent is CombatIntent.Sword or CombatIntent.ToolStrike or CombatIntent.Punch or CombatIntent.ShootBow)
@@ -167,6 +168,16 @@ internal sealed partial class Preview
                 CombatNotice.Teleported => "Teleported. Spent one feather.",
                 CombatNotice.NoFeather => "Teleport requires one feather.",
                 CombatNotice.NoTeleportPath => "No safe landing in that direction.",
+                CombatNotice.GateLearned => "Gate Travel added to your spellbook.",
+                CombatNotice.GateLocked => "Learn Gate Travel from an Emberwisp scroll.",
+                CombatNotice.GateNeedsMagery => "Gate Travel requires Magery level 40.",
+                CombatNotice.GateNeedsReagents => "Gate Travel requires one rune dust and one stick.",
+                CombatNotice.GateCasting => "Opening a gate. Hold still.",
+                CombatNotice.GateOpened => "Gate open for ten seconds. Press E to step through.",
+                CombatNotice.GateCooldown => "Your gate spell is still recovering.",
+                CombatNotice.GateBlocked => "The gate needs two separate locations with clear footing.",
+                CombatNotice.GateTraversed => "You stepped through the gate.",
+                CombatNotice.GateMissing => "There is no open gate within reach.",
                 CombatNotice.ItemDropped => "Item dropped. Press E near the bag to pick it up.",
                 CombatNotice.NothingToDrop => "There is no carried item to drop.",
                 CombatNotice.DropNeedsGround => "Stand on clear ground to drop an item.",
@@ -249,9 +260,11 @@ internal sealed partial class Preview
             sparringGlow = 0.61;
         if (status.Notice == CombatNotice.RecallCasting)
             sparringGlow = 1.75;
+        if (status.Notice == CombatNotice.GateCasting)
+            sparringGlow = GateRules.CastMilliseconds / 1000.0;
         if (status.Notice is CombatNotice.Interrupted or CombatNotice.RecallInterrupted or CombatNotice.MarkMissing
             or CombatNotice.MarkBlocked or CombatNotice.Recalled or CombatNotice.Down or CombatNotice.Guarded
-            or CombatNotice.Rallied or CombatNotice.RallyLost)
+            or CombatNotice.Rallied or CombatNotice.RallyLost or CombatNotice.GateOpened or CombatNotice.GateBlocked)
             sparringGlow = 0;
         if (status.Notice == CombatNotice.Dodge)
             dodgeTime = 0.25;

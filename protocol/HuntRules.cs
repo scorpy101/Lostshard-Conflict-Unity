@@ -6,7 +6,9 @@ public enum CreatureMode : byte { Idle, Moving, Windup, Strike, Recover, Dropped
 public readonly record struct CreaturePose(byte Id, CreatureKind Kind, CreatureMode Mode, byte Health,
     float X, float Y, float Z, float Yaw);
 
-public readonly record struct HuntStatus(byte MendScrolls, byte Petals, bool KnowsMend, bool LootInReach, byte Feathers, byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false);
+public readonly record struct HuntStatus(byte MendScrolls, byte Petals, bool KnowsMend, bool LootInReach,
+    byte Feathers, byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false,
+    byte GateScrolls = 0, bool KnowsGate = false);
 
 public static class HuntRules
 {

@@ -32,6 +32,8 @@ Open **Inventory → Skills** and select a skill to see its perk at levels 0, 25
 
 At Survivalism level 50, enter **/track creatures** to get the direction of nearby tracks. At 100, use **/track players** or **/track player name**. At Blacksmithy level 25, stand beside a town workbench and use **/salvage** with an equipped tool to dismantle it and recover materials. Use **/salvage armor** for iron armor in your pack.
 
+Emberwisps sometimes drop a Gate Travel scroll. Learn it from the Spellbook, reach Magery level 40, and use **/cast gate 1** for the first saved mark. A successful cast takes 25 mana, one rune dust, and one stick. For ten seconds, anyone at either end can press **E** to cross.
+
 The four selectable species use the supplied textured Meshy models. Use **F5** to see your character walk, jump, swim, and swing in third person. The creator displays the original meshes from `preview/Characters`. In the world, each species uses a reduced `play.obj` mesh with the same texture for procedural animation. The OBJ exports contain no skeleton. Guards and town vendors use lower-detail versions of the same models, with role gear and floating titles.
 
 The hosted world keeps the same save as the separate standalone server. Return to **Host Server** and select **Stop server**, or close the game to stop hosting. The command-line server still works independently through **Start-Server.cmd**. For a second client on the same PC, launch with a separate profile from a PowerShell window in this folder.

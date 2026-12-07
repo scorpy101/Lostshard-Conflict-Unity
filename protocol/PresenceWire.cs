@@ -46,7 +46,8 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     ClanFound, ClanInvite, ClanAccept, ClanDecline, ClanLeave, ClanMakeHeadquarters, HillClaim, Teleport, LowerSwordsmanship, LowerMagery, ChopTree, LootTree, CraftSticks, CraftWoodenAxe, CraftWoodenPick, CraftWoodenSword,
     CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
-    VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage }
+    VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
+    Gate1, Gate2, Gate3, LearnGate, UseGate }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -60,7 +61,9 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     ArrowHit, ArrowFired, NeedArrows, FishingNeedsWater, FishingCast, FishCaught, FishMissed, FishCooked, FishEaten,
     CreatureTamed, TameNeedsBerries, TameNeedsAnimal, CompanionReleased, AlreadyHasCompanion,
     ItemDropped, NothingToDrop, DropNeedsGround, TooManyDrops, VendorGoodsListed, VendorGoodsBought,
-    VendorGoodsMissing, VendorShelvesFull, BleedStarted, Bleeding, FistStun, Stunned, ArrowPierced, ArrowPushed }
+    VendorGoodsMissing, VendorShelvesFull, BleedStarted, Bleeding, FistStun, Stunned, ArrowPierced, ArrowPushed,
+    GateLearned, GateLocked, GateNeedsMagery, GateNeedsReagents, GateCasting, GateOpened,
+    GateCooldown, GateBlocked, GateTraversed, GateMissing }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default, string SkillReply = "");
@@ -69,7 +72,8 @@ public readonly record struct TravelPoint(float X, float Y, float Z)
     public bool IsValid => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) &&
         Math.Abs(X) < 143.5f && Math.Abs(Z) < 143.5f && Y is >= -9 and <= 29;
 }
-public readonly record struct TravelStatus(byte Marks, byte RuneDust, int BankGold, TravelPoint? Relocation);
+public readonly record struct TravelStatus(byte Marks, byte RuneDust, int BankGold, TravelPoint? Relocation,
+    TravelPoint? Gate = null);
 public enum MarketKind : byte { None, Hub, OwnPlot, PlayerPlot }
 public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Price, float X, float Z, VendorShelf Shelf = default)
 {
@@ -87,7 +91,8 @@ public static class PresenceWire
     public const int MaxPlayers = 16;
     private const int PoseBytes = 47;
     private const int ShelfOffset = 234;
-    private const int HeaderBytes = ShelfOffset + VendorShelf.WireSize;
+    private const int GateOffset = ShelfOffset + VendorShelf.WireSize;
+    private const int HeaderBytes = GateOffset + 14;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -158,7 +163,11 @@ public static class PresenceWire
             new TravelStatus(header[12], header[13], BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(14)),
                 header[18] == 0 ? null : new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(19)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(23)),
-                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(27)))),
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(27))),
+                header[GateOffset + 1] == 0 ? null : new TravelPoint(
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(GateOffset + 2)),
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(GateOffset + 6)),
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(GateOffset + 10)))),
             new MarketStatus((MarketKind)header[31], header[32], header[33],
                 BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(34)),
                 BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(38)), VendorShelf.Read(header.AsSpan(ShelfOffset))),
@@ -172,7 +181,8 @@ public static class PresenceWire
                 header[69] == 0 ? null : new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(70)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(74)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(78))), (header[60] & 2) != 0),
-            new HuntStatus(header[83], header[84], header[85] != 0, header[86] != 0, header[120], header[201], (header[202] & 1) != 0, header[208], (header[202] & 4) != 0),
+            new HuntStatus(header[83], header[84], header[85] != 0, header[86] != 0, header[120], header[201],
+                (header[202] & 1) != 0, header[208], (header[202] & 4) != 0, header[GateOffset], (header[202] & 16) != 0),
             new ClanStatus((ClanRole)header[87], ClanRules.ReadName(header.AsSpan(88, 16)),
                 ClanRules.ReadName(header.AsSpan(104, 16)), new Guid(header.AsSpan(180, 16)), header[121],
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(122))),
@@ -262,6 +272,14 @@ public static class PresenceWire
         BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(34), status.Market.X);
         BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(38), status.Market.Z);
         status.Market.Shelf.Write(response.AsSpan(ShelfOffset));
+        response[GateOffset] = status.Hunt.GateScrolls;
+        if (status.Travel.Gate is { } gate)
+        {
+            response[GateOffset + 1] = 1;
+            BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(GateOffset + 2), gate.X);
+            BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(GateOffset + 6), gate.Y);
+            BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(GateOffset + 10), gate.Z);
+        }
         var survival = status.Survival;
         response[42] = survival.Branches;
         response[43] = survival.Stone;
@@ -284,7 +302,7 @@ public static class PresenceWire
         response[207] = survival.NearCampfire ? (byte)1 : (byte)0;
         response[201] = status.Hunt.LightScrolls;
         response[202] = (byte)((status.Hunt.KnowsLight ? 1 : 0) | (status.HasLight ? 2 : 0) |
-            (status.Hunt.KnowsScreech ? 4 : 0) | (status.HasScreech ? 8 : 0));
+            (status.Hunt.KnowsScreech ? 4 : 0) | (status.HasScreech ? 8 : 0) | (status.Hunt.KnowsGate ? 16 : 0));
         response[208] = status.Hunt.ScreechScrolls;
         response[209] = survival.Stew;
         response[55] = (byte)((survival.NearWorkbench ? 1 : 0) | (byte)survival.Armor << 1);

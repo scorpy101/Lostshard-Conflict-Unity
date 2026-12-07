@@ -59,6 +59,11 @@ internal sealed partial class PresenceRoster
             return;
 
         fighter.Recall = null;
+        if (recall.Gate)
+        {
+            FinishGate(fighter, recall, now);
+            return;
+        }
         fighter.Notice = construction.CompleteRecall(fighter.PublicId, recall.Slot, recall.Destination);
         if (fighter.Notice != CombatNotice.Recalled)
             return;
@@ -128,5 +133,5 @@ internal sealed partial class PresenceRoster
     private static TravelPoint Location(PlayerPose pose) => new(pose.X, pose.Y, pose.Z);
     private static Vector3 ToVector(TravelPoint point) => new(point.X, point.Y, point.Z);
 
-    private readonly record struct RecallCast(int Slot, TravelPoint Origin, TravelPoint Destination, long ReadyAt);
+    private readonly record struct RecallCast(int Slot, TravelPoint Origin, TravelPoint Destination, long ReadyAt, bool Gate = false);
 }

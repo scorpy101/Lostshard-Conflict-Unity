@@ -49,6 +49,11 @@ internal sealed partial class Preview : Window
             preview.CaptureSkillPractice(skillDirectory);
             return;
         }
+        if (args is ["--capture-gate", var gateDirectory])
+        {
+            preview.CaptureTravelGate(gateDirectory);
+            return;
+        }
         if (args is ["--capture-outdoor-skills", var outdoorDirectory])
         {
             preview.CaptureOutdoor(outdoorDirectory);
@@ -164,6 +169,7 @@ internal sealed partial class Preview : Window
         root.Children.Add(townNameplates);
         root.Children.Add(hurtOverlay);
         root.Children.Add(confirmedHit);
+        root.Children.Add(gateHint);
         viewport.Camera = gameCamera;
         viewport.Children.Add(new ModelVisual3D
         {
@@ -189,6 +195,7 @@ internal sealed partial class Preview : Window
         viewport.Children.Add(campfireEmbers);
         viewport.Children.Add(spellLight);
         viewport.Children.Add(screechPulse);
+        viewport.Children.Add(gateVisual);
 
         sidebar = new Border
         {

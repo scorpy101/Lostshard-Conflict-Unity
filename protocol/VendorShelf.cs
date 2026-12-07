@@ -3,7 +3,7 @@ namespace Lostshard.Protocol;
 public enum VendorItem : byte
 {
     None, Timber, TimberBlock, Stone, Copper, Iron, Coal, Feathers, Embers, Petal,
-    Arrows, CookedFish, CookedMeat, MendScroll, LightScroll, ScreechScroll
+    Arrows, CookedFish, CookedMeat, MendScroll, LightScroll, ScreechScroll, GateScroll
 }
 
 public readonly record struct VendorOffer(VendorItem Item, byte Stock, byte UnitPrice)

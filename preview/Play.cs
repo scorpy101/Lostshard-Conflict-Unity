@@ -181,6 +181,11 @@ internal sealed partial class Preview
                     UpdateCombatHud();
                 break;
             case Key.E when !inventoryOpen && networked:
+                if (GateWithinReach)
+                {
+                    QueueCombat(CombatIntent.UseGate);
+                    break;
+                }
                 if (UseAimedDoor() || UseAimedChest())
                     break;
                 if (CanOfferBerries())
@@ -487,6 +492,7 @@ internal sealed partial class Preview
         AnimateCampfire();
         DrawSpellLight();
         DrawScreechPulse();
+        DrawTravelGate();
         UpdateTownLighting();
         RefreshWorldHud();
         UpdateBuildingTarget();

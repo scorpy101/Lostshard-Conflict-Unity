@@ -133,7 +133,7 @@ internal sealed partial class Preview
                     ChestItem.Coal => Item.Coal, ChestItem.RuneDust => Item.RuneDust, ChestItem.LightScroll => Item.LightScroll,
                     ChestItem.RawMeat => Item.RawMeat, ChestItem.ScreechScroll => Item.ScreechScroll,
                     ChestItem.Stew => Item.Stew, ChestItem.Arrows => Item.Arrows, ChestItem.RawFish => Item.RawFish,
-                    ChestItem.CookedFish => Item.CookedFish, _ => Item.CookedMeat
+                    ChestItem.CookedFish => Item.CookedFish, ChestItem.GateScroll => Item.GateScroll, _ => Item.CookedMeat
                 };
                 var button = GameButton($"{ItemName(item)}  ×{count}");
                 InventorySource(button, new DataObject(ChestDragFormat, (action, value)),

@@ -28,7 +28,8 @@ internal sealed partial class ConstructionStore
         {
             var profile = Profile(player);
             return new HuntStatus(profile.MendScrolls, profile.Petals, profile.KnowsMend, lootInReach, profile.Feathers,
-                profile.LightScrolls, profile.KnowsLight, profile.ScreechScrolls, profile.KnowsScreech);
+                profile.LightScrolls, profile.KnowsLight, profile.ScreechScrolls, profile.KnowsScreech,
+                profile.GateScrolls, profile.KnowsGate);
         }
     }
 
@@ -69,6 +70,8 @@ internal sealed partial class ConstructionStore
             var petals = kind == CreatureKind.Emberwisp ? 2 : 1;
             var screech = kind == CreatureKind.Cragwolf && !profile.KnowsScreech && profile.ScreechScrolls == 0;
             var scroll = kind == CreatureKind.Emberwisp && !profile.KnowsMend && profile.MendScrolls == 0;
+            var gateScroll = kind == CreatureKind.Emberwisp && profile.GateScrolls < byte.MaxValue &&
+                Random.Shared.NextDouble() < 0.05;
             return ReplaceProfile(profile with
             {
                 CarriedGold = profile.CarriedGold + gold,
@@ -77,6 +80,7 @@ internal sealed partial class ConstructionStore
                 Petals = (byte)Math.Min(40, profile.Petals + petals),
                 MendScrolls = (byte)(profile.MendScrolls + (scroll ? 1 : 0)),
                 ScreechScrolls = (byte)(profile.ScreechScrolls + (screech ? 1 : 0)),
+                GateScrolls = (byte)(profile.GateScrolls + (gateScroll ? 1 : 0)),
                 Feathers = (byte)Math.Min(40, profile.Feathers + 1),
                 Survival = kind == CreatureKind.Briarback
                     ? pack with { RawMeat = (byte)Math.Min(MaterialLimit, pack.RawMeat + 2) } : profile.Survival

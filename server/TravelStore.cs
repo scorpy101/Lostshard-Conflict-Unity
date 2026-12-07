@@ -161,5 +161,5 @@ internal sealed partial class ConstructionStore
         byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false,
         byte[]? Vault = null, LawState Law = default, TradeSkills TradeSkills = default,
         string? CharacterName = null, DateTimeOffset CharacterNamedAt = default, CreatureKind? Companion = null,
-        VendorShelf VendorShelf = default);
+        VendorShelf VendorShelf = default, byte GateScrolls = 0, bool KnowsGate = false);
 }

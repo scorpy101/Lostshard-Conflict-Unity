@@ -113,6 +113,7 @@ internal sealed partial class ConstructionStore
             "feather" => "feathers", "petal" or "mendpetal" => "petals", "ember" => "embers",
             "arrow" => "arrows", "mushroomstew" => "stew", "storagechest" => "chest",
             "lightscrolls" => "lightscroll", "screechscrolls" => "screechscroll",
+            "gatetravelscroll" or "gatescrolls" => "gatescroll",
             "ironarmor" or "ironbrigandine" => "armor",
             var exact => exact
         };
@@ -146,6 +147,7 @@ internal sealed partial class ConstructionStore
                 case "copper": pack = pack with { Copper = Add(pack.Copper) }; break;
                 case "coal": pack = pack with { Coal = Add(pack.Coal) }; break;
                 case "screechscroll": profile = profile with { ScreechScrolls = Add(profile.ScreechScrolls, byte.MaxValue) }; break;
+                case "gatescroll": profile = profile with { GateScrolls = Add(profile.GateScrolls, byte.MaxValue) }; break;
                 case "lightscroll": profile = profile with { LightScrolls = Add(profile.LightScrolls, byte.MaxValue) }; break;
                 case "iron": pack = pack with { Iron = Add(pack.Iron) }; break;
                 case "clay": pack = pack with { Clay = Add(pack.Clay) }; break;
