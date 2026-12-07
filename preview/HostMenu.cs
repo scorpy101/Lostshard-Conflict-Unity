@@ -57,6 +57,9 @@ internal sealed partial class Preview
 
     private async Task StartManagedHost(string? save = null, int? port = null, bool enableOperator = true)
     {
+        if (save is null && SavedPlaytestMode)
+            save = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "LostshardStandalone", $"saved-playtest-server-v{Handshake.Version}.json");
         var start = new ProcessStartInfo(ServerExecutable())
         {
             UseShellExecute = false, CreateNoWindow = true,

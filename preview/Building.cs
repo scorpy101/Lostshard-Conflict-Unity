@@ -55,6 +55,7 @@ internal sealed partial class Preview
     {
         EndInventoryPointer(redraw: false);
         inventoryOpen = !inventoryOpen;
+        RefreshWaypoint();
         pickedItem = Item.Empty;
         inventoryPanel.Visibility = inventoryOpen ? Visibility.Visible : Visibility.Collapsed;
         Cursor = inventoryOpen ? Cursors.Arrow : Cursors.None;

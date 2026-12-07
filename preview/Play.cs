@@ -50,7 +50,7 @@ internal sealed partial class Preview
         activeChunk = null;
         lastWorldHud = 0;
         viewport.Margin = new Thickness(0);
-        RenderOptions.SetEdgeMode(viewport, EdgeMode.Aliased);
+        RenderOptions.SetEdgeMode(viewport, options.SmoothEdges ? EdgeMode.Unspecified : EdgeMode.Aliased);
         renderedDaylight = -1;
         nextLightUpdate = 0;
         HidePause();

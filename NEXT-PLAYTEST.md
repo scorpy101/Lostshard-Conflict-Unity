@@ -23,6 +23,7 @@ See [README.md](README.md) for controls, [DESIGN.md](DESIGN.md) for the broader 
 - The inventory fits the game window. Use page buttons for longer packs and recipe lists, and tabs for each section of Help. The four species are direct choices in the creator.
 - The home screen uses the original spiral artwork, a glowing geometric wordmark, and a live 3D character display. Drag over the character display to rotate it. The standalone client bundles Comfortaa for menus, HUD, and signs.
 - The client and server use the same triangulated ground heights. River tests cover the bridge deck and swimming across both banks. Chaos tests sample the cavern floor and traverse both exits in both directions.
+- **M** opens map views for the world, Order, and Chaos. Select a numbered landmark to set a waypoint with heading and distance. The atlas playtest walks all four Order gateways in both directions and checks three walking lanes per gate. A tree was moved clear of the north approach.
 - Hold the left mouse button with a pickaxe to excavate. In build mode, hold it on placed blocks to break them. Better picks speed up stone, and better axes speed up timber. Creative mode still breaks immediately. Both excavation and chest storage have playtests.
 - Plot vendors can sell four additional goods at owner-set prices. Offerings and bank proceeds persist through restart. The offline vendor playtest lists two kinds of stock, rejects a stale price, and checks both balances after purchase.
 

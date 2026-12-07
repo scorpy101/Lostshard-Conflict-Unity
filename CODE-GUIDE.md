@@ -22,6 +22,8 @@ The desktop shortcut runs `Launch-Lostshard.vbs` and `Launch-Lostshard.ps1`. Ope
 
 Run `.\tools\Publish-Playtest.ps1` for a standalone playable checkpoint under `Checkpoints`. Open the resulting `Lostshard.Preview.exe` directly. That copy uses its included server and runs without rebuilding your source. Add `--profile workshop` when starting it from PowerShell to test separately from your usual profile.
 
+If a desktop launch cannot build the current source, it opens the newest published checkpoint that supports fallback. The game calls this **Saved playtest** and uses a separate profile and saves. The build failure remains in the latest startup log.
+
 ## Where to make changes
 
 | Area | Start here |

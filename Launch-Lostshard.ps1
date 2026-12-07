@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $logRoot = Join-Path $PSScriptRoot 'Logs'
 $buildRoot = Join-Path $PSScriptRoot '.launcher-build'
+$checkpointRoot = Join-Path $PSScriptRoot 'Checkpoints'
 $logFolder = Join-Path $logRoot ('{0:yyyy-MM-dd_HH-mm-ss.fff}-{1}' -f (Get-Date), $PID)
 $summary = Join-Path $logFolder 'launcher.log'
 $launchLock = $null
@@ -29,8 +30,10 @@ try {
     }
     catch [IO.IOException] {
         if (($_.Exception.HResult -band 65535) -ne 32) { throw }
-        $running = Get-Process -Name 'Lostshard.Preview' -ErrorAction SilentlyContinue |
-            Where-Object { $_.Path -eq $client -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+        $running = Get-Process -Name 'Lostshard.Preview' -ErrorAction SilentlyContinue | Where-Object {
+            $_.MainWindowHandle -ne 0 -and $_.Path -and ($_.Path -eq $client -or
+                $_.Path.StartsWith($checkpointRoot + '\', [StringComparison]::OrdinalIgnoreCase))
+        } | Select-Object -First 1
         if ($running) {
             (New-Object -ComObject WScript.Shell).AppActivate($running.Id) | Out-Null
         }
@@ -38,15 +41,30 @@ try {
     }
     New-Item -ItemType Directory -Path $logFolder -Force | Out-Null
     Write-LauncherLog 'Preparing Lostshard.'
-    $dotnet = Get-Command dotnet.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (!$dotnet) {
-        throw 'The .NET 10 SDK is required to launch Lostshard.'
+    $env:LOSTSHARD_CHECKPOINT_MODE = $null
+    try {
+        $dotnet = Get-Command dotnet.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (!$dotnet) {
+            throw 'The .NET 10 SDK is required to build Lostshard from source.'
+        }
+        Build-GameProject 'server\Lostshard.Server.csproj' 'server-build'
+        Build-GameProject 'preview\Lostshard.Preview.csproj' 'client-build'
+        $env:LOSTSHARD_SOLO_SERVER = Join-Path $buildRoot 'bin\Lostshard.Server\release\Lostshard.Server.exe'
     }
-
-    Build-GameProject 'server\Lostshard.Server.csproj' 'server-build'
-    Build-GameProject 'preview\Lostshard.Preview.csproj' 'client-build'
-
-    $env:LOSTSHARD_SOLO_SERVER = Join-Path $buildRoot 'bin\Lostshard.Server\release\Lostshard.Server.exe'
+    catch {
+        if (!(Test-Path -LiteralPath $checkpointRoot -PathType Container)) { throw }
+        $saved = Get-ChildItem -LiteralPath $checkpointRoot -Directory -Filter 'Playable-*' |
+            Sort-Object Name -Descending | Where-Object {
+                (Test-Path -LiteralPath (Join-Path $_.FullName 'desktop-fallback.ready') -PathType Leaf) -and
+                (Test-Path -LiteralPath (Join-Path $_.FullName 'Lostshard.Preview.exe') -PathType Leaf) -and
+                (Test-Path -LiteralPath (Join-Path $_.FullName 'server\Lostshard.Server.exe') -PathType Leaf)
+            } | Select-Object -First 1
+        if (!$saved) { throw }
+        Write-LauncherLog ($_.Exception.Message + " Opening saved playtest $($saved.Name).")
+        $client = Join-Path $saved.FullName 'Lostshard.Preview.exe'
+        $env:LOSTSHARD_SOLO_SERVER = Join-Path $saved.FullName 'server\Lostshard.Server.exe'
+        $env:LOSTSHARD_CHECKPOINT_MODE = '1'
+    }
     Write-LauncherLog 'Opening the game window.'
     $game = Start-Process -FilePath $client -WorkingDirectory $PSScriptRoot -WindowStyle Normal -Wait -PassThru `
         -RedirectStandardOutput (Join-Path $logFolder 'game.log') `

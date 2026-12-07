@@ -77,6 +77,7 @@ internal sealed partial class Preview
             return;
         lastWorldHud = now;
         RefreshCoordinates();
+        RefreshWaypoint();
         UpdatePlotHud();
         UpdateSurvivalHud();
         UpdateHuntHud();

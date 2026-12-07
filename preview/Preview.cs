@@ -121,13 +121,22 @@ internal sealed partial class Preview : Window
             return;
         }
 
-        var profileName = args is ["--profile", var profile] ? profile : "default";
+        var profileName = args is ["--profile", var profile] ? profile :
+            SavedPlaytestMode ? $"saved-playtest-v{Handshake.Version}" : "default";
         preview.localPlayerId = LoadProfile(profileName);
         preview.soloProfileName = profileName;
         preview.LoadPreferences(profileName);
         preview.LoadAccountName();
+        if (SavedPlaytestMode)
+        {
+            preview.Title = "Lostshard · Saved playtest";
+            preview.joinStatus.Text = "Running the saved build with separate playtest saves.";
+        }
         new Application().Run(preview);
     }
+
+    private static bool SavedPlaytestMode => Environment.GetEnvironmentVariable("LOSTSHARD_CHECKPOINT_MODE") == "1" ||
+        File.Exists(Path.Combine(AppContext.BaseDirectory, "desktop-fallback.ready"));
 
     private Preview()
     {
@@ -222,6 +231,7 @@ internal sealed partial class Preview : Window
         root.Children.Add(networkInfo);
         root.Children.Add(performanceHud);
         root.Children.Add(coordinatesHud);
+        root.Children.Add(waypointHud);
         root.Children.Add(combatHud);
         root.Children.Add(sparringHud);
         root.Children.Add(plotHud);
@@ -282,6 +292,8 @@ internal sealed partial class Preview : Window
         nameSight.Clear();
         playing = false;
         RefreshCoordinates();
+        markedDestination = null;
+        RefreshWaypoint();
         HidePause();
         hotbar.Visibility = Visibility.Collapsed;
         CloseCommand();
@@ -455,6 +467,7 @@ internal sealed partial class Preview : Window
         {
             "--capture" or "--capture-network" => CaptureConstructionFrame,
             "--capture-combat" => CaptureCombatFrame,
+            "--capture-atlas" => CaptureAtlasFrame,
             "--capture-punch" => CapturePunchFrame,
             "--capture-sparring" => CaptureSparringFrame,
             "--capture-law" => CaptureLawFrame,

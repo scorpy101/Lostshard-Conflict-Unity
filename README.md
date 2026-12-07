@@ -54,7 +54,7 @@ Use **Join with LAN invite** for the menu-hosted server and **Join local server*
 | G, C, H | Gather nearby branches or berries by hand, open crafting, eat berries |
 | T, V, K | Marks and Recall, vendor, bank |
 | N, J, F, P | Clan menu, clan chat and Rally, claim hill, meadow sparring |
-| M | Open the map and locate Order, Chaos, its two surface entrances, and the clan hill |
+| M | Open World, Order, and Chaos maps. Select a landmark to set a waypoint |
 | Enter, / | Open public chat or open the same input with a slash for commands |
 | F2, F5, Esc | Toggle starter hints, switch camera, close a panel or open the game menu |
 | F3 | Show or hide X, Y, and Z world coordinates |

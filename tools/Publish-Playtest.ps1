@@ -12,5 +12,6 @@ if ($LASTEXITCODE) { throw 'Client publish failed.' }
 dotnet publish (Join-Path $project 'server') -c Release --artifacts-path $artifacts -o (Join-Path $staging 'server')
 if ($LASTEXITCODE) { throw 'Server publish failed.' }
 
+New-Item -ItemType File -Path (Join-Path $staging 'desktop-fallback.ready') | Out-Null
 Move-Item -LiteralPath $staging -Destination $destination
 Write-Output (Join-Path $destination 'Lostshard.Preview.exe')
