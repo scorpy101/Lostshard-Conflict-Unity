@@ -1,4 +1,22 @@
-# Lostshard standalone
+# Lostshard: Conflict
+
+Open the published `Lostshard.Preview.exe` to explore a generated world. Use
+**WASD** to move, **Shift** to sprint, arrows or mouse drag to look, and **1–4**
+to change species. Press **E** near a vein or portal. Use the seed buttons to
+compare layouts or create a new one.
+
+This is an offline exploration and art preview. It has walkable terrain and
+exterior landmarks. Persistent world saves, plot building, guard response,
+combat, multiplayer, and full structure collision remain to be integrated.
+
+Read the [Conflict design](CONFLICT-DESIGN.md) and
+[Conflict developer guide](CONFLICT-GUIDE.md). The original game stays in the
+[Lostshard-Game repository](https://github.com/scorpy101/Lostshard-Game).
+
+## Inherited standalone game
+
+The instructions below describe the inherited systems. Run the Conflict
+executable with `--classic` to reach their menu using a separate default profile.
 
 A Windows client and dedicated server built with .NET 10. [Game design](DESIGN.md)
 

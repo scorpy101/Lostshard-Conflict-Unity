@@ -1,0 +1,11 @@
+{
+  "seeds": [317, 842],
+  "halfExtent": 384,
+  "chunkSize": 24,
+  "nearRadius": 1,
+  "farRadius": 4,
+  "roadHalfWidth": 2.1,
+  "villageNames": ["Briar Ford", "Alder Rest", "Lantern Holt", "Pinewatch", "Fern Hollow"],
+  "meadowGrass": ["#658057", "#6B855B", "#71875A", "#788D5F", "#7E9062"],
+  "highlandGrass": ["#4B7068", "#50766C", "#557A71", "#5A8075", "#648577"]
+}

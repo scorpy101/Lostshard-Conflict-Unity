@@ -33,6 +33,16 @@ internal sealed partial class Preview : Window
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args.Length == 0 || args is ["--conflict"])
+        {
+            OpenConflict();
+            return;
+        }
+        if (args is ["--capture-conflict", var conflictDirectory])
+        {
+            ConflictWalk.Capture(conflictDirectory);
+            return;
+        }
         var preview = new Preview();
         if (args is ["--capture-inventory", var inventoryDirectory])
         {
@@ -126,8 +136,7 @@ internal sealed partial class Preview : Window
             return;
         }
 
-        var profileName = args is ["--profile", var profile] ? profile :
-            SavedPlaytestMode ? $"saved-playtest-v{Handshake.Version}" : "default";
+        var profileName = args is ["--profile", var profile] ? profile : "conflict-legacy";
         preview.localPlayerId = LoadProfile(profileName);
         preview.soloProfileName = profileName;
         preview.LoadPreferences(profileName);
@@ -395,6 +404,7 @@ internal sealed partial class Preview : Window
         AddButton("Host Server", () => _ = OpenHostMenu());
         AddButton("Join local server", () => _ = JoinServer());
         AddButton("Join with LAN invite", () => { if (ConfirmAccountName()) ShowInviteForm(); });
+        AddButton("Explore Conflict prototype", () => new ConflictWalk(species) { Owner = this }.ShowDialog());
         joinStatus.TextWrapping = TextWrapping.Wrap;
         panel.Children.Add(joinStatus);
         View(0);
