@@ -414,7 +414,7 @@ internal sealed partial class Preview : Window
         MarkSpecies();
         panel.Children.Add(choices);
         var solo = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 4, 0, 0) };
-        AddInventoryAction(solo, "Play Solo", () => _ = JoinSolo());
+        AddInventoryAction(solo, "Play Solo", () => _ = JoinSolo(create: true));
         AddInventoryAction(solo, "Solo Worlds", ShowSoloWorlds);
         ((Button)solo.Children[0]).Background = Brush("#4A3A2D");
         ((Button)solo.Children[0]).BorderBrush = Brush("#B88E5A");

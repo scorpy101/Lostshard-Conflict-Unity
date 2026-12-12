@@ -10,6 +10,16 @@ $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss.fff'
 $root = [IO.Path]::GetFullPath($DestinationRoot)
 $staging = Join-Path $root ".Publishing-$stamp"
 $destination = Join-Path $root "Playtest-$stamp"
+$changeLogPath = Join-Path $project 'CHANGELOG.md'
+$changeLog = [IO.File]::ReadAllText($changeLogPath)
+$newline = if ($changeLog.Contains("`r`n")) { "`r`n" } else { "`n" }
+$pending = [regex]::Match($changeLog, '(?ms)^## Unreleased\r?\n(.*?)(?=^## |\z)')
+if (!$pending.Success) { throw 'CHANGELOG.md needs an Unreleased section.' }
+$notes = $pending.Groups[1].Value.Trim()
+if ($notes.Length -eq 0) { $notes = '- Rebuilt the existing game.' }
+$buildHeading = "## Playtest-$stamp"
+$release = "## Unreleased$newline$newline$buildHeading$newline$newline$notes$newline$newline"
+$updatedLog = $changeLog.Substring(0, $pending.Index) + $release + $changeLog.Substring($pending.Index + $pending.Length)
 $arguments = @('publish', (Join-Path $project 'preview'), '-c', 'Release', '--disable-build-servers',
     '--artifacts-path', (Join-Path $project '.launcher-build/conflict-publish'), '-o', $staging)
 
@@ -24,7 +34,9 @@ foreach ($file in 'Lostshard.Preview.exe', 'Conflict/world.json', 'server/Lostsh
         throw "The published game is missing $file."
     }
 }
+[IO.File]::WriteAllText((Join-Path $staging 'CHANGELOG.md'), $updatedLog)
 Move-Item -LiteralPath $staging -Destination $destination
+[IO.File]::WriteAllText($changeLogPath, $updatedLog)
 $game = Join-Path $destination 'Lostshard.Preview.exe'
 
 if ($DesktopShortcut) {

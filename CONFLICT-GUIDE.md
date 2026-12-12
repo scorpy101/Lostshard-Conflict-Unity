@@ -2,6 +2,8 @@
 
 The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’ll tune often. C# handles generation, interaction, and visuals.
 
+Add player-facing notes under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) before publishing. Use `+` for additions, `~` for changes and fixes, and `-` for removals. The publish script files those notes under the new build and includes a copy beside the executable.
+
 ## Order's Briarback contract
 
 In the normal game, visit Chuck at Order's market and press E. Accept the Briarback contract and select **Mark hunting grounds** for a waypoint to the western meadow. Defeat a Briarback and recover the drop. Chuck pays 6 carried gold when you return and turn it in. You can repeat the hunt.
