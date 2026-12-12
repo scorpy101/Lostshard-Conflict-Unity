@@ -531,6 +531,7 @@ internal sealed partial class Preview : Window
             "--capture-bank-interiors" => CaptureBankInteriorFrame,
             "--capture-swimming" => CaptureSwimmingFrame,
             "--capture-chaos-hall" => CaptureChaosHallFrame,
+            "--capture-willowbank" => CaptureWillowbankFrame,
             "--capture-wildlife-roster" => CaptureWildlifeRosterFrame,
             _ => null
         };

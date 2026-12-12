@@ -12,7 +12,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [x] [ART-02] Draw distant ridges and soft clouds in the playable world.
 - [x] [ART-03] Rework Chaos's skull, dual lava falls, and surrounding highlands while preserving access.
 - [x] [ART-04] Give seeded ruins an ivy-covered stone arch with a walkable opening and solid arch ring.
-- [ ] [ART-05] Recreate the playable composition of the primary reference. Include the cottage and garden in the foreground, winding trail, trees, ruins in the middle distance, and Order's wall and spiral ring on the skyline.
+- [ ] [ART-05] Recreate the playable composition of the primary reference. Include the cottage and garden in the foreground, winding trail, trees, ruins in the middle distance, and Order's wall and spiral ring on the skyline. The Willowbank cottage facade is in the playable world. The walk-through check verifies the entrance. The linked vista, garden and skyline composition remain open.
 - [ ] [ART-06] Replace visibly procedural tree shapes with natural branch silhouettes, layered canopy masses, varied species and sizes, and near/far detail models. Keep felling and trunk collision aligned.
 - [ ] [ART-07] Improve grass, flowers, moss, cliffs, fallen logs, terrain transitions, and trail edges. Verify that chunks and material seams disappear in motion.
 - [ ] [ART-08] Give architecture shaped timber, slate or ceramic tiles, beveled stone, glass, lanterns and coherent interior/exterior material scale. Check both hubs against the references.

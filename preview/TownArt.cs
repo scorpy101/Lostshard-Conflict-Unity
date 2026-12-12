@@ -9,6 +9,7 @@ internal sealed partial class Preview
     {
         var northFacing = house.NorthFacing;
         house = house with { NorthFacing = false };
+        var cabin = house == TownLayout.WillowbankCabin;
         var blocks = new Blocks();
         var shapes = new Shapes();
         var x = house.X;
@@ -16,7 +17,7 @@ internal sealed partial class Preview
         var floor = house.Floor;
         var left = x - house.Width / 2;
         var front = z + house.Depth / 2;
-        var wall = house.Ashwatch ? "#A38B85" : "#A87F59";
+        var wall = cabin ? "#CBB18A" : house.Ashwatch ? "#A38B85" : "#A87F59";
         var foundation = house.Ashwatch ? "#675C65" : "#8E999C";
         var beam = house.Ashwatch ? "#664B50" : "#6F513D";
         var cloth = house.Ashwatch ? "#884D5B" : "#42688A";
@@ -80,7 +81,7 @@ internal sealed partial class Preview
                         TownBuilding.StairWidth, 0.22, house.StairStepDepth, step % 2 == 0 ? "#B1906E" : "#AB8962");
                 }
             }
-            if (!house.Ashwatch)
+            if (!house.Ashwatch && !cabin)
             {
                 for (var slat = 0; slat < 8; slat++)
                 {
@@ -115,6 +116,8 @@ internal sealed partial class Preview
                 blocks.Box(x - 0.46, floor + 0.03, wallZ, 0.92, 1.97, 0.105, "#604B46");
             foreach (var side in new[] { -1, 1 })
             {
+                if (cabin && direction > 0)
+                    continue;
                 var wx = x + side * house.Width * 0.29 - 0.25;
                 var windowY = floor + (tower ? 2.85 : 1.27);
                 blocks.Box(wx - 0.07, windowY - 0.08, wallZ, 0.66, 0.76, 0.105, beam);
@@ -156,6 +159,8 @@ internal sealed partial class Preview
                     0.19, 0.11, "#E6C479", 5);
         }
         var result = new Model3DGroup { Children = { blocks.Build(), shapes.Build() } };
+        if (cabin)
+            result.Children.Add(DrawWillowbankFacade(house));
         if (northFacing)
             result.Transform = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), 180),
                 new Point3D(x, floor, z));

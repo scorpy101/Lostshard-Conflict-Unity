@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_01-08-51.134
+
+- Rebuilt the existing game.
+
+## Playtest-2026-12-13_01-08-18.972
+
+- `~` Refined the cottage window glazing and verified the entrance with the normal player movement controller. [ART-05] [ART-08]
+
+## Playtest-2026-12-13_01-07-06.988
+
+- `~` Willowbank cottage has a carved oak entrance, stone courses, warm windows, flowers and a lantern in the playable world. [ART-05] [ART-08]
+
 ## Playtest-2026-12-13_01-02-55.321
 
 - `+` Chuck in Order and Marvin in Chaos sell building stone and glass alongside planks. Glass blocks are solid and render as translucent windows. [LOOP-06]
