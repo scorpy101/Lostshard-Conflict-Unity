@@ -27,6 +27,10 @@ internal sealed partial class Preview
         Stamp(bank.X - 2.5, bank.Z - 2.1, TownBank.Width * 0.57, TownBank.Depth * 0.60);
         Stamp(bank.X - 2.6, bank.Z - 2.0, TownBank.Width * 0.38, TownBank.Depth * 0.47);
 
+        var cottage = TownLayout.WillowbankCabin;
+        Stamp(cottage.X - 2.35, cottage.Z - 2.15, cottage.Width * 0.64, cottage.Depth * 0.64);
+        Stamp(cottage.X - 1.15, cottage.Z - 0.82, cottage.Width * 0.53, cottage.Depth * 0.55);
+
         return any ? map : null;
 
         void Stamp(double x, double z, double rx, double rz)

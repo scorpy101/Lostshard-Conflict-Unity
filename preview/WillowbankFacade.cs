@@ -5,6 +5,16 @@ namespace Lostshard.Preview;
 
 internal sealed partial class Preview
 {
+    private static Point3D WillowbankLantern
+    {
+        get
+        {
+            var house = TownLayout.WillowbankCabin;
+            return new Point3D(house.X, house.Floor + TownBuilding.DoorHeight + TownBuilding.DoorWidth / 2 - 0.02,
+                house.DoorZ + 0.21);
+        }
+    }
+
     private static Model3DGroup DrawWillowbankFacade(TownBuilding house)
     {
         const string oak = "#AB7448", trim = "#785034", iron = "#534238";
@@ -58,11 +68,12 @@ internal sealed partial class Preview
         Arch(floor + TownBuilding.DoorHeight, opening + 0.22, opening + 0.29, front + 0.172, trim);
         Arch(floor + house.WallHeight - 0.53, 1.18, 1.31, front + 0.35, oak, 0.72);
 
-        var lanternY = floor + TownBuilding.DoorHeight + opening - 0.14;
+        var lantern = WillowbankLantern;
+        var lanternY = lantern.Y - 0.12;
         blocks.Box(house.X - 0.028, lanternY + 0.23, front + 0.12, 0.056, 0.31, 0.055, iron);
         blocks.Box(house.X - 0.145, lanternY + 0.21, front + 0.095, 0.29, 0.08, 0.21, iron);
         blocks.Box(house.X - 0.145, lanternY - 0.05, front + 0.095, 0.29, 0.075, 0.21, iron);
-        lights.Ellipsoid(house.X, lanternY + 0.12, front + 0.21, 0.112, 0.125, 0.088, "#FFE0A1", 10);
+        lights.Ellipsoid(lantern.X, lantern.Y, lantern.Z, 0.112, 0.125, 0.088, "#FFE0A1", 10);
 
         return new Model3DGroup { Children = { blocks.Build(), carving.Build(), lights.Build(emissive: true) } };
 
@@ -97,8 +108,15 @@ internal sealed partial class Preview
             yaw = Math.Atan2(face.X, face.Z);
             pitch = Math.Atan2(face.Y, Math.Sqrt(face.X * face.X + face.Z * face.Z));
         }
+        if (frame == 16)
+        {
+            skyPhase = 192;
+            nextLightUpdate = 0;
+        }
         if (frame == 28)
         {
+            skyPhase = Daylight.Noon;
+            nextLightUpdate = 0;
             position = GroundPoint(cabin.X, cabin.DoorZ + 1.4);
             lastFooting = position;
             yaw = Math.PI;
@@ -111,5 +129,7 @@ internal sealed partial class Preview
         if (frame == 65 && (position.Z > cabin.DoorZ - 1.5 || Math.Abs(position.Y - cabin.Floor) > 0.10))
             throw new InvalidOperationException($"The dressed Willowbank cottage entrance is blocked: {position}.");
         ViewPlayer();
+        if (frame == 16 && (nearbyLamp.Content != willowbankGlow || willowbankGlow.Color.R < 200))
+            throw new InvalidOperationException("The Willowbank lantern did not illuminate the cottage at night.");
     }
 }

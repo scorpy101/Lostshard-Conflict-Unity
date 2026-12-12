@@ -27,6 +27,10 @@ internal sealed partial class Preview
     {
         Range = 8.5, ConstantAttenuation = 0.72, LinearAttenuation = 0.27
     };
+    private readonly PointLight willowbankGlow = new(Color.FromRgb(218, 129, 62), WillowbankLantern)
+    {
+        Range = 6.2, ConstantAttenuation = 0.95, QuadraticAttenuation = 0.25
+    };
     private long nextLightUpdate;
     private double nextCloudUpdate;
 
@@ -122,6 +126,7 @@ internal sealed partial class Preview
         }
         else
         {
+            Pick(WillowbankLantern);
             var x = ChaosRelics.SkullX;
             var z = ChaosRelics.SkullZ;
             Pick(new Point3D(x, GroundAt(x, z) + 1.3, z + 4.47));
@@ -147,6 +152,13 @@ internal sealed partial class Preview
         if (nearest == default)
         {
             nearbyLamp.Content = null;
+            return;
+        }
+        if (nearest == WillowbankLantern)
+        {
+            var light = 1 - 0.52 * Daylight.Brightness(skyPhase);
+            willowbankGlow.Color = Blend(Colors.Black, Color.FromRgb(218, 129, 62), light);
+            nearbyLamp.Content = willowbankGlow;
             return;
         }
         if (townGlow.Position != nearest)
