@@ -14,18 +14,20 @@ internal sealed class ImportedMotion
     private readonly double scale;
     private readonly Profile profile;
     private readonly AdventurerSpecies species;
+    private readonly bool liveFire;
     private double lastFrame = double.NegativeInfinity;
 
     public Model3DGroup Model { get; } = new();
     public Point3D RightShoulder => Pivot(1);
     public Point3D RightGrip => new(-profile.ArmJoin * 1.65 * scale, (profile.Shoulder - 0.21) * scale, 0.11);
 
-    public static ImportedMotion? Create(Model3DGroup source, AdventurerSpecies species) =>
-        source.Children.Count > 0 && source.Bounds.SizeY > 0 ? new ImportedMotion(source, species) : null;
+    public static ImportedMotion? Create(Model3DGroup source, AdventurerSpecies species, bool vividEffects = false) =>
+        source.Children.Count > 0 && source.Bounds.SizeY > 0 ? new ImportedMotion(source, species, vividEffects) : null;
 
-    private ImportedMotion(Model3DGroup source, AdventurerSpecies species)
+    private ImportedMotion(Model3DGroup source, AdventurerSpecies species, bool vividEffects)
     {
         this.species = species;
+        liveFire = vividEffects && species == AdventurerSpecies.FlameSkull;
         scale = source.Bounds.SizeY;
         profile = species switch
         {
@@ -120,7 +122,16 @@ internal sealed class ImportedMotion
             foreach (var (point, normal, weight, joint) in surface.Vertices)
             {
                 var rotation = rotations[joint];
-                points.Add(point + (rotation.Transform(point) - point) * weight);
+                var posed = point + (rotation.Transform(point) - point) * weight;
+                if (liveFire && point.Y > 1.55)
+                {
+                    var flame = Ramp(point.Y, 1.55, 2.23);
+                    var wave = time * 15 + 9 * point.Y + 6 * point.X;
+                    posed.X += Math.Sin(wave) * 0.15 * flame;
+                    posed.Y += (Math.Sin(wave * 1.31) * 0.15 + Math.Sin(time * 11) * 0.15) * flame;
+                    posed.Z += Math.Cos(wave) * flame * 0.14;
+                }
+                points.Add(posed);
                 if (surface.HasNormals)
                 {
                     var bent = normal + (rotation.Transform(normal) - normal) * weight;

@@ -16,7 +16,7 @@ Keep Ragdoll, Flame Skull, Lizard, and Ghost. Give each characteristic movement 
 
 ## Build and test in stages
 
-1. Compare seed routes in the offline art and world-generation prototype. Follow the road, find a sample, take the portal, and watch the chunk count.
-2. Add server-side generation, persistent seeds, building collision, plot placement, and shaped building pieces. Preserve older worlds in their original format.
+1. Compare seed routes in the offline art and world-generation prototype. Cross the creek bridge, check the remote hamlet off the fork, find a sample, take the portal, and build a small homestead.
+2. Extend the offline homestead into server-side generation, persistent worlds, freely placed claims, and structure collision. Preserve older worlds in their original format.
 3. Place working capital services and bring the existing survival, PvE, guard, alignment, and clan systems into the new world. Give the crossing an actual guard response and keep the road open.
 4. Measure cold travel, return travel, portal arrival, and multiple players moving apart. Revisit the renderer only if the WPF viewport can't deliver the scene within the chosen frame-time budget.

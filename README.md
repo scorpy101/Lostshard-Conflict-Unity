@@ -5,8 +5,21 @@ Open the published `Lostshard.Preview.exe` to explore a generated world. Use
 to change species. Press **E** near a vein or portal. Use the seed buttons to
 compare layouts or create a new one.
 
+Follow the road over a seeded creek and timber bridge. Look for a working mill
+wheel, the village's arched wayhouse, ruins, and the moving portal. Press **F5**
+for a front view of the flame or the translucent Ghost, and **F6** to compare
+daylight with the lantern-lit route.
+
+Near **Open Homestead**, press **B** to build. Choose pieces with **Z/X**,
+change the level using **Page Up/Page Down**, and rotate with **R**. Click to
+place and right-click to remove. The preview saves the homestead per seed.
+Follow the smaller fork beyond the homestead to find a second hamlet before
+the trail rejoins the main road.
+Use **Open seed** to return to a world created with **New world**. **F3** shows
+frame timing and coordinates, and **F7** switches the render distance.
+
 This is an offline exploration and art preview. It has walkable terrain and
-exterior landmarks. Persistent world saves, plot building, guard response,
+exterior landmarks. Persistent worlds beyond the homestead, claiming land elsewhere, guard response,
 combat, multiplayer, and full structure collision remain to be integrated.
 
 Read the [Conflict design](CONFLICT-DESIGN.md) and

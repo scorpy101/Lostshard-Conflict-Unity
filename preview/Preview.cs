@@ -654,12 +654,22 @@ internal sealed class Blocks
         mesh.TriangleIndices.Add(start + 3);
     }
 
-    public Model3DGroup Build()
+    public Model3DGroup Build(Func<string, Material>? finish = null)
     {
         var models = new Model3DGroup();
         foreach (var (color, mesh) in meshes)
         {
-            var material = TerrainPalette.Material(color);
+            var material = finish?.Invoke(color) ?? TerrainPalette.Material(color);
+            if (finish is not null && mesh.TextureCoordinates.Count == 0)
+            {
+                for (var face = 0; face < mesh.Positions.Count; face += 4)
+                {
+                    mesh.TextureCoordinates.Add(new Point(0, 1));
+                    mesh.TextureCoordinates.Add(new Point(1, 1));
+                    mesh.TextureCoordinates.Add(new Point(1, 0));
+                    mesh.TextureCoordinates.Add(new Point(0, 0));
+                }
+            }
             models.Children.Add(new GeometryModel3D(mesh, material));
         }
 

@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 
@@ -26,7 +25,7 @@ internal sealed partial class Preview
         }
     }
 
-    private sealed class ConflictWalk : Window
+    private sealed partial class ConflictWalk : Window
     {
         private readonly ConflictSettings settings = ConflictSettings.Load();
         private readonly Grid surface = new();
@@ -34,27 +33,55 @@ internal sealed partial class Preview
         private readonly PerspectiveCamera camera = new() { FieldOfView = 76, NearPlaneDistance = 0.12, FarPlaneDistance = 155 };
         private readonly ModelVisual3D ground = new();
         private readonly ModelVisual3D landmarks = new();
-        private readonly ModelVisual3D clouds = new();
+        private readonly ModelVisual3D bridge = new();
+        private readonly ModelVisual3D crossings = new();
+        private readonly ConflictSky sky = new();
+        private readonly ModelVisual3D mill = new();
+        private readonly ModelVisual3D millWheel = new();
+        private readonly AxisAngleRotation3D millSpin = new(new Vector3D(0, 0, 1), 0);
         private readonly Model3DGroup lighting = new();
         private readonly ModelVisual3D actorVisual = new();
+        private readonly ModelVisual3D actorShadow = new() { Content = ConflictAir.ContactShadow() };
+        private readonly TranslateTransform3D skinShadow = new();
+        private readonly Model3DGroup actorModels = new();
+        private readonly PointLight handheldGlow = new() { Range = 5.5, ConstantAttenuation = 0.8, QuadraticAttenuation = 0.18 };
+        private readonly PointLight[] trailLanterns =
+        [
+            new() { Range = 10, ConstantAttenuation = 0.76, QuadraticAttenuation = 0.077 },
+            new() { Range = 9, ConstantAttenuation = 0.76, QuadraticAttenuation = 0.077 }
+        ];
         private readonly TranslateTransform3D actorPosition = new();
         private readonly AxisAngleRotation3D actorHeading = new(new Vector3D(0, 1, 0), 0);
         private readonly Dictionary<(int X, int Z), (bool Near, ModelVisual3D Model)> chunks = new();
         private readonly Dictionary<ConflictSite, Model3D> siteModels = new();
+        private ConflictPortalArt[] portalEffects = [];
+        private ConflictTownLife? townLife;
+        private ConflictChaosArt? lava;
+        private ConflictAir? air;
         private readonly Queue<((int X, int Z) Cell, bool Near)> pendingChunks = new();
+        private readonly Dictionary<((int X, int Z) Cell, bool Near), (Model3D Mesh, long LastUsed)> terrainCache = new();
+        private Task<(ConflictWorld World, (int X, int Z) Cell, bool Near, Model3D Mesh)>? activeChunk;
+        private long chunkAccess;
         private readonly TextBlock status = Label("", 15, "#F5E4C4");
         private readonly TextBlock action = Label("", 15, "#F5E4C4");
+        private readonly TextBlock frameStats = Label("", 12, "#BAD7DC");
         private readonly Stopwatch time = Stopwatch.StartNew();
         private CharacterRig actor;
+        private ConflictSpeciesEffects effects;
+        private AdventurerSpecies activeSpecies;
         private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+        private readonly double[] frameIntervals = new double[240];
+        private double frameSampleAt, priorFrame;
+        private int sampledFrames;
         private ConflictWorld world = null!;
         private (int X, int Z) currentCell;
         private Point? dragOrigin;
         private double x, z, yaw, tilt, lastTick;
-        private bool mined, capturing;
+        private bool mined, capturing, frontView, night, diagnostics, shorterView;
+        private int ViewRadius => shorterView ? settings.NearRadius + 1 : settings.FarRadius;
         private string notice = "";
 
-        internal ConflictWalk(AdventurerSpecies selected)
+        internal ConflictWalk(AdventurerSpecies selected, bool capture = false)
         {
             Title = "Lostshard: Conflict";
             Width = 1100;
@@ -62,7 +89,10 @@ internal sealed partial class Preview
             MinWidth = 700;
             MinHeight = 460;
             FontFamily = GameLettering.Family;
-            actor = Character(selected, detail: 24);
+            capturing = capture;
+            actor = Character(selected, detail: 24, vividEffects: true);
+            effects = new ConflictSpeciesEffects(selected);
+            activeSpecies = selected;
             var transform = new Transform3DGroup
             {
                 Children = { new RotateTransform3D(actorHeading), actorPosition }
@@ -71,10 +101,21 @@ internal sealed partial class Preview
             view.Children.Add(new ModelVisual3D { Content = lighting });
             view.Children.Add(ground);
             view.Children.Add(landmarks);
-            view.Children.Add(clouds);
-            actorVisual.Content = actor.Model;
+            view.Children.Add(bridge);
+            view.Children.Add(mill);
+            view.Children.Add(millWheel);
+            view.Children.Add(permitBorder);
+            view.Children.Add(plotVisual);
+            view.Children.Add(buildTarget);
+            view.Children.Add(crossings);
+            actorModels.Children.Add(actor.Model);
+            actorModels.Children.Add(effects.Model);
+            actorVisual.Content = actorModels;
             actorVisual.Transform = transform;
+            actorShadow.Transform = skinShadow;
+            view.Children.Add(actorShadow);
             view.Children.Add(actorVisual);
+            surface.Children.Add(sky);
             surface.Children.Add(view);
             Content = surface;
 
@@ -82,6 +123,8 @@ internal sealed partial class Preview
             info.Children.Add(Label("Lostshard: Conflict", 22, "#F5E4C4"));
             info.Children.Add(status);
             info.Children.Add(action);
+            frameStats.Visibility = Visibility.Collapsed;
+            info.Children.Add(frameStats);
             surface.Children.Add(Card(info, HorizontalAlignment.Left, VerticalAlignment.Top));
 
             var options = new StackPanel { Orientation = Orientation.Horizontal };
@@ -100,24 +143,40 @@ internal sealed partial class Preview
             Add("Seed " + settings.Seeds[0], () => ChangeSeed(settings.Seeds[0]));
             Add("Seed " + settings.Seeds[1], () => ChangeSeed(settings.Seeds[1]));
             Add("New world", () => ChangeSeed(Random.Shared.Next()));
+            Add("Open seed", AskForSeed);
             Add("Close", Close);
             surface.Children.Add(Card(options, HorizontalAlignment.Right, VerticalAlignment.Top));
-            var keys = Label("WASD move   ·   Shift sprint   ·   Arrows or drag to look   ·   1–4 species   ·   E interact   ·   Esc close", 13, "#F5E4C4");
+            var keys = Label("WASD move   ·   Drag to look   ·   1–4 species   ·   F5 view   ·   F6 light   ·   E interact", 13, "#F5E4C4");
             keys.Margin = new Thickness(12, 5, 12, 5);
             surface.Children.Add(Card(keys, HorizontalAlignment.Center, VerticalAlignment.Bottom));
 
             surface.MouseLeftButtonDown += (_, e) =>
             {
                 dragOrigin = e.GetPosition(surface);
+                buildClickOrigin = dragOrigin.Value;
+                dragged = false;
                 surface.CaptureMouse();
             };
-            surface.MouseLeftButtonUp += (_, _) => surface.ReleaseMouseCapture();
+            surface.MouseLeftButtonUp += (_, e) =>
+            {
+                if (!dragged && dragOrigin.HasValue && buildMode)
+                    EditPlot(e.GetPosition(surface), remove: false);
+                surface.ReleaseMouseCapture();
+            };
+            surface.MouseRightButtonUp += (_, e) =>
+            {
+                if (buildMode)
+                    EditPlot(e.GetPosition(surface), remove: true);
+            };
             surface.LostMouseCapture += (_, _) => dragOrigin = null;
             surface.MouseMove += (_, e) =>
             {
                 if (dragOrigin is not { } previous)
                     return;
                 var now = e.GetPosition(surface);
+                if (buildMode && !dragged && (now - buildClickOrigin).Length < 5)
+                    return;
+                dragged = true;
                 yaw += (now.X - previous.X) * 0.007;
                 tilt = Math.Clamp(tilt + (now.Y - previous.Y) * 0.004, -0.41, 0.52);
                 dragOrigin = now;
@@ -130,9 +189,32 @@ internal sealed partial class Preview
                     Interact();
                 if (e.Key is >= Key.D1 and <= Key.D4 && !e.IsRepeat)
                     SelectSpecies((AdventurerSpecies)(e.Key - Key.D1));
+                if (e.Key == Key.F5 && !e.IsRepeat)
+                    frontView = !frontView;
+                if (e.Key == Key.F3 && !e.IsRepeat)
+                    ToggleDiagnostics();
+                if (e.Key == Key.F7 && !e.IsRepeat)
+                    ToggleDistance();
+                if (e.Key == Key.F6 && !e.IsRepeat)
+                {
+                    night = !night;
+                    UpdateLighting();
+                }
+                if (!e.IsRepeat)
+                    BuildKey(e.Key);
             };
-            Loaded += (_, _) => { if (!capturing) timer.Start(); };
-            Closed += (_, _) => timer.Stop();
+            Loaded += (_, _) =>
+            {
+                if (capturing)
+                    return;
+                CompositionTarget.Rendering += SampleFrameTime;
+                timer.Start();
+            };
+            Closed += (_, _) =>
+            {
+                CompositionTarget.Rendering -= SampleFrameTime;
+                timer.Stop();
+            };
             timer.Tick += (_, _) => Tick();
             ChangeSeed(settings.Seeds[0]);
         }
@@ -146,8 +228,95 @@ internal sealed partial class Preview
 
         private void SelectSpecies(AdventurerSpecies selected)
         {
-            actor = Character(selected, detail: 24);
-            actorVisual.Content = actor.Model;
+            if (selected == activeSpecies)
+                return;
+            actor = Character(selected, detail: 24, vividEffects: true);
+            effects = new ConflictSpeciesEffects(selected);
+            activeSpecies = selected;
+            actorModels.Children.Clear();
+            actorModels.Children.Add(actor.Model);
+            actorModels.Children.Add(effects.Model);
+        }
+
+        private void AskForSeed()
+        {
+            var content = new StackPanel { Margin = new Thickness(16) };
+            var dialog = new Window
+            {
+                Owner = this, Title = "Open a world seed", Width = 310, SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
+                Background = Brush("#26353C"), FontFamily = GameLettering.Family, Content = content
+            };
+            content.Children.Add(Label("Seed number", 15, "#F5E4C4"));
+            var field = new TextBox
+            {
+                Text = world.Seed.ToString(CultureInfo.InvariantCulture),
+                Margin = new Thickness(0, 5, 0, 5), MinHeight = 25, MaxLength = 11
+            };
+            var tip = Label("", 12, "#EAC8A4");
+            var submit = new Button { Content = "Open", IsDefault = true, MinHeight = 28 };
+            content.Children.Add(field);
+            content.Children.Add(tip);
+            content.Children.Add(submit);
+            dialog.Loaded += (_, _) => { field.Focus(); field.SelectAll(); };
+            dialog.PreviewKeyDown += (_, key) =>
+            {
+                if (key.Key == Key.Escape)
+                    dialog.DialogResult = false;
+            };
+            var selected = world.Seed;
+            submit.Click += (_, _) =>
+            {
+                if (!int.TryParse(field.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out selected))
+                {
+                    tip.Text = "Enter a whole number within the seed range.";
+                    return;
+                }
+                dialog.DialogResult = true;
+            };
+            if (dialog.ShowDialog() == true)
+                ChangeSeed(selected);
+        }
+
+        private void ToggleDistance()
+        {
+            shorterView = !shorterView;
+            var range = ViewRadius * settings.ChunkSize;
+            camera.FarPlaneDistance = Math.Clamp(range * 1.45, 72, 240);
+            UpdateChunks(force: true);
+            notice = shorterView ? "Near horizon" : "Full horizon";
+        }
+
+        private void ToggleDiagnostics()
+        {
+            diagnostics = !diagnostics;
+            sampledFrames = 0;
+            priorFrame = 0;
+            frameSampleAt = 0;
+            frameStats.Text = diagnostics ? "Sampling frame times…" : "";
+            frameStats.Visibility = diagnostics ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void SampleFrameTime(object? sender, EventArgs args)
+        {
+            if (!diagnostics || !IsActive || args is not RenderingEventArgs frame)
+                return;
+            var stamp = frame.RenderingTime.TotalMilliseconds;
+            if (priorFrame == stamp)
+                return;
+            if (sampledFrames < frameIntervals.Length && priorFrame > 0)
+                frameIntervals[sampledFrames++] = stamp - priorFrame;
+            else if (priorFrame == 0)
+                frameSampleAt = stamp;
+            priorFrame = stamp;
+            if (stamp - frameSampleAt < 1000 || sampledFrames == 0)
+                return;
+            Array.Sort(frameIntervals, 0, sampledFrames);
+            var p95 = frameIntervals[(int)Math.Ceiling(sampledFrames * 0.95) - 1];
+            var fps = 1000 * sampledFrames / (stamp - frameSampleAt);
+            frameStats.Text = FormattableString.Invariant($"X {x:F1} · Z {z:F1} · {fps:F0} FPS · {p95:F1} ms P95");
+            frameSampleAt = stamp;
+            sampledFrames = 0;
         }
 
         private void ChangeSeed(int seed)
@@ -157,27 +326,61 @@ internal sealed partial class Preview
             landmarks.Children.Clear();
             chunks.Clear();
             siteModels.Clear();
+            terrainCache.Clear();
+            crossings.Children.Clear();
             mined = false;
             notice = "";
-            lighting.Children.Clear();
-            lighting.Children.Add(new AmbientLight(world.Highland ? Color.FromRgb(134, 149, 167) : Color.FromRgb(153, 148, 132)));
-            lighting.Children.Add(new DirectionalLight(world.Highland ? Color.FromRgb(196, 205, 222) : Color.FromRgb(255, 225, 173),
-                new Vector3D(-0.65, -0.75, 0.39)));
-            lighting.Children.Add(new DirectionalLight(Color.FromRgb(64, 81, 114), new Vector3D(0.5, -0.24, -0.51)));
-            surface.Background = new LinearGradientBrush(
-                world.Highland
-                    ? new GradientStopCollection { new(Color.FromRgb(69, 94, 140), 0), new(Color.FromRgb(138, 163, 185), 0.55), new(Color.FromRgb(196, 200, 210), 0.72) }
-                    : new GradientStopCollection { new(Color.FromRgb(112, 149, 185), 0), new(Color.FromRgb(206, 184, 172), 0.52), new(Color.FromRgb(239, 210, 163), 0.75) },
-                90);
-            clouds.Content = ConflictScenery.Sky(world);
+            OpenPlot();
+            UpdateLighting();
+            bridge.Content = ConflictWaterside.Bridge(world);
+            var waterside = ConflictWaterside.Mill(world);
+            mill.Content = waterside.Building;
+            millWheel.Content = waterside.Wheel;
+            millWheel.Transform = new RotateTransform3D(millSpin, waterside.Axle);
+            portalEffects = [new(world, world.Portal), new(world, world.PortalExit)];
+            foreach (var portal in portalEffects)
+                crossings.Children.Add(portal.Visual);
+            if (townLife is not null)
+                view.Children.Remove(townLife.Visual);
+            townLife = new ConflictTownLife(world);
+            view.Children.Insert(view.Children.IndexOf(actorVisual), townLife.Visual);
+            if (lava is not null)
+                view.Children.Remove(lava.Currents);
+            lava = new ConflictChaosArt(world, world.Sites[^1]);
+            view.Children.Insert(view.Children.IndexOf(actorVisual), lava.Currents);
+            if (air is not null)
+                view.Children.Remove(air.Visual);
+            air = new ConflictAir(world);
+            view.Children.Insert(view.Children.IndexOf(actorVisual), air.Visual);
 
             z = 12;
             x = world.Road(z);
             yaw = HeadingTowardRoad();
             tilt = 0.04;
             UpdateChunks(force: true);
-            FillChunks((settings.NearRadius * 2 + 1) * (settings.NearRadius * 2 + 1));
+            FillChunks(capturing ? 9 : 1);
             Draw(0, 0);
+        }
+
+        private void UpdateLighting()
+        {
+            lighting.Children.Clear();
+            var shade = night ? Color.FromRgb(77, 94, 130) : world.Highland ? Color.FromRgb(127, 143, 161) : Color.FromRgb(147, 136, 117);
+            var sunlight = night ? Color.FromRgb(116, 142, 191) : world.Highland ? Color.FromRgb(196, 205, 222) : Color.FromRgb(255, 211, 158);
+            lighting.Children.Add(new AmbientLight(shade));
+            lighting.Children.Add(new DirectionalLight(sunlight, new Vector3D(-0.65, -0.65, 0.39)));
+            lighting.Children.Add(new DirectionalLight(Color.FromRgb(59, 77, 109), new Vector3D(0.5, -0.24, -0.51)));
+            lighting.Children.Add(handheldGlow);
+            var village = world.Sites[1];
+            var portal = world.Portal;
+            trailLanterns[0].Position = new Point3D(village.X, world.Height(village.X, village.Z) + 2.11, village.Z - 3.35);
+            trailLanterns[1].Position = new Point3D(portal.X - 0.3, world.Height(portal.X, portal.Z) + 2.15, portal.Z - 2.9);
+            foreach (var lantern in trailLanterns)
+            {
+                lantern.Color = night ? Color.FromRgb(184, 107, 57) : Color.FromRgb(71, 40, 17);
+                lighting.Children.Add(lantern);
+            }
+            sky.SetWorld(world, night);
         }
 
         private double HeadingTowardRoad() => Math.Atan2(world.Road(z + 12) - x, 12);
@@ -203,9 +406,13 @@ internal sealed partial class Preview
                 var newX = x + (Math.Sin(yaw) * forwards + Math.Cos(yaw) * strafe) * step;
                 var newZ = z + (Math.Cos(yaw) * forwards - Math.Sin(yaw) * strafe) * step;
                 var limit = settings.HalfExtent - 1;
-                WalkTo(Math.Clamp(newX, -limit, limit), Math.Clamp(newZ, -limit, limit));
+                var candidateX = Math.Clamp(newX, -limit, limit);
+                var candidateZ = Math.Clamp(newZ, -limit, limit);
+                var ground = PlotFloor(candidateX, candidateZ, PlotFloor(x, z, double.NegativeInfinity) + 0.48);
+                if (!plot.Obstructs(candidateX, ground + 0.02, candidateZ))
+                    WalkTo(candidateX, candidateZ);
             }
-            FillChunks(1);
+            PumpChunks();
             Draw(now, magnitude > 0 ? 0.9 : 0);
 
             static int KeyAxis(Key a, Key b) => (Keyboard.IsKeyDown(a) ? 1 : 0) - (Keyboard.IsKeyDown(b) ? 1 : 0);
@@ -229,12 +436,12 @@ internal sealed partial class Preview
             currentCell = focus;
             pendingChunks.Clear();
             foreach (var cell in chunks.Keys.ToArray())
-                if (Distance(cell) > settings.FarRadius)
+                if (Distance(cell) > ViewRadius)
                 {
                     ground.Children.Remove(chunks[cell].Model);
                     chunks.Remove(cell);
                 }
-            for (var distance = 0; distance <= settings.FarRadius; distance++)
+            for (var distance = 0; distance <= ViewRadius; distance++)
             for (var dx = -distance; dx <= distance; dx++)
             for (var dz = -distance; dz <= distance; dz++)
             {
@@ -248,7 +455,7 @@ internal sealed partial class Preview
             landmarks.Children.Clear();
             foreach (var site in world.Sites)
             {
-                if (Distance((world.Chunk(site.X), world.Chunk(site.Z))) <= settings.FarRadius)
+                if (Distance((world.Chunk(site.X), world.Chunk(site.Z))) <= ViewRadius)
                 {
                     if (!siteModels.TryGetValue(site, out var model))
                         siteModels.Add(site, model = ConflictScenery.Site(world, site));
@@ -263,33 +470,103 @@ internal sealed partial class Preview
         {
             while (count-- > 0 && pendingChunks.TryDequeue(out var item))
             {
-                if (chunks.Remove(item.Cell, out var previous))
-                    ground.Children.Remove(previous.Model);
-                var visual = new ModelVisual3D { Content = ConflictScenery.Chunk(world, item.Cell.X, item.Cell.Z, item.Near) };
-                chunks.Add(item.Cell, (item.Near, visual));
-                ground.Children.Add(visual);
+                if (!TryAttachCached(item))
+                    AttachChunk(item.Cell, item.Near, ConflictScenery.Chunk(world, item.Cell.X, item.Cell.Z, item.Near));
             }
+        }
+
+        private void PumpChunks()
+        {
+            if (activeChunk is { } job)
+            {
+                if (!job.IsCompleted)
+                    return;
+                activeChunk = null;
+                var result = job.GetAwaiter().GetResult();
+                if (ReferenceEquals(result.World, world))
+                {
+                    var distance = Math.Max(Math.Abs(result.Cell.X - currentCell.X), Math.Abs(result.Cell.Z - currentCell.Z));
+                    if (distance <= ViewRadius && result.Near == (distance <= settings.NearRadius))
+                        AttachChunk(result.Cell, result.Near, result.Mesh);
+                }
+            }
+
+            while (pendingChunks.TryDequeue(out var item))
+            {
+                if (TryAttachCached(item))
+                    continue;
+                var snapshot = world;
+                activeChunk = Task.Run(() => (snapshot, item.Cell, item.Near,
+                    (Model3D)ConflictScenery.Chunk(snapshot, item.Cell.X, item.Cell.Z, item.Near)));
+                break;
+            }
+        }
+
+        private bool TryAttachCached(((int X, int Z) Cell, bool Near) item)
+        {
+            if (chunks.TryGetValue(item.Cell, out var visible) && visible.Near == item.Near)
+                return true;
+            if (!terrainCache.TryGetValue(item, out var cached))
+                return false;
+            AttachChunk(item.Cell, item.Near, cached.Mesh);
+            return true;
+        }
+
+        private void AttachChunk((int X, int Z) cell, bool near, Model3D mesh)
+        {
+            terrainCache[(cell, near)] = (mesh, ++chunkAccess);
+            const int cacheLimit = 112;
+            if (terrainCache.Count > cacheLimit)
+                terrainCache.Remove(terrainCache.MinBy(pair => pair.Value.LastUsed).Key);
+            if (chunks.Remove(cell, out var previous))
+                ground.Children.Remove(previous.Model);
+            var visual = new ModelVisual3D { Content = mesh };
+            chunks.Add(cell, (near, visual));
+            ground.Children.Add(visual);
         }
 
         private void Draw(double now, double gait)
         {
-            var floor = world.Height(x, z);
+            var floor = PlotFloor(x, z, double.NegativeInfinity);
             var forward = new Vector3D(Math.Sin(yaw), 0, Math.Cos(yaw));
             var side = new Vector3D(forward.Z, 0, -forward.X);
             actorPosition.OffsetX = x;
             actorPosition.OffsetY = floor;
             actorPosition.OffsetZ = z;
+            skinShadow.OffsetX = x - 0.08;
+            skinShadow.OffsetY = floor + 0.026;
+            skinShadow.OffsetZ = z + 0.07;
             actorHeading.Angle = yaw * 180 / Math.PI;
             actor.Pose(now, gait, false, now * 7);
+            effects.Update(now, gait);
+            handheldGlow.Position = new Point3D(x, floor + 1.94, z);
+            var heat = 0.90 + Math.Sin(now * 14) * 0.10;
+            handheldGlow.Color = activeSpecies == AdventurerSpecies.FlameSkull
+                ? Color.FromRgb((byte)(77 * heat), (byte)(33 * heat), (byte)(9 * heat)) : Colors.Black;
+            millSpin.Angle = now * -27 % 360;
+            foreach (var portal in portalEffects)
+                portal.Animate(now);
+            townLife?.Tick(now, x, z);
+            air?.Animate(now, x, z, night);
+            if (world.Sites[^1].Distance(x, z) < 75)
+                lava?.Animate(now);
             var target = new Point3D(x, floor + 1.85, z) + forward * 7 + new Vector3D(0, tilt * 10, 0);
             var eye = new Point3D(x, floor + 2.93, z) - forward * 7.1 - side * 1.85;
-            var support = world.Height(eye.X, eye.Z);
+            if (frontView)
+            {
+                eye = new Point3D(x, floor + 2.28, z) + forward * 3.45 + side * 0.62;
+                target = new Point3D(x, floor + 1.21 + tilt, z);
+            }
+            sky.Look(frontView ? yaw + Math.PI : yaw, tilt);
+            var support = world.WalkSurface(eye.X, eye.Z);
             eye.Y = Math.Max(eye.Y, support + 0.65);
             camera.Position = eye;
             camera.LookDirection = target - eye;
+            ShowBuildTarget();
 
             var nearest = world.Sites.MinBy(site => site.Distance(x, z));
-            var destination = world.Sites.FirstOrDefault(site => site.Z > z + 5);
+            var destination = world.Sites.Where(site => site.Kind != ConflictSiteKind.RemoteVillage && site.Z > z + 5)
+                .DefaultIfEmpty().MinBy(site => site.Z);
             var where = nearest.Distance(x, z) < 10 ? nearest.Name : destination.Name is { } name ? $"Road ahead · {name}" : "Outer wilderness";
             var nextStatus = $"Seed {world.Seed}  ·  {where}  ·  {chunks.Count} chunks";
             if (status.Text != nextStatus)
@@ -303,6 +580,12 @@ internal sealed partial class Preview
                     ConflictSiteKind.Quarry when !mined => "E · Collect a vein sample",
                     _ => ""
                 };
+            if (buildMode)
+                prompt = $"Build · {buildPiece} · Level {buildLevel + 1} · {buildTurn * 90}°   |   {prompt}";
+            else if (prompt.Length == 0 && AtHomestead)
+                prompt = "B · Build at the homestead";
+            if (!buildMode && prompt.Length == 0 && townLife?.Nearby(x, z) is { } local)
+                prompt = $"E · Talk to {local.Name}";
             if (action.Text != prompt)
                 action.Text = prompt;
         }
@@ -310,104 +593,23 @@ internal sealed partial class Preview
         private void Interact()
         {
             var site = world.Sites.MinBy(point => point.Distance(x, z));
-            if (site.Distance(x, z) > 4)
-                return;
-            if (site.Kind == ConflictSiteKind.Quarry && !mined)
+            if (site.Distance(x, z) <= 4 && site.Kind == ConflictSiteKind.Quarry && !mined)
             {
                 mined = true;
                 notice = "Vein sample collected";
                 return;
             }
-            if (site.Kind is not (ConflictSiteKind.Portal or ConflictSiteKind.PortalExit))
+            if (site.Distance(x, z) > 4 || site.Kind is not (ConflictSiteKind.Portal or ConflictSiteKind.PortalExit))
+            {
+                if (townLife?.Nearby(x, z) is { } local)
+                    notice = $"{local.Name} · {local.Line}";
                 return;
+            }
             var destination = site.Kind == ConflictSiteKind.Portal ? world.PortalExit : world.Portal;
             WalkTo(destination.X, destination.Z + 3);
-            FillChunks((settings.NearRadius * 2 + 1) * (settings.NearRadius * 2 + 1));
+            FillChunks(capturing ? 9 : 1);
             notice = $"Crossed to {destination.Name}";
             yaw = HeadingTowardRoad();
-        }
-
-        internal static void Capture(string directory)
-        {
-            Directory.CreateDirectory(directory);
-            var test = new ConflictWalk(AdventurerSpecies.FlameSkull) { capturing = true, ShowInTaskbar = false };
-            test.Show();
-            test.UpdateLayout();
-            try
-            {
-                string?[] previous = new string?[2];
-                for (var seedIndex = 0; seedIndex < test.settings.Seeds.Length; seedIndex++)
-                {
-                    test.ChangeSeed(test.settings.Seeds[seedIndex]);
-                    test.SelectSpecies(seedIndex == 0 ? AdventurerSpecies.FlameSkull : AdventurerSpecies.Lizard);
-                    var village = test.world.Sites[1];
-                    var quarry = test.world.Sites[3];
-                    previous[seedIndex] = $"{village.X:F3},{village.Z:F3}/{quarry.X:F3},{quarry.Z:F3}";
-                    test.Shot(directory, $"seed-{seedIndex + 1}-village", village.X * 0.38 + test.world.Road(village.Z - 10) * 0.62,
-                        village.Z - 10, village.X, village.Z);
-                    test.WalkTo(quarry.X, quarry.Z - 2);
-                    test.Interact();
-                    if (!test.mined)
-                        throw new InvalidOperationException("The roadside deposit could not be used.");
-                    var portal = test.world.Portal;
-                    test.Shot(directory, $"seed-{seedIndex + 1}-portal", test.world.Road(portal.Z - 9),
-                        portal.Z - 9, portal.X, portal.Z);
-                    test.WalkTo(portal.X, portal.Z - 2);
-                    test.Interact();
-                    if (test.world.PortalExit.Distance(test.x, test.z) > 4)
-                        throw new InvalidOperationException("The crossing never reached the destination.");
-                    test.Interact();
-                    if (test.world.Portal.Distance(test.x, test.z) > 4)
-                        throw new InvalidOperationException("The return crossing never reached the guard post.");
-                    var chaos = test.world.Sites[^1];
-                    test.Shot(directory, $"seed-{seedIndex + 1}-chaos", test.world.Road(chaos.Z - 13),
-                        chaos.Z - 13, chaos.X, chaos.Z);
-                    for (var offset = 0; offset < 180; offset += 2)
-                    {
-                        var nextZ = 12 + offset;
-                        test.WalkTo(test.world.Road(nextZ), nextZ);
-                        test.FillChunks(4);
-                        var max = 2 * test.settings.FarRadius + 1;
-                        if (test.chunks.Count > max * max || !test.chunks.ContainsKey(test.currentCell))
-                            throw new InvalidOperationException("Chunk streaming lost the active cell or exceeded its radius.");
-                    }
-                    var motion = Path.Combine(directory, $"seed-{seedIndex + 1}-walk");
-                    Directory.CreateDirectory(motion);
-                    for (var frame = 0; frame < 32; frame++)
-                    {
-                        var along = village.Z - 15 + frame * 0.56;
-                        test.WalkTo(test.world.Road(along), along);
-                        test.yaw = test.HeadingTowardRoad();
-                        test.FillChunks(frame == 0 ? int.MaxValue : 3);
-                        test.Draw(frame * 0.16, 0.84);
-                        test.WriteFrame(motion, $"frame-{frame:D2}");
-                    }
-                }
-                if (previous[0] == previous[1])
-                    throw new InvalidOperationException("The seeds generated the same village and quarry.");
-            }
-            finally { test.Close(); }
-        }
-
-        private void Shot(string directory, string file, double fromX, double fromZ, double toX, double toZ)
-        {
-            WalkTo(fromX, fromZ);
-            FillChunks(int.MaxValue);
-            yaw = Math.Atan2(toX - fromX, toZ - fromZ);
-            tilt = 0.04;
-            Draw(0.37, 0);
-            WriteFrame(directory, file);
-        }
-
-        private void WriteFrame(string directory, string file)
-        {
-            surface.UpdateLayout();
-            var bitmap = new RenderTargetBitmap((int)surface.ActualWidth, (int)surface.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-            bitmap.Render(surface);
-            var image = new PngBitmapEncoder();
-            image.Frames.Add(BitmapFrame.Create(bitmap));
-            using var output = File.Create(Path.Combine(directory, file + ".png"));
-            image.Save(output);
         }
     }
 }

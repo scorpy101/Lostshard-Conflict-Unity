@@ -33,28 +33,34 @@ internal sealed partial class Preview
         species == AdventurerSpecies.FlameSkull ? 1.90 : role is TownRole.Vendor or TownRole.Banker ? 1.66 : 1.54;
 
     private static CharacterRig Character(AdventurerSpecies species, TownRole role = TownRole.Adventurer, int detail = 30,
-        bool animate = true)
+        bool animate = true, bool vividEffects = false, bool distantMesh = false)
     {
-        var mesh = role == TownRole.Adventurer ? CharacterAsset.For(species, animate) : CharacterAsset.ForTown(species);
+        var mesh = role == TownRole.Adventurer && !distantMesh
+            ? CharacterAsset.For(species, animate) : CharacterAsset.ForTown(species);
         if (mesh is { } asset)
         {
-            var bodyPart = asset.Part("body") ?? new Model3DGroup();
-            var motion = role == TownRole.Adventurer && animate && bodyPart is Model3DGroup group ? ImportedMotion.Create(group, species) : null;
+            var bodyPart = EffectPart("body") ?? new Model3DGroup();
+            var motion = role == TownRole.Adventurer && animate && bodyPart is Model3DGroup group
+                ? ImportedMotion.Create(group, species, vividEffects) : null;
             var torso = role == TownRole.Adventurer ? motion?.Model ?? bodyPart :
                 new Model3DGroup { Children = { bodyPart, TownOutfit(species, role) } };
             var importedRig = new CharacterRig(torso,
-                asset.Part("head") ?? new Model3DGroup(), asset.Part("flame"),
+                EffectPart("head") ?? new Model3DGroup(), EffectPart("flame"),
                 species == AdventurerSpecies.Ghost, preserveProportions: true, importedMotion: motion);
             foreach (var (side, label) in new[] { (-1, "right"), (1, "left") })
             {
-                var arm = asset.Part(label + "_arm");
+                var arm = EffectPart(label + "_arm");
                 if (arm is not null || side == -1)
                     importedRig.AttachHand(arm, side == -1 && motion is not null ? motion.RightShoulder :
                         new Point3D(side * 0.29, 0.99, 0), side, motion?.RightGrip);
-                if (asset.Part(label + "_leg") is { } leg)
+                if (EffectPart(label + "_leg") is { } leg)
                     importedRig.AttachFoot(leg, side);
             }
             return importedRig;
+
+            Model3D? EffectPart(string name) => asset.Part(name) is Model3DGroup part &&
+                vividEffects && species is AdventurerSpecies.Ghost or AdventurerSpecies.FlameSkull
+                    ? ConflictSpeciesEffects.FinishModel(part, species) : asset.Part(name);
         }
 
         var head = new Shapes(detail);

@@ -7,6 +7,15 @@ The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’l
 | Seeds, village names, world boundary, road width, colors, and streaming ranges | [world.json](preview/Conflict/world.json) |
 | Site placement, winding roads, and terrain height | [ConflictWorld.cs](preview/Conflict/ConflictWorld.cs) |
 | Trees, houses, rock seams, portals, and landmarks | [ConflictScenery.cs](preview/Conflict/ConflictScenery.cs) |
+| Curved roofs, tile courses, windows, and planters | [ConflictWayhouse.cs](preview/Conflict/ConflictWayhouse.cs) |
+| Creek water, bridge boards, and the watermill | [ConflictWaterside.cs](preview/Conflict/ConflictWaterside.cs) |
+| Clouds, sunlight color, and distant ridge silhouettes | [ConflictSky.cs](preview/Conflict/ConflictSky.cs) |
+| Animated portal, embers, and Ghost material | [ConflictPortalArt.cs](preview/Conflict/ConflictPortalArt.cs), [ConflictSpeciesEffects.cs](preview/Conflict/ConflictSpeciesEffects.cs) |
+| Homestead grid, supported pieces, and local save rules | [ConflictPlot.cs](preview/Conflict/ConflictPlot.cs) |
+| Place or remove pieces, look at the grid, and change levels | [ConflictBuildControls.cs](preview/Conflict/ConflictBuildControls.cs) |
+| Homestead wall, window, arch, roof, and lamp meshes | [ConflictPlotArt.cs](preview/Conflict/ConflictPlotArt.cs) |
+| Order gate, Chaos cave facade, and roadside travelers | [ConflictOrderGate.cs](preview/Conflict/ConflictOrderGate.cs), [ConflictChaosArt.cs](preview/Conflict/ConflictChaosArt.cs), [ConflictTownLife.cs](preview/Conflict/ConflictTownLife.cs) |
+| Grain on stone and timber, fireflies, and contact shadows | [ConflictMaterials.cs](preview/Conflict/ConflictMaterials.cs), [ConflictAir.cs](preview/Conflict/ConflictAir.cs) |
 | Controls, loading chunks, lighting, and interactions | [ConflictWalk.cs](preview/Conflict/ConflictWalk.cs) |
 | The inherited combat, inventory, plot, and server systems | [Original code guide](CODE-GUIDE.md) |
 
@@ -17,8 +26,10 @@ The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’l
 3. In a published build you can edit its `Conflict/world.json` and relaunch to try a setting without compiling. Copy those changes back to the source JSON before your next build.
 4. For a code edit, find the Village line in the `ConflictWorld` constructor and adjust its distance from the road. Rebuild and check both seeds. The world layout and rendering can be changed independently.
 
-Run `dotnet build .\preview\Lostshard.Preview.csproj -c Release` and then run the executable in its Release output with `--capture-conflict <output-folder>` to exercise both fixed seeds. The automated check collects a mineral sample, crosses the portal, visits Chaos, and verifies that the number of live chunks stays bounded during travel. It also writes real game screenshots.
+Run `dotnet build .\preview\Lostshard.Preview.csproj -c Release` and then run the executable in its Release output with `--capture-conflict <output-folder>` to exercise both fixed seeds. The automated check verifies the bridge surface, collects a mineral sample, crosses the portal both ways, visits Chaos, and checks that the number of visible chunks stays bounded while traveling. Captures also include the moving flame and translucent Ghost.
 
 Use `dotnet publish .\preview\Lostshard.Preview.csproj -c Release -o .\Checkpoints\Conflict-Playtest` to export a runnable package. Keep that folder together. Moving it to another Windows computer requires the .NET 10 Desktop Runtime.
+
+Run `./tools/Publish-Conflict.ps1 -DesktopShortcut` to save a timestamped package in your Desktop's Lostshard-Conflict folder and point the separate Conflict icon at it. Homesteads are saved by seed under `%LOCALAPPDATA%/LostshardConflict/homesteads-v1`. Use a new seed while testing changes to site placement or module size.
 
 When we add persistent worlds, store their seed and generator version with the save. Keep placement and terrain rules independent of load order so seed and position are sufficient to reproduce a location.

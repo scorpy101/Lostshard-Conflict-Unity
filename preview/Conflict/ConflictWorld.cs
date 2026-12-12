@@ -26,7 +26,7 @@ internal sealed record ConflictSettings(
             color.AsSpan(1).ToString().All(Uri.IsHexDigit));
 }
 
-internal enum ConflictSiteKind { Order, Village, Ruin, Quarry, Portal, PortalExit, Chaos }
+internal enum ConflictSiteKind { Order, Village, Ruin, Quarry, Portal, PortalExit, Homestead, RemoteVillage, Chaos }
 
 internal readonly record struct ConflictSite(ConflictSiteKind Kind, string Name, double X, double Z)
 {
@@ -41,6 +41,18 @@ internal sealed class ConflictWorld
     internal IReadOnlyList<ConflictSite> Sites { get; }
     internal ConflictSite Portal => Sites[4];
     internal ConflictSite PortalExit => Sites[5];
+    internal ConflictSite Homestead => Sites[6];
+    internal ConflictSite RemoteVillage => Sites[7];
+    internal double HomesteadFloor { get; }
+    internal double CrossingZ { get; }
+    internal double RiverLevel { get; }
+    internal double ForkStart { get; }
+    internal double ForkEnd { get; }
+    private readonly double riverBend;
+    private readonly double riverCenter;
+    private readonly double forkSide;
+    private readonly double forkWidth;
+    internal const double RiverHalfWidth = 2.25;
 
     internal ConflictWorld(ConflictSettings settings, int seed)
     {
@@ -54,46 +66,101 @@ internal sealed class ConflictWorld
         var crossing = quarry + 17 + 7 * Sample(4, 0);
         var exit = crossing + 37 + 8 * Sample(0, 7);
         var chaos = exit + 15 + 11 * Sample(7, 0);
+        ForkStart = village + 15.2;
+        ForkEnd = crossing + 17;
+        forkSide = side;
+        forkWidth = 24 + Sample(39, 85) * 12;
+        var remoteZ = (ForkStart + ForkEnd) * 0.50;
+        var remoteX = ForkRoad(remoteZ) ?? Road(remoteZ);
+        var villageName = (int)(Sample(3, 6) * settings.VillageNames.Length);
+        var remoteName = (villageName + 1 + (int)(Sample(7, 26) * Math.Max(1, settings.VillageNames.Length - 1))) %
+            settings.VillageNames.Length;
+        riverCenter = village - 11;
+        riverBend = Sample(23, 15) * Math.Tau;
+        var low = riverCenter - 5;
+        var high = riverCenter + 5;
+        for (var i = 0; i < 22; i++)
+        {
+            var mid = (low + high) / 2;
+            if (mid < RiverZ(Road(mid))) low = mid;
+            else high = mid;
+        }
+        CrossingZ = (low + high) / 2;
+        RiverLevel = NaturalHeight(Road(CrossingZ), CrossingZ) - 0.68;
         Sites =
         [
             Site(ConflictSiteKind.Order, "Order", 0, 0),
-            Site(ConflictSiteKind.Village, settings.VillageNames[(int)(Sample(3, 6) * settings.VillageNames.Length)], village, side * 6),
+            Site(ConflictSiteKind.Village, settings.VillageNames[villageName], village, side * 6),
             Site(ConflictSiteKind.Ruin, "Wayside Ruin", ruin, -side * 6),
             Site(ConflictSiteKind.Quarry, "Exposed Vein", quarry, side * 5),
             Site(ConflictSiteKind.Portal, "Guarded Crossing", crossing, -side * 6),
             Site(ConflictSiteKind.PortalExit, "Ash Road Crossing", exit, side * 6),
+            Site(ConflictSiteKind.Homestead, "Open Homestead", village + 10, -side * 10),
+            new(ConflictSiteKind.RemoteVillage, settings.VillageNames[remoteName], remoteX + side * 5.4, remoteZ),
             Site(ConflictSiteKind.Chaos, "Chaos", chaos, 0)
         ];
+        HomesteadFloor = NaturalHeight(Homestead.X, Homestead.Z);
 
         ConflictSite Site(ConflictSiteKind kind, string name, double z, double offset) =>
             new(kind, name, Road(z) + offset, z);
     }
 
     internal int Chunk(double value) => (int)Math.Floor(value / Settings.ChunkSize);
+    internal double RiverZ(double x) => riverCenter + Math.Sin(x * 0.062 + riverBend) * 3.7 + Math.Sin(x * 0.13) * 0.72;
+
+    internal bool OnBridge(double x, double z) =>
+        Math.Abs(z - CrossingZ) <= 5.15 && Math.Abs(x - Road(z)) <= Settings.RoadHalfWidth + 0.20;
+
+    internal double WalkSurface(double x, double z)
+    {
+        var ground = Height(x, z);
+        if (OnBridge(x, z))
+        {
+            var taper = 1 - Smooth(Math.Clamp((Math.Abs(z - CrossingZ) - 3.05) / 2.10, 0, 1));
+            return Math.Max(ground, Mix(ground, BridgeHeight, taper));
+        }
+        return Math.Abs(z - RiverZ(x)) < RiverHalfWidth ? Math.Max(ground, RiverLevel - 0.35) : ground;
+    }
+
+    internal double BridgeHeight => RiverLevel + 0.68;
 
     internal double Road(double z)
     {
         const double period = 30;
         var knot = (int)Math.Floor(z / period);
         var t = z / period - knot;
-        return Mix(Offset(knot), Offset(knot + 1), Smooth(t));
+        var generated = Mix(Offset(knot), Offset(knot + 1), Smooth(t));
+        return Mix(Offset(0), generated, Smooth((Math.Abs(z) - 5) / 9));
         double Offset(int i) => (Sample(i, 240) - 0.5) * 34;
+    }
+
+    internal double? ForkRoad(double z)
+    {
+        if (z < ForkStart || z > ForkEnd)
+            return null;
+        var t = (z - ForkStart) / (ForkEnd - ForkStart);
+        var sweep = Math.Sin(t * Math.PI);
+        return Road(z) + forkSide * forkWidth * sweep * sweep;
     }
 
     internal double Height(double x, double z)
     {
         var roadX = Road(z);
         var natural = NaturalHeight(x, z);
-        var roadBlend = 1 - Smooth(Math.Clamp((Math.Abs(x - roadX) - 1.5) / 9, 0, 1));
-        var height = Mix(natural, NaturalHeight(roadX, z), roadBlend * 0.88);
+        var nearest = ForkRoad(z) is { } forkX && Math.Abs(x - forkX) < Math.Abs(x - roadX) ? forkX : roadX;
+        var roadBlend = 1 - Smooth((Math.Abs(x - nearest) - 1.5) / 9);
+        var height = Mix(natural, NaturalHeight(nearest, z), roadBlend * 0.88);
         foreach (var site in Sites)
         {
             var distance = site.Distance(x, z);
-            var siteWeight = 1 - Smooth(Math.Clamp((distance - 2.8) / 7.0, 0, 1));
+            var siteWeight = 1 - Smooth(Math.Clamp((distance - (site.Kind == ConflictSiteKind.Homestead ? 6.4 : 2.8)) / 7.0, 0, 1));
             if (siteWeight > 0)
                 height = Mix(height, NaturalHeight(site.X, site.Z), siteWeight);
         }
-        return height;
+        var riverDistance = Math.Abs(z - RiverZ(x));
+        var bank = Mix(RiverLevel - 0.95, RiverLevel + 0.48,
+            Smooth(Math.Clamp((riverDistance - 0.8) / 2.6, 0, 1)));
+        return Mix(bank, height, Smooth(Math.Clamp((riverDistance - 2.55) / 5.1, 0, 1)));
     }
 
     private double NaturalHeight(double x, double z)
@@ -101,10 +168,13 @@ internal sealed class ConflictWorld
         var ridge = Noise(x / 69, z / 69, 50) * (Highland ? 30 : 17);
         var hills = Noise(x / 26, z / 26, 60) * (Highland ? 7 : 4);
         var detail = Noise(x / 10, z / 10, 75) * 0.85;
-        return ridge + hills + detail;
+        var outsideValley = Smooth((Math.Abs(x - Road(z)) - 18) / 54);
+        var distantRidges = Noise(x / 58, z / 77, 420) * outsideValley * (Highland ? 23 : 10);
+        return ridge + hills + detail + distantRidges;
     }
 
     internal double Detail(double x, double z) => Noise(x / 7, z / 7, 500);
+    internal double SurfaceGrain(double x, double z) => Noise(x * 1.35, z * 1.35, 530);
 
     internal double Sample(int x, int z)
     {
@@ -130,5 +200,9 @@ internal sealed class ConflictWorld
     }
 
     private static double Mix(double a, double b, double t) => a + (b - a) * t;
-    private static double Smooth(double t) => t * t * (3 - 2 * t);
+    private static double Smooth(double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
 }
