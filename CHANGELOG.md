@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_00-58-11.521
+
+- `~` Broadleaf trees now vary in height and crown shape, with flared roots and curved branch forks nearby. [ART-06]
+
 ## Playtest-2026-12-13_00-56-13.894
 
 - `+` Added the detailed handoff checklist and linked its completed items to build notes. [SHIP-03]
