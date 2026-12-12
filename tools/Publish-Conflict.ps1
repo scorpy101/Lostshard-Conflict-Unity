@@ -25,8 +25,8 @@ $game = Join-Path $destination 'Lostshard.Preview.exe'
 
 if ($DesktopShortcut) {
     $desktop = [Environment]::GetFolderPath('Desktop')
-    # Windows reserves the ASCII colon in filenames. Use its full-width form.
-    $filename = 'Lostshard' + [char]0xFF1A + ' Conflict.lnk'
+    # A colon in a Windows shortcut filename is interpreted as a stream separator.
+    $filename = 'Lostshard - Conflict.lnk'
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut((Join-Path $desktop $filename))
     $shortcut.TargetPath = $game

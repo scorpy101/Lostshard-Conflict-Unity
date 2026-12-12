@@ -23,7 +23,7 @@ The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’l
 
 1. Open `preview/Conflict/world.json` in VS Code or Visual Studio. Change the village names, leaving at least one, or replace the first preview seed with any other integer.
 2. Run `dotnet run --project .\preview\Lostshard.Preview.csproj -- --conflict`. The build copies the JSON beside the executable. Click the new seed button and follow the road toward the village.
-3. In a published build you can edit its `Conflict/world.json` and relaunch to try a setting without compiling. Copy those changes back to the source JSON before your next build.
+3. In a published build you can edit its `Conflict/world.json` and relaunch to try a setting without compiling. For a visual edit, change one color in `style.wayhouseRoof` or `style.meadowLight`. Use six-digit hex colors such as `#A36854` and leave the number of colors in each list intact. Copy those changes back to the source JSON before your next build.
 4. For a code edit, find the Village line in the `ConflictWorld` constructor and adjust its distance from the road. Rebuild and check both seeds. The world layout and rendering can be changed independently.
 
 Run `dotnet build .\preview\Lostshard.Preview.csproj -c Release` and then run the executable in its Release output with `--capture-conflict <output-folder>` to exercise both fixed seeds. The automated check verifies the bridge surface, collects a mineral sample, crosses the portal both ways, visits Chaos, and checks that the number of visible chunks stays bounded while traveling. Captures also include the moving flame and translucent Ghost.

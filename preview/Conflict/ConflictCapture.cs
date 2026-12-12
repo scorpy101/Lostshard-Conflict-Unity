@@ -127,6 +127,11 @@ internal sealed partial class Preview
                     throw new InvalidOperationException("Full view did not restore the distant terrain.");
                 test.CaptureHomestead(directory);
                 test.CaptureSpeciesEffects(directory);
+                test.SetOverlay(false);
+                test.frontView = false;
+                var scenic = test.world.Sites[1];
+                test.Shot(directory, "wayhouse-clean", test.world.Road(scenic.Z - 6) - 0.25,
+                    scenic.Z - 6, scenic.X, scenic.Z);
             }
             finally { test.Close(); }
         }

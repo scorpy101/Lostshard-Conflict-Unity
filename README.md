@@ -16,7 +16,8 @@ place and right-click to remove. The preview saves the homestead per seed.
 Follow the smaller fork beyond the homestead to find a second hamlet before
 the trail rejoins the main road.
 Use **Open seed** to return to a world created with **New world**. **F3** shows
-frame timing and coordinates, and **F7** switches the render distance.
+frame timing and coordinates, **F7** switches the render distance, and **F8**
+takes the interface out of the view until pressed again.
 
 This is an offline exploration and art preview. It has walkable terrain and
 exterior landmarks. Persistent worlds beyond the homestead, claiming land elsewhere, guard response,

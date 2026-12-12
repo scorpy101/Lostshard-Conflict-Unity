@@ -5,7 +5,7 @@ namespace Lostshard.Preview;
 
 internal sealed record ConflictSettings(
     int[] Seeds, int HalfExtent, int ChunkSize, int NearRadius, int FarRadius, double RoadHalfWidth,
-    string[] VillageNames, string[] MeadowGrass, string[] HighlandGrass)
+    string[] VillageNames, string[] MeadowGrass, string[] HighlandGrass, ConflictStyle? Style = null)
 {
     internal static ConflictSettings Load()
     {
@@ -16,15 +16,22 @@ internal sealed record ConflictSettings(
             value.HalfExtent is < 192 or > 8192 || value.ChunkSize is < 16 or > 48 || value.ChunkSize % 4 != 0 ||
             value.NearRadius is < 1 or > 2 || value.FarRadius <= value.NearRadius || value.FarRadius > 5 ||
             value.RoadHalfWidth is < 1.5 or > 3 || value.VillageNames is not { Length: > 0 } ||
-            !ValidPalette(value.MeadowGrass) || !ValidPalette(value.HighlandGrass))
+            !ValidPalette(value.MeadowGrass, 5) || !ValidPalette(value.HighlandGrass, 5) ||
+            value.Style is { } style && (!ValidPalette(style.WayhouseStone, 4) || !ValidPalette(style.WayhouseRoof, 5) ||
+                !ValidColor(style.MeadowLight) || !ValidColor(style.HighlandLight) || !ValidColor(style.Moonlight)))
             throw new InvalidDataException("Check the seeds, streaming distances, and palette in Conflict/world.json.");
         return value;
     }
 
-    private static bool ValidPalette(string[]? colors) =>
-        colors is { Length: 5 } && colors.All(color => color is { Length: 7 } && color[0] == '#' &&
-            color.AsSpan(1).ToString().All(Uri.IsHexDigit));
+    private static bool ValidPalette(string[]? colors, int count) =>
+        colors is { } palette && palette.Length == count && palette.All(ValidColor);
+
+    private static bool ValidColor(string? color) =>
+        color is { Length: 7 } && color[0] == '#' && color[1..].All(Uri.IsHexDigit);
 }
+
+internal sealed record ConflictStyle(string[] WayhouseStone, string[] WayhouseRoof, string MeadowLight, string HighlandLight,
+    string Moonlight);
 
 internal enum ConflictSiteKind { Order, Village, Ruin, Quarry, Portal, PortalExit, Homestead, RemoteVillage, Chaos }
 

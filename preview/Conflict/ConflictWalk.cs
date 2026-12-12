@@ -65,6 +65,7 @@ internal sealed partial class Preview
         private readonly TextBlock status = Label("", 15, "#F5E4C4");
         private readonly TextBlock action = Label("", 15, "#F5E4C4");
         private readonly TextBlock frameStats = Label("", 12, "#BAD7DC");
+        private readonly List<Border> overlayCards = [];
         private readonly Stopwatch time = Stopwatch.StartNew();
         private CharacterRig actor;
         private ConflictSpeciesEffects effects;
@@ -125,7 +126,7 @@ internal sealed partial class Preview
             info.Children.Add(action);
             frameStats.Visibility = Visibility.Collapsed;
             info.Children.Add(frameStats);
-            surface.Children.Add(Card(info, HorizontalAlignment.Left, VerticalAlignment.Top));
+            AddOverlay(Card(info, HorizontalAlignment.Left, VerticalAlignment.Top));
 
             var options = new StackPanel { Orientation = Orientation.Horizontal };
             Button Add(string name, Action click)
@@ -145,10 +146,10 @@ internal sealed partial class Preview
             Add("New world", () => ChangeSeed(Random.Shared.Next()));
             Add("Open seed", AskForSeed);
             Add("Close", Close);
-            surface.Children.Add(Card(options, HorizontalAlignment.Right, VerticalAlignment.Top));
+            AddOverlay(Card(options, HorizontalAlignment.Right, VerticalAlignment.Top));
             var keys = Label("WASD move   ·   Drag to look   ·   1–4 species   ·   F5 view   ·   F6 light   ·   E interact", 13, "#F5E4C4");
             keys.Margin = new Thickness(12, 5, 12, 5);
-            surface.Children.Add(Card(keys, HorizontalAlignment.Center, VerticalAlignment.Bottom));
+            AddOverlay(Card(keys, HorizontalAlignment.Center, VerticalAlignment.Bottom));
 
             surface.MouseLeftButtonDown += (_, e) =>
             {
@@ -195,6 +196,8 @@ internal sealed partial class Preview
                     ToggleDiagnostics();
                 if (e.Key == Key.F7 && !e.IsRepeat)
                     ToggleDistance();
+                if (e.Key == Key.F8 && !e.IsRepeat)
+                    SetOverlay(overlayCards[0].Visibility != Visibility.Visible);
                 if (e.Key == Key.F6 && !e.IsRepeat)
                 {
                     night = !night;
@@ -217,6 +220,18 @@ internal sealed partial class Preview
             };
             timer.Tick += (_, _) => Tick();
             ChangeSeed(settings.Seeds[0]);
+        }
+
+        private void AddOverlay(Border card)
+        {
+            overlayCards.Add(card);
+            surface.Children.Add(card);
+        }
+
+        private void SetOverlay(bool visible)
+        {
+            foreach (var card in overlayCards)
+                card.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private static Border Card(UIElement content, HorizontalAlignment horizontal, VerticalAlignment vertical) => new()
@@ -299,8 +314,14 @@ internal sealed partial class Preview
 
         private void SampleFrameTime(object? sender, EventArgs args)
         {
-            if (!diagnostics || !IsActive || args is not RenderingEventArgs frame)
+            if (!diagnostics || args is not RenderingEventArgs frame)
                 return;
+            if (!IsActive)
+            {
+                priorFrame = 0;
+                sampledFrames = 0;
+                return;
+            }
             var stamp = frame.RenderingTime.TotalMilliseconds;
             if (priorFrame == stamp)
                 return;
@@ -366,7 +387,9 @@ internal sealed partial class Preview
         {
             lighting.Children.Clear();
             var shade = night ? Color.FromRgb(77, 94, 130) : world.Highland ? Color.FromRgb(127, 143, 161) : Color.FromRgb(147, 136, 117);
-            var sunlight = night ? Color.FromRgb(116, 142, 191) : world.Highland ? Color.FromRgb(196, 205, 222) : Color.FromRgb(255, 211, 158);
+            var style = world.Settings.Style;
+            var sunColor = night ? style?.Moonlight ?? "#748EBF" : world.Highland ? style?.HighlandLight ?? "#C4CDDE" : style?.MeadowLight ?? "#FFD39E";
+            var sunlight = (Color)ColorConverter.ConvertFromString(sunColor);
             lighting.Children.Add(new AmbientLight(shade));
             lighting.Children.Add(new DirectionalLight(sunlight, new Vector3D(-0.65, -0.65, 0.39)));
             lighting.Children.Add(new DirectionalLight(Color.FromRgb(59, 77, 109), new Vector3D(0.5, -0.24, -0.51)));

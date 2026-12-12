@@ -11,10 +11,10 @@ internal static class ConflictWayhouse
         var y = world.Height(x, z);
         var front = z - 2.14;
         var rear = z + 2.14;
-        var stone = new[] { "#B7A68E", "#C3B29A", "#A4907B", "#C9B79B" };
+        var stone = world.Settings.Style?.WayhouseStone ?? ["#B7A68E", "#C3B29A", "#A4907B", "#C9B79B"];
         var timber = "#8A5939";
         var oak = "#AD784C";
-        var roofColors = new[] { "#8E5342", "#9B5E4A", "#A16B55", "#875145", "#AF7356" };
+        var roofColors = world.Settings.Style?.WayhouseRoof ?? ["#8E5342", "#9B5E4A", "#A16B55", "#875145", "#AF7356"];
         var walls = new Blocks();
         var craft = new Shapes(18);
         var lights = new Shapes(16);
