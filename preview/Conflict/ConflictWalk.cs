@@ -119,6 +119,8 @@ internal sealed partial class Preview
             };
             danger.Transform = hunterPosition;
             view.Children.Add(danger);
+            lostPouch.Transform = lostPouchPosition;
+            view.Children.Add(lostPouch);
             view.Children.Add(hunter);
             actorModels.Children.Add(actor.Model);
             actorModels.Children.Add(effects.Model);

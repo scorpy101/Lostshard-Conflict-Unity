@@ -9,6 +9,7 @@ internal sealed class ConflictSpeciesEffects
 {
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> ghostTextures = new();
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> flameTextures = new();
+    private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> softFireTextures = new();
     private readonly AdventurerSpecies species;
     private readonly List<(ScaleTransform3D Scale, TranslateTransform3D Offset)> particles = [];
     internal Model3DGroup Model { get; } = new();
@@ -76,12 +77,19 @@ internal sealed class ConflictSpeciesEffects
                 group.Children.OfType<DiffuseMaterial>().FirstOrDefault()?.Brush is ImageBrush brush &&
                 brush.ImageSource is BitmapSource image)
             {
-                Material material = species == AdventurerSpecies.Ghost
-                    ? new DiffuseMaterial(new ImageBrush(ghostTextures.GetValue(image, MakeTranslucent)))
-                    : new MaterialGroup
+                Material material = species switch
+                {
+                    AdventurerSpecies.Ghost => new DiffuseMaterial(new ImageBrush(ghostTextures.GetValue(image, MakeTranslucent))),
+                    AdventurerSpecies.FlameSkull => new MaterialGroup
                     {
-                        Children = { mesh.Material, new EmissiveMaterial(new ImageBrush(flameTextures.GetValue(image, MakeEmissive))) }
-                    };
+                        Children =
+                        {
+                            new DiffuseMaterial(new ImageBrush(softFireTextures.GetValue(image, MakeFireTranslucent))),
+                            new EmissiveMaterial(new ImageBrush(flameTextures.GetValue(image, MakeEmissive)))
+                        }
+                    },
+                    _ => mesh.Material
+                };
                 ghost.Children.Add(new GeometryModel3D(mesh.Geometry, material));
             }
             else
@@ -106,6 +114,30 @@ internal sealed class ConflictSpeciesEffects
         var glowing = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
         glowing.Freeze();
         return glowing;
+    }
+
+    private static BitmapSource MakeFireTranslucent(BitmapSource image)
+    {
+        var converted = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+        var stride = image.PixelWidth * 4;
+        var pixels = new byte[stride * image.PixelHeight];
+        converted.CopyPixels(pixels, stride, 0);
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var blue = pixels[i];
+            var green = pixels[i + 1];
+            var red = pixels[i + 2];
+            var orange = red > 150 && red > green * 1.16 && green is > 28 and < 182 && blue < 118;
+            var gold = red > 188 && green > 122 && green < 218 && blue < 105;
+            if (orange)
+                pixels[i + 3] = (byte)(pixels[i + 3] * 0.70);
+            else if (gold)
+                pixels[i + 3] = (byte)(pixels[i + 3] * 0.84);
+        }
+        var fire = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96,
+            PixelFormats.Bgra32, null, pixels, stride);
+        fire.Freeze();
+        return fire;
     }
 
     private static BitmapSource MakeTranslucent(BitmapSource image)

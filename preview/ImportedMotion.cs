@@ -53,6 +53,13 @@ internal sealed class ImportedMotion
             for (var i = 0; i < vertices.Length; i++)
             {
                 var point = source.Transform.Transform(original.Positions[i]);
+                if (species == AdventurerSpecies.FlameSkull && point.Y > 1.52)
+                {
+                    var flame = Ramp(point.Y, 1.52, 1.76);
+                    point = new Point3D(point.X * (1 - flame * 0.14),
+                        1.52 + (point.Y - 1.52) * (1 - flame * 0.27),
+                        point.Z * (1 - flame * 0.10));
+                }
                 var normal = hasNormals ? original.Normals[i] : default;
                 vertices[i] = Weight(point, normal);
                 points.Add(point);
@@ -127,9 +134,9 @@ internal sealed class ImportedMotion
                 {
                     var flame = Ramp(point.Y, 1.55, 2.23);
                     var wave = time * 15 + 9 * point.Y + 6 * point.X;
-                    posed.X += Math.Sin(wave) * 0.15 * flame;
-                    posed.Y += (Math.Sin(wave * 1.31) * 0.15 + Math.Sin(time * 11) * 0.15) * flame;
-                    posed.Z += Math.Cos(wave) * flame * 0.14;
+                    posed.X += Math.Sin(wave) * 0.075 * flame;
+                    posed.Y += (Math.Sin(wave * 1.31) * 0.075 + Math.Sin(time * 11) * 0.085) * flame;
+                    posed.Z += Math.Cos(wave) * flame * 0.07;
                 }
                 points.Add(posed);
                 if (surface.HasNormals)

@@ -10,9 +10,12 @@ internal sealed partial class Preview
 {
     private sealed partial class ConflictWalk
     {
-        private readonly record struct ExpeditionPack(int Gold, bool IronSword);
+        private readonly record struct ExpeditionPack(int Gold, bool IronSword,
+            float? LostPouchX = null, float? LostPouchZ = null, int LostPouchGold = 0);
         private readonly ModelVisual3D hunter = new();
         private readonly ModelVisual3D danger = new() { Content = null };
+        private readonly ModelVisual3D lostPouch = new();
+        private readonly TranslateTransform3D lostPouchPosition = new();
         private readonly Model3D strikeWarning = WarningRing();
         private readonly AxisAngleRotation3D hunterHeading = new(new Vector3D(0, 1, 0), 0);
         private readonly TranslateTransform3D hunterPosition = new();
@@ -62,6 +65,7 @@ internal sealed partial class Preview
             swingStarted = wolfHit = playerHit = double.NegativeInfinity;
             hunter.Content = null;
             danger.Content = null;
+            lostPouch.Content = null;
         }
 
         private bool SaveExpedition(ExpeditionPack next)
@@ -118,16 +122,37 @@ internal sealed partial class Preview
             if (expedition.Vitality == 0)
             {
                 var order = world.Sites[0];
-                var lost = SaveExpedition(expeditionPack with { Gold = 0 });
+                var carried = expeditionPack.Gold;
+                var lost = carried == 0 || SaveExpedition(expeditionPack with
+                {
+                    Gold = 0,
+                    LostPouchX = (float)x,
+                    LostPouchZ = (float)z,
+                    LostPouchGold = carried
+                });
                 WalkTo(world.Road(order.Z + 7), order.Z + 7);
                 RestartExpedition();
-                notice = lost ? "You fell and returned to Order. Your carried gold was lost." :
+                notice = lost && carried > 0 ? "You fell. Your gold pouch is still at Wayside Ruin. Recover it before someone else does." :
+                    lost ? "You fell and returned to Order." :
                     "You returned to Order. The game could not save the gold loss.";
             }
         }
 
         private void DrawExpedition(double now)
         {
+            if (expeditionPack.LostPouchGold > 0 && expeditionPack.LostPouchX is { } pouchX &&
+                expeditionPack.LostPouchZ is { } pouchZ &&
+                (x - pouchX) * (x - pouchX) + (z - pouchZ) * (z - pouchZ) < 60 * 60)
+            {
+                lostPouchPosition.OffsetX = pouchX;
+                lostPouchPosition.OffsetY = world.WalkSurface(pouchX, pouchZ) + 0.05;
+                lostPouchPosition.OffsetZ = pouchZ;
+                if (lostPouch.Content is null)
+                    lostPouch.Content = ExpeditionLoot();
+            }
+            else
+                lostPouch.Content = null;
+
             var dx = x - expedition.X;
             var dz = z - expedition.Z;
             var model = dx * dx + dz * dz > 40 * 40 ? null : expedition.Phase switch
@@ -155,6 +180,10 @@ internal sealed partial class Preview
         {
             if (expeditionReadFailed)
                 return "";
+            if (expeditionPack.LostPouchGold > 0 && expeditionPack.LostPouchX is { } pouchX &&
+                expeditionPack.LostPouchZ is { } pouchZ &&
+                (x - pouchX) * (x - pouchX) + (z - pouchZ) * (z - pouchZ) <= 2.1 * 2.1)
+                return $"E · Recover your lost pouch ({expeditionPack.LostPouchGold} gold)";
             if (world.Sites[0].Distance(x, z) <= 6 && !expeditionPack.IronSword && expeditionPack.Gold >= RuinExpedition.UpgradePrice)
                 return $"E · Buy iron sword for {RuinExpedition.UpgradePrice} gold";
             if (!lootCollected && expedition.LootInReach((float)x, (float)z))
@@ -167,6 +196,23 @@ internal sealed partial class Preview
 
         private bool InteractExpedition()
         {
+            if (expeditionPack.LostPouchGold > 0 && expeditionPack.LostPouchX is { } pouchX &&
+                expeditionPack.LostPouchZ is { } pouchZ &&
+                (x - pouchX) * (x - pouchX) + (z - pouchZ) * (z - pouchZ) <= 2.1 * 2.1)
+            {
+                var recovered = expeditionPack.LostPouchGold;
+                if (expeditionPack.Gold > int.MaxValue - recovered)
+                    notice = "Your gold pouch is full.";
+                else if (SaveExpedition(expeditionPack with
+                {
+                    Gold = expeditionPack.Gold + recovered,
+                    LostPouchX = null,
+                    LostPouchZ = null,
+                    LostPouchGold = 0
+                }))
+                    notice = $"Recovered your lost pouch: {recovered} gold.";
+                return true;
+            }
             if (!lootCollected && expedition.LootInReach((float)x, (float)z))
             {
                 var gold = expeditionPack.Gold;
@@ -252,6 +298,16 @@ internal sealed partial class Preview
                     throw new InvalidOperationException("The bounty could not be collected once.");
                 Draw(2.6, 0);
                 WriteFrame(directory, "ruin-bounty");
+                var pouch = new ExpeditionPack(0, false, expedition.X, expedition.Z, RuinExpedition.Bounty);
+                if (!SaveExpedition(pouch))
+                    throw new InvalidOperationException("A lost expedition pouch could not be saved.");
+                WalkTo(pouch.LostPouchX!.Value, pouch.LostPouchZ!.Value + 1.0);
+                Draw(2.8, 0);
+                if (lostPouch.Content is null || !ExpeditionPrompt().Contains("Recover your lost pouch", StringComparison.Ordinal))
+                    throw new InvalidOperationException("The saved pouch was not visible and recoverable at its death location.");
+                WriteFrame(directory, "ruin-lost-pouch");
+                if (!InteractExpedition() || expeditionPack.Gold != RuinExpedition.Bounty || expeditionPack.LostPouchGold != 0)
+                    throw new InvalidOperationException("Recovering the death pouch did not restore its gold exactly once.");
                 var order = world.Sites[0];
                 WalkTo(order.X, order.Z + 4);
                 Interact();
