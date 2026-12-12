@@ -18,7 +18,8 @@ internal sealed partial class Preview
             var results = new Dictionary<string, Material>();
             foreach (var (color, dirt) in new[]
             {
-                ("#ACAA7A", true), ("#BD936D", true), ("#9EA257", false), ("#819355", false)
+                ("#ACAA7A", true), ("#BD936D", true), ("#9EA257", false), ("#819355", false),
+                ("#777A57", false), ("#676474", true), ("#777180", true), ("#877B6D", true)
             })
             for (byte shadow = 0; shadow < 3; shadow++)
             {

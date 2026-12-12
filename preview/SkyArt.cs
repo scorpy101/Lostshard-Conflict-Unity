@@ -13,6 +13,7 @@ internal sealed partial class Preview
     private bool underworldLighting;
     private byte skyPhase = Daylight.Noon;
     private double renderedDaylight = -1;
+    private double renderedAshLight = -1;
     private readonly TranslateTransform3D cloudMotion = new();
     private readonly ModelVisual3D nearbyLamp = new();
     private readonly ModelVisual3D adventurerLamp = new();
@@ -29,11 +30,13 @@ internal sealed partial class Preview
     private long nextLightUpdate;
     private double nextCloudUpdate;
 
-    private static LinearGradientBrush SkyBackground(double brightness = 1)
+    private static LinearGradientBrush SkyBackground(double brightness = 1, double ash = 0)
     {
+        var zenith = Blend(Color.FromRgb(122, 153, 207), Color.FromRgb(112, 127, 176), ash);
+        var horizon = Blend(Color.FromRgb(241, 206, 179), Color.FromRgb(193, 173, 186), ash);
         var sky = new LinearGradientBrush(
-            Blend(Color.FromRgb(12, 18, 44), Color.FromRgb(122, 153, 207), brightness),
-            Blend(Color.FromRgb(46, 53, 89), Color.FromRgb(241, 206, 179), brightness),
+            Blend(Color.FromRgb(12, 18, 44), zenith, brightness),
+            Blend(Color.FromRgb(46, 53, 89), horizon, brightness),
             new Point(0, 0), new Point(0, 0.95));
         sky.Freeze();
         return sky;
@@ -74,17 +77,19 @@ internal sealed partial class Preview
     private void SetUnderworldLighting(bool underground)
     {
         var brightness = Daylight.Brightness(playing ? skyPhase : Daylight.Noon);
-        if (underground == underworldLighting && (underground || renderedDaylight == brightness))
+        var ash = playing ? Math.Round(ChaosHighlands.AshCover(position.X, position.Z) * 12) / 12 : 0;
+        if (underground == underworldLighting && (underground || renderedDaylight == brightness && renderedAshLight == ash))
             return;
         underworldLighting = underground;
         renderedDaylight = brightness;
+        renderedAshLight = ash;
         worldFill.Color = underground ? Color.FromRgb(156, 129, 148) :
-            Blend(Color.FromRgb(86, 95, 131), Color.FromRgb(111, 125, 151), brightness);
+            Blend(Color.FromRgb(86, 95, 131), Blend(Color.FromRgb(111, 125, 151), Color.FromRgb(102, 113, 150), ash), brightness);
         sunlight.Color = underground ? Color.FromRgb(35, 24, 39) :
-            Blend(Color.FromRgb(30, 36, 63), Color.FromRgb(255, 216, 171), brightness);
+            Blend(Color.FromRgb(30, 36, 63), Blend(Color.FromRgb(255, 216, 171), Color.FromRgb(228, 197, 191), ash), brightness);
         townGlow.Range = underground ? 12.5 : 8.5;
         townGlow.LinearAttenuation = underground ? 0.19 : 0.27;
-        root.Background = underground ? Brush("#191321") : SkyBackground(brightness);
+        root.Background = underground ? Brush("#191321") : SkyBackground(brightness, ash);
         skyClouds.Content = underground ? null : brightness < 0.32 ? clouds.Night : clouds.Day;
     }
 

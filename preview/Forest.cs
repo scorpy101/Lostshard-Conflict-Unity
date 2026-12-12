@@ -147,11 +147,23 @@ internal sealed partial class Preview
         var z = tree.Z;
         var y = tree.Y;
         var size = tree.Size;
+        var ash = ChaosHighlands.AshCover(x, z);
+        var pine = ash > 0.28 + tree.Id % 4 * 0.085;
+        var scorched = ash > 0.77 && tree.Id % 5 == 0;
         var bottom = upper ? tree.UpperCut : -0.16;
         var height = hasCrown ? tree.TrunkHeight + 0.25 : tree.UpperCut;
-        shapes.Form(x, y + bottom, z, tree.Radius, height - bottom, tree.Radius, "#826454", detailed ? 9 : 5);
+        shapes.Form(x, y + bottom, z, tree.Radius, height - bottom, tree.Radius,
+            scorched ? "#453C41" : pine ? "#574B47" : "#826454", detailed ? 9 : 5);
         if (!hasCrown)
             return;
+        if (pine)
+        {
+            if (scorched)
+                DrawSnag();
+            else
+                DrawPine();
+            return;
+        }
         if (!detailed)
         {
             shapes.Rounded(x, y + size * 3.6, z, size * 2.55, size * 3.32, size * 2.12, "#677D49", 8);
@@ -174,6 +186,42 @@ internal sealed partial class Preview
                 0.84 * size, branch % 2 == 0 ? "#95A45B" : "#A1AB62", 9);
         }
         shapes.Rounded(x, y + size * 5.17, z - size * 0.36, 1.64 * size, 2.85 * size, 1.45 * size, "#8A9F56", 13);
+
+        void DrawPine()
+        {
+            var tiers = detailed ? 5 : 3;
+            var twist = tree.Id * 2.399963;
+            for (var tier = 0; tier < tiers; tier++)
+            {
+                var t = tier / (double)(tiers - 1);
+                var angle = twist + tier * 1.24;
+                var branchRadius = size * (2.06 - t * 1.54);
+                var crownY = y + size * (2.35 + 4.48 * t);
+                var drift = size * (0.10 + t * 0.14);
+                var branchX = x + Math.Cos(angle) * drift;
+                var branchZ = z + Math.Sin(angle) * drift;
+                ConflictScenery.PineBough(shapes, branchX, crownY, branchZ, branchRadius, size * (2.23 - 0.92 * t),
+                    angle, tier % 2 == 0 ? "#414F49" : "#56675B", detailed ? 11 : 7);
+            }
+        }
+
+        void DrawSnag()
+        {
+            var count = detailed ? 5 : 3;
+            for (var branch = 0; branch < count; branch++)
+            {
+                var angle = tree.Id * 2.399963 + branch * 2.399963;
+                var baseY = y + size * (2.34 + 1.71 * branch / (count - 1.0));
+                var reach = size * (1.18 - branch * 0.12);
+                var dx = Math.Cos(angle) * reach;
+                var dz = Math.Sin(angle) * reach;
+                var root = new Point3D(x, baseY, z);
+                var bend = new Point3D(x + dx * 0.58, baseY + 0.25 * size, z + dz * 0.58);
+                var tip = new Point3D(x + dx, baseY + 0.97 * size, z + dz);
+                ConflictScenery.Branch(shapes, root, bend, 0.135 * size, 0.073 * size, "#4B4244");
+                ConflictScenery.Branch(shapes, bend, tip, 0.073 * size, 0.016 * size, "#53484A");
+            }
+        }
     }
 
     private static void DrawTimberBundle(Shapes shapes, ForestTree tree, bool upper)

@@ -164,8 +164,12 @@ internal sealed partial class Preview
             var river = Math.Abs(z - riverByColumn[ix]);
             var road = Math.Abs(x - roadByRow[iz]);
             var warmMeadow = Math.Sin(x * 0.28 + z * 0.16) + Math.Cos(z * 0.32 - x * 0.20) > 0.42;
+            var ash = ChaosHighlands.AshCover(x + spacing / 2, z + spacing / 2);
+            var slope = Math.Max(Math.Abs(a.Y - c.Y), Math.Abs(b.Y - d.Y)) / spacing;
             var color = TownLayout.Paving(x, z) ?? (river < 2.1 ? "#ACAA7A"
                 : road < 0.86 && z < 16 ? "#BD936D"
+                : ash > (warmMeadow ? 0.51 : 0.62) ? AshGround(slope, z, ash)
+                : ash > 0.25 ? "#777A57"
                 : warmMeadow ? "#9EA257" : "#819355");
             if (lighting is not null)
                 color = ShadeTerrain(color, lighting[ix * cells + iz]);
@@ -244,6 +248,7 @@ internal sealed partial class Preview
                 continue;
 
             var y = TerrainHeight(x, z);
+            var ash = ChaosHighlands.AshCover(x, z);
             for (var blade = 0; blade < 6; blade++)
             {
                 var angle = Math.Tau * blade / 6;
@@ -253,12 +258,22 @@ internal sealed partial class Preview
                 var point = new Point3D(x + dx * 0.32, y - 0.045, z + dz * 0.32);
                 var across = new Vector3D(-dz, 0, dx) * 0.13;
                 var tip = new Point3D(x + dx, y + 0.12 + random.NextDouble() * 0.24, z + dz);
-                var color = blade % 2 == 0 ? "#75813D" : "#AAA453";
+                var color = ash > 0.40 ? blade % 2 == 0 ? "#62664D" : "#868474"
+                    : blade % 2 == 0 ? "#75813D" : "#AAA453";
                 model.Triangle(point - across, point + across, tip, color);
                 model.Triangle(point + across, point - across, tip, color);
                 if (flowering && blade % 2 == 0)
                     model.Ellipsoid(tip.X, tip.Y, tip.Z, 0.055, 0.035, 0.055, blade == 2 ? "#B498C4" : "#EEE3BD", 6);
             }
         }
+    }
+
+    private static string AshGround(double slope, double z, double ash)
+    {
+        if (slope > 1.12)
+            return "#676474";
+        if (slope > 0.66 || ash > 0.86 && z < ChaosRelics.SkullZ - 1.5)
+            return "#777180";
+        return "#877B6D";
     }
 }

@@ -72,6 +72,7 @@ public static class WorldTerrain
             + 3.5 * Math.Cos(z * 0.079) * Math.Cos(x * 0.042);
         grade += distant * Math.Max(0, ridges);
         grade = TownLayout.FlattenTown(x, z, grade);
+        grade += ChaosHighlands.Uplift(x, z);
         return -0.87 + (grade + 0.87) * bank * bank * (3 - 2 * bank) - 1.20 * channel;
     }
 

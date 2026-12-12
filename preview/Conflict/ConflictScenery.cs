@@ -389,7 +389,7 @@ internal static class ConflictScenery
         }
     }
 
-    private static void PineBough(Shapes shapes, double x, double y, double z, double radius, double height,
+    internal static void PineBough(Shapes shapes, double x, double y, double z, double radius, double height,
         double phase, string color, int sides)
     {
         var apex = new Point3D(x + Math.Cos(phase) * radius * 0.14, y + height, z);
