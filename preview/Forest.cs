@@ -149,19 +149,31 @@ internal sealed partial class Preview
         var size = tree.Size;
         var bottom = upper ? tree.UpperCut : -0.16;
         var height = hasCrown ? tree.TrunkHeight + 0.25 : tree.UpperCut;
-        shapes.Form(x, y + bottom, z, tree.Radius, height - bottom, tree.Radius, "#826454", detailed ? 7 : 5);
+        shapes.Form(x, y + bottom, z, tree.Radius, height - bottom, tree.Radius, "#826454", detailed ? 9 : 5);
         if (!hasCrown)
             return;
         if (!detailed)
         {
-            shapes.Form(x, y + size * 3.6, z, size * 2.30, size * 3.32, size * 1.92, "#5D935D", 6);
+            shapes.Rounded(x, y + size * 3.6, z, size * 2.55, size * 3.32, size * 2.12, "#677D49", 8);
             shapes.Form(x + size * 0.22, y + size * 4.97, z - size * 0.35,
-                size * 1.96, size * 3.15, size * 1.79, "#76B573", 6);
+                size * 2.06, size * 3.15, size * 1.89, "#899A55", 6);
             return;
         }
-        shapes.Rounded(x + size * 0.81, y + size * 3.62, z + size * 0.12, 1.91 * size, 3.3 * size, 1.68 * size, "#65A36A", 12);
-        shapes.Rounded(x - size * 0.84, y + size * 3.56, z + size * 0.27, 1.87 * size, 3.22 * size, 1.75 * size, "#538E60", 12);
-        shapes.Rounded(x, y + size * 4.85, z - size * 0.48, 2.03 * size, 3.29 * size, 2.0 * size, "#76B573", 14);
+        var phase = tree.Id * 2.399963;
+        var fork = new Point3D(x, y + Math.Max(bottom + 0.14, tree.TrunkHeight * 0.63), z);
+        for (var branch = 0; branch < 5; branch++)
+        {
+            var angle = phase + branch * Math.Tau / 5;
+            var dx = Math.Cos(angle) * size;
+            var dz = Math.Sin(angle) * size;
+            var tip = new Point3D(x + dx * 1.75, y + size * (4.88 + branch % 2 * 0.49), z + dz * 1.75);
+            ConflictScenery.Branch(shapes, fork, tip, tree.Radius * 0.54, tree.Radius * 0.20, "#765942");
+            shapes.Rounded(tip.X, tip.Y - 0.86 * size, tip.Z, 1.22 * size, 2.15 * size, 1.16 * size,
+                branch % 2 == 0 ? "#687F48" : "#819553", 10);
+            shapes.Rounded(tip.X + dx * 0.24, tip.Y + 0.30 * size, tip.Z + dz * 0.24, 0.87 * size, 1.56 * size,
+                0.84 * size, branch % 2 == 0 ? "#95A45B" : "#A1AB62", 9);
+        }
+        shapes.Rounded(x, y + size * 5.17, z - size * 0.36, 1.64 * size, 2.85 * size, 1.45 * size, "#8A9F56", 13);
     }
 
     private static void DrawTimberBundle(Shapes shapes, ForestTree tree, bool upper)

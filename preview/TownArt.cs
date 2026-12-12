@@ -141,7 +141,11 @@ internal sealed partial class Preview
             shapes.Roof(left - 0.30, left + house.Width + 0.30, front - house.Depth - 0.32, front + 0.32,
                 floor + height - 0.015, floor + height + house.RoofRise, roof.Item1, roof.Item2, wall);
             if (!house.Ashwatch)
+            {
+                DrawRoofTiles(shapes, x, house.Width / 2 + 0.30, front - house.Depth - 0.32, front + 0.32,
+                    floor + height - 0.015, house.RoofRise, roof);
                 blocks.Box(x + 0.74, floor + height + 0.42, z - 0.51, 0.54, 1.53, 0.45, foundation);
+            }
         }
         if (house.Kind is TownBuildingKind.Bank or TownBuildingKind.Tavern)
         {
@@ -157,6 +161,47 @@ internal sealed partial class Preview
                 new Point3D(x, floor, z));
         result.Freeze();
         return result;
+    }
+
+    private static void DrawRoofTiles(Shapes shapes, double center, double run, double back, double front,
+        double eave, double rise, (string Dark, string Light) roof)
+    {
+        const int courses = 9;
+        const double length = 0.58;
+        const double joint = 0.022;
+        foreach (var side in new[] { -1, 1 })
+        for (var row = 0; row < courses; row++)
+        {
+            var outer = center + side * run * (1 - row / (double)courses);
+            var inner = center + side * run * (1 - (row + 1) / (double)courses);
+            var start = back - (row % 2) * length / 2;
+            for (var tile = 0; start + tile * length < front; tile++)
+            {
+                var near = Math.Max(back, start + tile * length + joint);
+                var far = Math.Min(front, start + (tile + 1) * length);
+                if (far - near < joint)
+                    continue;
+                var outside = Height(outer) + 0.064;
+                var inside = Height(inner) + 0.019;
+                var a = new Point3D(outer, outside, near);
+                var b = new Point3D(outer, outside, far);
+                var c = new Point3D(inner, inside, far);
+                var d = new Point3D(inner, inside, near);
+                var color = (tile * 13 + row * 7) % 9 < 3 ? roof.Dark : roof.Light;
+                if (side < 0)
+                    shapes.Quad(a, b, c, d, color);
+                else
+                    shapes.Quad(d, c, b, a, color);
+                var lipA = new Point3D(outer, Height(outer) + 0.012, near);
+                var lipB = new Point3D(outer, Height(outer) + 0.012, far);
+                if (side < 0)
+                    shapes.Quad(lipA, lipB, b, a, roof.Dark);
+                else
+                    shapes.Quad(lipB, lipA, a, b, roof.Dark);
+            }
+        }
+
+        double Height(double x) => eave + rise * (1 - Math.Abs(x - center) / run);
     }
 
     private static Model3D DrawOrderMerchant(OrderVendor vendor)

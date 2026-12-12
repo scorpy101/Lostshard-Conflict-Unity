@@ -160,9 +160,9 @@ internal sealed partial class Preview
             var river = Math.Abs(z - riverByColumn[ix]);
             var road = Math.Abs(x - roadByRow[iz]);
             var warmMeadow = Math.Sin(x * 0.28 + z * 0.16) + Math.Cos(z * 0.32 - x * 0.20) > 0.42;
-            var color = Lostshard.Protocol.TownLayout.Paving(x, z) ?? (river < 2.1 ? "#B1B084"
-                : road < 0.86 && z < 16 ? "#D6BB94"
-                : warmMeadow ? "#9CB375" : "#8DAB71");
+            var color = TownLayout.Paving(x, z) ?? (river < 2.1 ? "#ACAA7A"
+                : road < 0.86 && z < 16 ? "#BD936D"
+                : warmMeadow ? "#9EA257" : "#819355");
             if (lighting is not null)
                 color = ShadeTerrain(color, lighting[ix * cells + iz]);
             var cellX = terrainX + ix;
@@ -206,6 +206,7 @@ internal sealed partial class Preview
 
         if (!pristine)
             DrawDigVoids(model, chunkX, chunkZ);
+        AddMeadowDetails(model, chunkX, chunkZ, pristine);
         var rocks = model.Build();
         var sites = BuildDistricts(chunkX, chunkZ);
         var riverbed = DrawRiver(startX, startZ);
@@ -218,5 +219,41 @@ internal sealed partial class Preview
             district.Children.Add(sites);
         district.Freeze();
         return district;
+    }
+
+    private void AddMeadowDetails(Shapes model, int chunkX, int chunkZ, bool pristine)
+    {
+        var random = new Random(unchecked(chunkX * 73856093 ^ chunkZ * 19349663));
+        for (var patch = 0; patch < 36; patch++)
+        {
+            var x = (chunkX + random.NextDouble()) * ChunkSize;
+            var z = (chunkZ + random.NextDouble()) * ChunkSize;
+            var flowering = random.Next(5) == 0;
+            if (Math.Abs(z - River(x)) < 2.8 || TownLayout.Reserved(x, z, 0.45) ||
+                TownLayout.Paving(x, z) is not null ||
+                (z < 16 && Math.Abs(x - (2.6 + Math.Sin(z * 0.13) * 2)) < 1.25))
+                continue;
+            if (TownLayout.WillowbankCabin.Contains(x, z, 0.75))
+                continue;
+            if (!pristine && dugColumns.ContainsKey((TerrainCell.Index(x), TerrainCell.Index(z))))
+                continue;
+
+            var y = TerrainHeight(x, z);
+            for (var blade = 0; blade < 6; blade++)
+            {
+                var angle = Math.Tau * blade / 6;
+                var spread = 0.10 + random.NextDouble() * 0.16;
+                var dx = Math.Cos(angle) * spread;
+                var dz = Math.Sin(angle) * spread;
+                var point = new Point3D(x + dx * 0.32, y - 0.045, z + dz * 0.32);
+                var across = new Vector3D(-dz, 0, dx) * 0.13;
+                var tip = new Point3D(x + dx, y + 0.12 + random.NextDouble() * 0.24, z + dz);
+                var color = blade % 2 == 0 ? "#75813D" : "#AAA453";
+                model.Triangle(point - across, point + across, tip, color);
+                model.Triangle(point + across, point - across, tip, color);
+                if (flowering && blade % 2 == 0)
+                    model.Ellipsoid(tip.X, tip.Y, tip.Z, 0.055, 0.035, 0.055, blade == 2 ? "#B498C4" : "#EEE3BD", 6);
+            }
+        }
     }
 }

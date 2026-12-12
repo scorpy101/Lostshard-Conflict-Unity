@@ -367,11 +367,12 @@ internal static class ConflictScenery
         }
     }
 
-    private static void Branch(Shapes shapes, Point3D bottom, Point3D top, double foot, double tip, string color)
+    internal static void Branch(Shapes shapes, Point3D bottom, Point3D top, double foot, double tip, string color)
     {
         var axis = top - bottom;
         axis.Normalize();
-        var tangent = Vector3D.CrossProduct(axis, new Vector3D(0, 0, 1));
+        var reference = Math.Abs(axis.Z) < 0.9 ? new Vector3D(0, 0, 1) : new Vector3D(1, 0, 0);
+        var tangent = Vector3D.CrossProduct(axis, reference);
         tangent.Normalize();
         var bitangent = Vector3D.CrossProduct(axis, tangent);
         const int faces = 8;

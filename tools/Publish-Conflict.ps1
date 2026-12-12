@@ -15,7 +15,11 @@ $arguments = @('publish', (Join-Path $project 'preview'), '-c', 'Release', '--di
 
 dotnet @arguments
 if ($LASTEXITCODE -ne 0) { throw 'Conflict publish failed.' }
-foreach ($file in 'Lostshard.Preview.exe', 'Conflict/world.json') {
+$serverArguments = @('publish', (Join-Path $project 'server'), '-c', 'Release', '--disable-build-servers',
+    '--artifacts-path', (Join-Path $project '.launcher-build/conflict-publish'), '-o', (Join-Path $staging 'server'))
+dotnet @serverArguments
+if ($LASTEXITCODE -ne 0) { throw 'Conflict server publish failed.' }
+foreach ($file in 'Lostshard.Preview.exe', 'Conflict/world.json', 'server/Lostshard.Server.exe') {
     if (!(Test-Path -LiteralPath (Join-Path $staging $file) -PathType Leaf)) {
         throw "The published game is missing $file."
     }
@@ -30,9 +34,10 @@ if ($DesktopShortcut) {
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut((Join-Path $desktop $filename))
     $shortcut.TargetPath = $game
+    $shortcut.Arguments = ''
     $shortcut.WorkingDirectory = $destination
     $shortcut.IconLocation = "$game,0"
-    $shortcut.Description = 'Launch the Lostshard: Conflict preview'
+    $shortcut.Description = 'Launch Lostshard - Conflict'
     $shortcut.Save()
 }
 Write-Output $game

@@ -8,8 +8,8 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private readonly ModelVisual3D skyClouds = new();
-    private readonly AmbientLight worldFill = new(Color.FromRgb(134, 147, 166));
-    private readonly DirectionalLight sunlight = new(Color.FromRgb(255, 229, 192), new Vector3D(-2, -3.7, -2));
+    private readonly AmbientLight worldFill = new(Color.FromRgb(111, 125, 151));
+    private readonly DirectionalLight sunlight = new(Color.FromRgb(255, 216, 171), new Vector3D(-2, -2.6, -2));
     private bool underworldLighting;
     private byte skyPhase = Daylight.Noon;
     private double renderedDaylight = -1;
@@ -27,8 +27,8 @@ internal sealed partial class Preview
     private static LinearGradientBrush SkyBackground(double brightness = 1)
     {
         var sky = new LinearGradientBrush(
-            Blend(Color.FromRgb(12, 18, 44), Color.FromRgb(113, 189, 222), brightness),
-            Blend(Color.FromRgb(46, 53, 89), Color.FromRgb(199, 232, 222), brightness),
+            Blend(Color.FromRgb(12, 18, 44), Color.FromRgb(122, 153, 207), brightness),
+            Blend(Color.FromRgb(46, 53, 89), Color.FromRgb(241, 206, 179), brightness),
             new Point(0, 0), new Point(0, 0.95));
         sky.Freeze();
         return sky;
@@ -92,9 +92,9 @@ internal sealed partial class Preview
         underworldLighting = underground;
         renderedDaylight = brightness;
         worldFill.Color = underground ? Color.FromRgb(156, 129, 148) :
-            Blend(Color.FromRgb(86, 95, 131), Color.FromRgb(134, 147, 166), brightness);
+            Blend(Color.FromRgb(86, 95, 131), Color.FromRgb(111, 125, 151), brightness);
         sunlight.Color = underground ? Color.FromRgb(35, 24, 39) :
-            Blend(Color.FromRgb(30, 36, 63), Color.FromRgb(255, 229, 192), brightness);
+            Blend(Color.FromRgb(30, 36, 63), Color.FromRgb(255, 216, 171), brightness);
         townGlow.Range = underground ? 12.5 : 8.5;
         townGlow.LinearAttenuation = underground ? 0.19 : 0.27;
         root.Background = underground ? Brush("#191321") : SkyBackground(brightness);
