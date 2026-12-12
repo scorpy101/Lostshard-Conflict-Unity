@@ -11,7 +11,7 @@ internal sealed class CharacterRig
     private readonly AxisAngleRotation3D swimTilt = new(new Vector3D(1, 0, 0), 0);
     private readonly AxisAngleRotation3D headTilt = new(new Vector3D(0, 0, 1), 0);
     private readonly AxisAngleRotation3D headNod = new(new Vector3D(1, 0, 0), 0);
-    private readonly ScaleTransform3D flameMotion = new(1, 1, 1, 0, 1.75, 0);
+    private readonly ScaleTransform3D flameMotion = new(0.88, 0.75, 0.86, 0, 1.75, 0);
     private readonly bool floating, flaming;
     private readonly ImportedMotion? importedMotion;
     public Model3DGroup Model { get; } = new();
@@ -99,8 +99,8 @@ internal sealed class CharacterRig
             airborne ? 0 : Math.Abs(stride) * gait * 0.052 + Math.Sin(time * 3) * 0.014;
         if (flaming)
         {
-            flameMotion.ScaleY = 1 + Math.Sin(time * 11) * 0.056 + Math.Sin(time * 6.3) * 0.041;
-            flameMotion.ScaleX = 1 + Math.Sin(time * 8) * 0.035;
+            flameMotion.ScaleY = 0.75 + Math.Sin(time * 11) * 0.045 + Math.Sin(time * 6.3) * 0.030;
+            flameMotion.ScaleX = 0.88 + Math.Sin(time * 8) * 0.028;
         }
         headTilt.Angle = stride * gait * 3.2 + Math.Sin(time * 1.41) * 2.4;
         headNod.Angle = swimming ? -12 : airborne ? -5 : Math.Sin(time * 2.6 + stride) * 2.2;

@@ -109,7 +109,7 @@ internal sealed class ConflictSpeciesEffects
         {
             var warmth = Math.Clamp((pixels[i + 2] - pixels[i] - 76) / 75.0, 0, 1);
             var intensity = Math.Clamp((pixels[i + 2] - 142) / 88.0, 0, 1);
-            pixels[i + 3] = (byte)(pixels[i + 3] * warmth * intensity * 0.52);
+            pixels[i + 3] = (byte)(pixels[i + 3] * warmth * intensity * 0.40);
         }
         var glowing = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
         glowing.Freeze();
@@ -127,12 +127,12 @@ internal sealed class ConflictSpeciesEffects
             var blue = pixels[i];
             var green = pixels[i + 1];
             var red = pixels[i + 2];
-            var orange = red > 150 && red > green * 1.16 && green is > 28 and < 182 && blue < 118;
-            var gold = red > 188 && green > 122 && green < 218 && blue < 105;
-            if (orange)
-                pixels[i + 3] = (byte)(pixels[i + 3] * 0.46);
-            else if (gold)
-                pixels[i + 3] = (byte)(pixels[i + 3] * 0.64);
+            var warmFire = red > 135 && green > 42 && red > blue * 1.42 && green > blue * 1.12 && green < red * 1.16;
+            if (warmFire)
+            {
+                var core = Math.Clamp((green - 100) / 150.0, 0, 1);
+                pixels[i + 3] = (byte)(pixels[i + 3] * (0.42 - core * 0.17));
+            }
         }
         var fire = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96,
             PixelFormats.Bgra32, null, pixels, stride);

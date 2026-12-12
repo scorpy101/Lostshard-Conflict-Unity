@@ -39,7 +39,10 @@ internal static class ConflictScenery
                 continue;
             var y = world.Height(x, z);
             if (roll > 0.57 && i < PersistentTrees)
-                Tree(decor, x, y, z, world.Highland, roll, near);
+            {
+                var conifer = world.Highland && world.Sample(key, cz * 79 + 11) > 0.42;
+                Tree(decor, x, y, z, conifer, roll, near);
+            }
             else if (roll < 0.30)
             {
                 var radius = 0.37 + roll * 3.8;
@@ -337,25 +340,28 @@ internal static class ConflictScenery
         }
         else
         {
-            var leaves = new[] { "#536F3F", "#667F45", "#748A47", "#839451", "#91A05C" };
-            var count = near ? 7 : 4;
+            var leaves = new[] { "#526F35", "#64823B", "#779642", "#8EAA4D", "#A0B659", "#738C3D" };
+            var count = near ? 9 : 5;
             for (var i = 0; i < count; i++)
             {
                 var angle = i * 2.39996 + roll * 13;
-                var s = i == 0 ? 0.18 : 0.68 + (i % 3) * 0.16;
-                var arm = new Vector3D(Math.Cos(angle) * h * 0.28 * s, -h * (i % 4) * 0.052,
-                    Math.Sin(angle) * h * 0.25 * s);
+                var s = i == 0 ? 0.16 : 0.65 + (i % 3) * 0.13;
+                var vertical = i == 0 ? 0.06 : (i % 3 - 1) * 0.055;
+                var arm = new Vector3D(Math.Cos(angle) * h * 0.31 * s, -h * vertical,
+                    Math.Sin(angle) * h * 0.28 * s);
                 var tip = crown + arm;
                 if (near && i is >= 1 and <= 4)
                     Branch(shapes, shoulder, tip - new Vector3D(0, 0.25, 0), 0.115, 0.036, wood);
-                var radius = h * (0.22 - (i % 3) * 0.018);
-                shapes.Ellipsoid(tip.X, tip.Y, tip.Z, radius * 1.20, radius * 0.75, radius, leaves[(i + (int)(roll * 14)) % leaves.Length],
-                    near ? 12 : 8);
-                if (near && roll > 0.82 && i < 5)
+                var radius = h * (0.215 - (i % 3) * 0.014);
+                var shade = (i + (int)(roll * 14)) % leaves.Length;
+                shapes.Ellipsoid(tip.X, tip.Y, tip.Z, radius * 1.28, radius * 0.83, radius * 1.13, leaves[shade],
+                    near ? 11 : 7);
+                if (near && i is > 0 and < 6 && i % 2 == 0)
                 {
-                    var edge = tip + new Vector3D(Math.Cos(angle) * radius * 0.84, radius * 0.34, Math.Sin(angle) * radius * 0.72);
-                    shapes.Ellipsoid(edge.X, edge.Y, edge.Z, radius * 0.66, radius * 0.40, radius * 0.52,
-                        leaves[(i + 2) % leaves.Length], 9);
+                    var edge = tip + new Vector3D(Math.Cos(angle + 0.8) * radius * 0.66,
+                        radius * 0.22, Math.Sin(angle + 0.8) * radius * 0.60);
+                    shapes.Ellipsoid(edge.X, edge.Y, edge.Z, radius * 0.61, radius * 0.49, radius * 0.56,
+                        leaves[(shade + 2) % leaves.Length], 8);
                 }
             }
         }
