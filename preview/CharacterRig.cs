@@ -14,6 +14,7 @@ internal sealed class CharacterRig
     private readonly ScaleTransform3D flameMotion = new(0.88, 0.75, 0.86, 0, 1.75, 0);
     private readonly bool floating, flaming;
     private readonly ImportedMotion? importedMotion;
+    private readonly ConflictSpeciesEffects? effects;
     public Model3DGroup Model { get; } = new();
     private readonly Model3DGroup rightHand = new()
     {
@@ -37,10 +38,11 @@ internal sealed class CharacterRig
     }
 
     public CharacterRig(Model3D torso, Model3D head, Model3D? flame, bool floating, bool preserveProportions = false,
-        ImportedMotion? importedMotion = null)
+        ImportedMotion? importedMotion = null, ConflictSpeciesEffects? effects = null)
     {
         this.floating = floating;
         this.importedMotion = importedMotion;
+        this.effects = effects;
         flaming = flame is not null;
         if (floating)
             bob.OffsetY = 0.22;
@@ -63,6 +65,8 @@ internal sealed class CharacterRig
         if (flame is not null)
             face.Children.Add(new Model3DGroup { Transform = flameMotion, Children = { flame } });
         body.Children.Add(face);
+        if (effects is not null)
+            body.Children.Add(effects.Model);
     }
 
     public void AttachHand(Model3D? model, Point3D pivot, int side, Point3D? grip = null)
@@ -94,6 +98,7 @@ internal sealed class CharacterRig
     public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0, bool swimming = false, double? directedStroke = null)
     {
         var stride = Math.Sin(stridePhase);
+        effects?.Update(time, gait);
         swimTilt.Angle = swimming ? 30 + Math.Sin(time * 6) * 5 : 0;
         bob.OffsetY = floating ? 0.22 + Math.Sin(time * 2.6) * 0.045 :
             airborne ? 0 : Math.Abs(stride) * gait * 0.052 + Math.Sin(time * 3) * 0.014;

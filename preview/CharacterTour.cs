@@ -21,7 +21,7 @@ internal sealed partial class Preview
             species = (AdventurerSpecies)shot;
             if (CharacterAsset.For(species, animate: true) is null)
                 throw new InvalidOperationException($"Could not load the gameplay mesh for {species}.");
-            playerRig = Character(species);
+            playerRig = CreatePlayerRig();
             position = GroundPoint(2.45, 9.95);
             yaw = Math.PI;
             grounded = true;

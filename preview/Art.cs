@@ -276,12 +276,17 @@ internal sealed class Shapes(int roundedLimit = 32, bool shareVertices = false)
         Triangle(e, d, a, gable);
     }
 
-    public Model3DGroup Build(bool emissive = false)
+    public Model3DGroup Build(bool emissive = false, Func<string, Material?>? surfaceMaterial = null,
+        Func<Point3D, System.Windows.Point>? project = null)
     {
         var world = new Model3DGroup();
         foreach (var (color, mesh) in meshes)
         {
-            world.Children.Add(new GeometryModel3D(mesh, TerrainPalette.Material(color, emissive)));
+            var material = surfaceMaterial?.Invoke(color);
+            if (material is not null && project is not null)
+                foreach (var point in mesh.Positions)
+                    mesh.TextureCoordinates.Add(project(point));
+            world.Children.Add(new GeometryModel3D(mesh, material ?? TerrainPalette.Material(color, emissive)));
         }
         world.Freeze();
         return world;

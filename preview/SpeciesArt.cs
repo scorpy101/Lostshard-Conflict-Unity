@@ -33,7 +33,7 @@ internal sealed partial class Preview
         species == AdventurerSpecies.FlameSkull ? 1.90 : role is TownRole.Vendor or TownRole.Banker ? 1.66 : 1.54;
 
     private static CharacterRig Character(AdventurerSpecies species, TownRole role = TownRole.Adventurer, int detail = 30,
-        bool animate = true, bool vividEffects = false, bool distantMesh = false)
+        bool animate = true, bool vividEffects = false, bool distantMesh = false, bool speciesParticles = false)
     {
         var mesh = role == TownRole.Adventurer && !distantMesh
             ? CharacterAsset.For(species, animate) : CharacterAsset.ForTown(species);
@@ -46,7 +46,9 @@ internal sealed partial class Preview
                 new Model3DGroup { Children = { bodyPart, TownOutfit(species, role) } };
             var importedRig = new CharacterRig(torso,
                 EffectPart("head") ?? new Model3DGroup(), EffectPart("flame"),
-                species == AdventurerSpecies.Ghost, preserveProportions: true, importedMotion: motion);
+                species == AdventurerSpecies.Ghost, preserveProportions: true, importedMotion: motion,
+                effects: speciesParticles && species is AdventurerSpecies.Ghost or AdventurerSpecies.FlameSkull
+                    ? new ConflictSpeciesEffects(species, compact: true) : null);
             foreach (var (side, label) in new[] { (-1, "right"), (1, "left") })
             {
                 var arm = EffectPart(label + "_arm");

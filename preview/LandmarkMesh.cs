@@ -1,4 +1,5 @@
 using System.Windows.Media.Media3D;
+using System.Windows;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -33,6 +34,7 @@ internal sealed partial class Preview
         }
 
         var model = new Shapes();
+        Shapes[] masonry = [new(), new(), new()];
         var glazing = new Shapes();
         var lamps = new Shapes();
         var hasGlazing = false;
@@ -51,7 +53,8 @@ internal sealed partial class Preview
             var lamp = landmark == TownLandmarks.Order && material is >= 6 and <= 8;
             hasGlazing |= window;
             hasLamps |= lamp;
-            var destination = lamp ? lamps : window ? glazing : model;
+            var stone = material is >= 12 and <= 18 or 21 or 24 or 33 or 46;
+            var destination = lamp ? lamps : window ? glazing : stone ? masonry[axis] : model;
             foreach (var (u, v) in tiles.OrderBy(tile => tile.V).ThenBy(tile => tile.U).ToArray())
             {
                 if (!tiles.Contains((u, v)))
@@ -81,15 +84,23 @@ internal sealed partial class Preview
                 }
             }
         }
-        if (!hasGlazing && !hasLamps)
-            return model.Build();
         var result = new Model3DGroup { Children = { model.Build() } };
+        AddMasonry(0, point => new Point(point.Z / 3.6, -point.Y / 1.8));
+        AddMasonry(1, point => new Point(point.X / 3.6, point.Z / 1.8));
+        AddMasonry(2, point => new Point(point.X / 3.6, -point.Y / 1.8));
         if (hasLamps)
             result.Children.Add(lamps.Build(emissive: true));
         if (hasGlazing)
             result.Children.Add(glazing.Build());
         result.Freeze();
         return result;
+
+        void AddMasonry(int axis, Func<Point3D, Point> projection)
+        {
+            var surface = masonry[axis].Build(surfaceMaterial: MasonryFinish.Material, project: projection);
+            if (surface.Children.Count != 0)
+                result.Children.Add(surface);
+        }
     }
 
     private static bool FullRow(HashSet<(int U, int V)> tiles, int left, int right, int row)

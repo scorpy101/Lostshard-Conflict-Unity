@@ -207,7 +207,8 @@ internal sealed partial class Preview
         if (!pristine)
             DrawDigVoids(model, chunkX, chunkZ);
         AddMeadowDetails(model, chunkX, chunkZ, pristine);
-        var rocks = model.Build();
+        var rocks = model.Build(surfaceMaterial: MeadowMaterials.Find,
+            project: point => new System.Windows.Point(point.X / 4.5, point.Z / 4.5));
         var sites = BuildDistricts(chunkX, chunkZ);
         var riverbed = DrawRiver(startX, startZ);
         if (sites is null && riverbed is null)

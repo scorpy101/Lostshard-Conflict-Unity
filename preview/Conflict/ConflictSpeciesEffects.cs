@@ -11,14 +11,16 @@ internal sealed class ConflictSpeciesEffects
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> flameTextures = new();
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> softFireTextures = new();
     private readonly AdventurerSpecies species;
+    private readonly bool compact;
     private readonly List<(ScaleTransform3D Scale, TranslateTransform3D Offset)> particles = [];
     internal Model3DGroup Model { get; } = new();
 
-    internal ConflictSpeciesEffects(AdventurerSpecies species)
+    internal ConflictSpeciesEffects(AdventurerSpecies species, bool compact = false)
     {
         this.species = species;
+        this.compact = compact;
         var flame = species == AdventurerSpecies.FlameSkull;
-        var count = flame ? 15 : species == AdventurerSpecies.Ghost ? 5 : 0;
+        var count = flame ? (compact ? 8 : 15) : species == AdventurerSpecies.Ghost ? (compact ? 3 : 5) : 0;
         for (var i = 0; i < count; i++)
         {
             var scale = new ScaleTransform3D();
@@ -47,11 +49,11 @@ internal sealed class ConflictSpeciesEffects
                 var age = time * (0.76 + i % 5 * 0.055) + i * 0.618;
                 age -= Math.Floor(age);
                 var phase = i * 2.40 + time * 1.9;
-                var radius = 0.21 + 0.35 * age;
+                var radius = compact ? 0.13 + 0.20 * age : 0.21 + 0.35 * age;
                 move.OffsetX = Math.Sin(phase) * radius + Math.Sin(time * 4.2 + age) * age * 0.12;
-                move.OffsetY = 1.88 + age * (0.83 + i % 4 * 0.12);
+                move.OffsetY = compact ? 1.72 + age * (0.51 + i % 3 * 0.08) : 1.88 + age * (0.83 + i % 4 * 0.12);
                 move.OffsetZ = Math.Cos(phase) * radius - age * (0.17 + gait * 0.53);
-                var size = (0.033 + i % 4 * 0.009) * Math.Sin(age * Math.PI);
+                var size = ((compact ? 0.017 : 0.033) + i % 4 * 0.009) * Math.Sin(age * Math.PI);
                 scale.ScaleX = scale.ScaleZ = Math.Max(0.001, size * (1 - age * 0.45));
                 scale.ScaleY = Math.Max(0.001, size * (1.35 + age * 1.55));
             }

@@ -35,6 +35,7 @@ internal sealed partial class Preview
     private Point3D? lastFooting;
     private bool mouseCentered;
     private CharacterRig? playerRig;
+    private CharacterRig CreatePlayerRig() => Character(species, vividEffects: true, speciesParticles: true);
     private double animationTime;
     private double stridePhase;
     private double gait;
@@ -66,7 +67,7 @@ internal sealed partial class Preview
             position = SpawnPoint(RespawnSite.Blue);
         yaw = networked ? 0 : Math.PI + 0.035;
         pitch = -0.04;
-        playerRig = Character(species);
+        playerRig = CreatePlayerRig();
         repeatingChop = repeatingMining = repeatingBreak = false;
         bareHand = HandMesh(species);
         animationTime = 0;

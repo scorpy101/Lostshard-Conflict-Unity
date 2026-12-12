@@ -422,7 +422,7 @@ internal sealed partial class Preview : Window
 
     private void RefreshCreator()
     {
-        creatorRig = Character(species, animate: false);
+        creatorRig = Character(species, animate: false, vividEffects: true, speciesParticles: true);
         avatar.Content = creatorRig.Model;
     }
 

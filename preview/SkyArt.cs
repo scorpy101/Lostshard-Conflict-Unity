@@ -15,6 +15,11 @@ internal sealed partial class Preview
     private double renderedDaylight = -1;
     private readonly TranslateTransform3D cloudMotion = new();
     private readonly ModelVisual3D nearbyLamp = new();
+    private readonly ModelVisual3D adventurerLamp = new();
+    private readonly PointLight skullGlow = new(Colors.Black, new Point3D())
+    {
+        Range = 3.2, ConstantAttenuation = 0.88, QuadraticAttenuation = 0.42
+    };
     private static readonly Model3D cloudField = MakeClouds();
     private static readonly (double X, double Y, double Z)[] caveLanterns = MakeCaveLanterns();
     private readonly PointLight townGlow = new(Color.FromRgb(159, 91, 55), new Point3D())
@@ -43,6 +48,7 @@ internal sealed partial class Preview
         skyClouds.Transform = cloudMotion;
         viewport.Children.Add(skyClouds);
         viewport.Children.Add(nearbyLamp);
+        viewport.Children.Add(adventurerLamp);
     }
 
     private void AnimateClouds(double time)
@@ -107,6 +113,15 @@ internal sealed partial class Preview
         if (now < nextLightUpdate)
             return;
         nextLightUpdate = now + 125;
+        var fireVisible = playing && species == AdventurerSpecies.FlameSkull && !swimming;
+        if (fireVisible)
+        {
+            var height = crouching ? PlayerPose.CrouchingAvatarScale : PlayerPose.AvatarScale;
+            skullGlow.Position = position + new Vector3D(0, height * 1.8, 0);
+            var flicker = Math.Sin(animationTime * 13) * 0.08 + Math.Sin(animationTime * 21) * 0.035;
+            skullGlow.Color = Color.FromRgb((byte)(85 * (1 + flicker)), (byte)(45 * (1 + flicker)), 13);
+        }
+        adventurerLamp.Content = fireVisible ? skullGlow : null;
         var underground = NearChaosInterior;
         SetUnderworldLighting(underground);
         var nearest = default(Point3D);
