@@ -16,6 +16,8 @@ var savePath = defaultSave;
 var hillSeconds = ClanRules.ClaimSeconds;
 var enableLan = false;
 var managedHost = false;
+var generateWorld = false;
+var worldSeed = 0;
 Guid? soloOwner = null;
 var operators = new HashSet<Guid>();
 var bind = IPAddress.Loopback;
@@ -27,6 +29,11 @@ for (var i = 0; i < args.Length; i++)
     if (args[i] == "--save" && i + 1 < args.Length)
 
         savePath = Path.GetFullPath(args[++i]);
+
+    else if (args[i] == "--generate-world")
+        generateWorld = true;
+    else if (args[i] == "--world-seed" && i + 1 < args.Length && int.TryParse(args[++i], out worldSeed) && worldSeed != 0)
+        generateWorld = true;
 
     else if (args[i] == "--solo-host" && i + 1 < args.Length &&
         Guid.TryParse(args[++i], out var owner) && owner != Guid.Empty)
@@ -66,7 +73,7 @@ for (var i = 0; i < args.Length; i++)
 
     else
 
-        throw new ArgumentException("Use --lan, --lan-address <private IPv4>, --save <path>, --operator <profile>, or --hill-seconds <1-200>.");
+        throw new ArgumentException("Use --lan, --lan-address <private IPv4>, --save <path>, --generate-world, --world-seed <nonzero integer>, --operator <profile>, or --hill-seconds <1-200>.");
 
 }
 
@@ -81,7 +88,9 @@ using var lifetime = new CancellationTokenSource();
 if (soloOwner.HasValue || managedHost)
     _ = WatchClientInput();
 
-var construction = new ConstructionStore(savePath);
+var generation = generateWorld ? new WorldGeneration(worldSeed == 0
+    ? System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, int.MaxValue) : worldSeed, WorldGeneration.CurrentVersion) : default;
+var construction = new ConstructionStore(savePath, generation);
 
 var roster = new PresenceRoster(construction, hillSeconds: hillSeconds, operators: operators, soloOperator: soloOwner);
 

@@ -70,7 +70,7 @@ internal sealed partial class Preview
                 joinStatus.Text = "Choose a fresh name or select the existing world above.";
                 return;
             }
-            _ = JoinSolo(name);
+            _ = JoinSolo(name, create: true);
         }
     }
 

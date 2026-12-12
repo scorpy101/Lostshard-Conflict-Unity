@@ -14,7 +14,7 @@ internal sealed partial class Preview
     private string soloProfileName = "default";
     private bool soloStarting;
 
-    private async Task JoinSolo(string? world = null)
+    private async Task JoinSolo(string? world = null, bool create = false)
     {
         if (networkBusy || soloStarting || startingManagedHost || !ConfirmAccountName())
             return;
@@ -24,7 +24,7 @@ internal sealed partial class Preview
         try
         {
             var save = SoloSavePath(world);
-            var target = await OpenSoloHost(save);
+            var target = await OpenSoloHost(save, generate: create);
             var snapshot = await ConstructionWire.RequestAsync(BuildAction.Read, server: target);
             await RegisterAccountName(target);
             if (epoch == networkEpoch && !playing)
@@ -49,7 +49,7 @@ internal sealed partial class Preview
     private string SoloSavePath(string? world) => world is null ? Path.Combine(SoloRoot, "world.json") :
         Path.Combine(SoloRoot, "worlds", world, "world.json");
 
-    private async Task<ServerTarget> OpenSoloHost(string save)
+    private async Task<ServerTarget> OpenSoloHost(string save, bool generate = false)
     {
         if (soloHost is { HasExited: false } && soloTarget is not null && soloSave == save)
             return soloTarget;
@@ -66,6 +66,8 @@ internal sealed partial class Preview
         start.ArgumentList.Add(PlayerIdentity.PublicId(localPlayerId).ToString());
         start.ArgumentList.Add("--save");
         start.ArgumentList.Add(save);
+        if (generate)
+            start.ArgumentList.Add("--generate-world");
 
         soloHost = Process.Start(start) ?? throw new IOException("Could not start the solo host.");
         var ready = await soloHost.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(12));

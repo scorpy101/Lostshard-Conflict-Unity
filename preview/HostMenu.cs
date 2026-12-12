@@ -67,6 +67,8 @@ internal sealed partial class Preview
         };
         start.ArgumentList.Add("--managed-host");
         start.ArgumentList.Add("--lan");
+        if (save is null)
+            start.ArgumentList.Add("--generate-world");
         if (enableOperator)
         {
             start.ArgumentList.Add("--operator");

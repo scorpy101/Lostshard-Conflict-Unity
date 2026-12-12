@@ -16,17 +16,24 @@ internal sealed partial class ConstructionStore
     private SavedWorld snapshot = new([], [], Excavations: []);
     private int campfireCount;
     private long revision = DateTime.UtcNow.Ticks;
+    internal WildernessLayout Wilderness { get; }
 
-    public ConstructionStore(string path)
+    public ConstructionStore(string path, WorldGeneration newWorld = default)
     {
         this.path = path;
         if (!File.Exists(path))
+        {
+            Wilderness = new WildernessLayout(newWorld);
+            if (newWorld != default && !Save())
+                throw new IOException("Could not save the generated world.");
             return;
+        }
 
         var data = File.ReadAllText(path);
         var saved = data.AsSpan().TrimStart().StartsWith("[")
             ? new SavedWorld(JsonSerializer.Deserialize<WorldBlock[]>(data) ?? [], [])
             : JsonSerializer.Deserialize<SavedWorld>(data) ?? new SavedWorld([], []);
+        Wilderness = new WildernessLayout(saved.Generation);
         foreach (var block in (saved.Blocks ?? []).Take(ConstructionWire.MaxBlocks))
         {
             if (block.ValidLocation && block.ValidMaterial)
@@ -105,8 +112,8 @@ internal sealed partial class ConstructionStore
     }
 
     private BuildSnapshot Reply(long knownRevision, BuildNotice notice) => knownRevision == revision
-        ? new(notice, revision, null, null, null)
-        : new(notice, revision, snapshot.Blocks, snapshot.Plots, snapshot.Excavations);
+        ? new(notice, revision, null, null, null, Wilderness.Generation)
+        : new(notice, revision, snapshot.Blocks, snapshot.Plots, snapshot.Excavations, Wilderness.Generation);
 
     private BuildNotice EditBlock(BuildAction action, WorldBlock block, Guid actorId, PlayerPose actor, PlayerPose[] occupants, bool creative)
     {
@@ -117,7 +124,7 @@ internal sealed partial class ConstructionStore
         if (Vector3.DistanceSquared(center, CombatAim.Eye(actor)) > 6.1f * 6.1f)
             return BuildNotice.OutOfReach;
         if (plots.Any(plot => plot.Contains(block.X, block.Z) && !CanEditPlot(plot, actorId)) ||
-            WorldSites.HasPublicClaim(center.X, center.Z))
+            WorldSites.HasPublicClaim(center.X, center.Z) || Wilderness.Reserved(center.X, center.Z))
             return BuildNotice.Protected;
         var key = (block.X, block.Y, block.Z);
         var existed = blocks.TryGetValue(key, out var old);
@@ -195,6 +202,8 @@ internal sealed partial class ConstructionStore
                 return BuildNotice.LimitReached;
             if (!ValidPlot(plot) || TownLayout.Reserved((x + 0.5) * WorldBlock.CellSize,
                     (z + 0.5) * WorldBlock.CellSize, (LandPlot.Radius + 0.5) * WorldBlock.CellSize) ||
+                Wilderness.Reserved((x + 0.5) * WorldBlock.CellSize, (z + 0.5) * WorldBlock.CellSize,
+                    (LandPlot.Radius + 0.5) * WorldBlock.CellSize) ||
                 WorldSites.Within(actor.X, actor.Z, ClanRules.HillX, ClanRules.HillZ, 10.5f))
                 return BuildNotice.Reserved;
             if (plots.Any(plot.Intersects))
@@ -249,7 +258,8 @@ internal sealed partial class ConstructionStore
     {
         var candidate = new SavedWorld(constructionChanged ? blocks.Values.ToArray() : snapshot.Blocks,
             constructionChanged ? plots.ToArray() : snapshot.Plots, travel.Values.ToArray(),
-            constructionChanged ? excavations.ToArray() : snapshot.Excavations, purses.Values.ToArray(), clans.Values.ToArray(), chests.Values.ToArray());
+            constructionChanged ? excavations.ToArray() : snapshot.Excavations, purses.Values.ToArray(), clans.Values.ToArray(), chests.Values.ToArray(),
+            Wilderness.Generation);
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -270,5 +280,6 @@ internal sealed partial class ConstructionStore
         }
     }
 
-    private sealed record SavedWorld(WorldBlock[] Blocks, LandPlot[] Plots, TravelProfile[]? Travel = null, TerrainCell[]? Excavations = null, DroppedPurse[]? Purses = null, ClanRecord[]? Clans = null, ChestState[]? Chests = null);
+    private sealed record SavedWorld(WorldBlock[] Blocks, LandPlot[] Plots, TravelProfile[]? Travel = null, TerrainCell[]? Excavations = null,
+        DroppedPurse[]? Purses = null, ClanRecord[]? Clans = null, ChestState[]? Chests = null, WorldGeneration Generation = default);
 }

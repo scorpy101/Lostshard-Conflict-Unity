@@ -10,12 +10,14 @@ internal sealed partial class Preview
     private sealed class IsolatedPlaytestHost : IDisposable
     {
         private readonly string save;
+        private readonly int? seed;
         private Process? process;
         public ServerTarget Target { get; private set; } = ServerTarget.Local;
 
-        public IsolatedPlaytestHost(string save)
+        public IsolatedPlaytestHost(string save, int? seed = null)
         {
             this.save = save;
+            this.seed = seed;
             Restart();
         }
 
@@ -32,6 +34,11 @@ internal sealed partial class Preview
             };
             start.ArgumentList.Add("--save");
             start.ArgumentList.Add(save);
+            if (seed is { } generationSeed)
+            {
+                start.ArgumentList.Add("--world-seed");
+                start.ArgumentList.Add(generationSeed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
             start.Environment["LOSTSHARD_PORT"] = port.ToString();
             process = Process.Start(start) ?? throw new InvalidOperationException("The playtest server did not start.");
             try

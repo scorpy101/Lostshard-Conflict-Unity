@@ -99,6 +99,11 @@ internal sealed partial class Preview : Window
             preview.CaptureHuntContract(contractDirectory);
             return;
         }
+        if (args is ["--capture-wilderness", var wildernessDirectory])
+        {
+            preview.CaptureWilderness(wildernessDirectory);
+            return;
+        }
         if (args is ["--capture-justice", var justiceDirectory])
         {
             preview.CaptureJustice(justiceDirectory);
@@ -200,6 +205,7 @@ internal sealed partial class Preview : Window
         AddSky();
         viewport.Children.Add(distantTerrain);
         viewport.Children.Add(scenery);
+        viewport.Children.Add(wildernessVisual);
         viewport.Children.Add(cavernVisual);
         viewport.Children.Add(skullLavaVisual);
         viewport.Children.Add(guardsVisual);
@@ -315,6 +321,7 @@ internal sealed partial class Preview : Window
         EndInventoryPointer(redraw: false);
         nameSight.Clear();
         playing = false;
+        SetWilderness(default);
         RefreshCoordinates();
         markedDestination = null;
         RefreshWaypoint();

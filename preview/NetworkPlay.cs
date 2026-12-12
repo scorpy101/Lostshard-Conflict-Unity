@@ -142,6 +142,7 @@ internal sealed partial class Preview
 
     private void AcceptSnapshot(BuildSnapshot snapshot)
     {
+        SetWilderness(snapshot.Generation);
         constructionRevision = snapshot.Revision;
         if (snapshot.Plots is not null)
             ApplyPlots(snapshot.Plots);

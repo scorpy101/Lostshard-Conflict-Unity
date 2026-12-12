@@ -447,6 +447,7 @@ internal sealed partial class Preview
     {
         var height = Math.Max(NaturalFloor(x, z, ceiling), TownLandmarks.Support(x, z, ceiling));
         height = Math.Max(height, TownLayout.BuildingSupport(x, z, ceiling));
+        height = Math.Max(height, wilderness.Support(x, z, ceiling));
         if (dugColumns.Count != 0 && HasNearbyExcavation(x, z))
         {
             const double footRadius = 0.21;

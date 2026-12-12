@@ -6,7 +6,7 @@ internal sealed partial class ConstructionStore
     private readonly HashSet<TerrainCell> excavations = [];
 
     private bool IsNaturalSolid(double x, double y, double z) =>
-        ExcavationRules.NaturalAt(x, y, z) && !excavations.Contains(TerrainCell.At(x, y, z));
+        Wilderness.Solid(x, y, z) || ExcavationRules.NaturalAt(x, y, z) && !excavations.Contains(TerrainCell.At(x, y, z));
 
     private double NaturalSupportNear(TravelPoint point)
     {
@@ -14,6 +14,9 @@ internal sealed partial class ConstructionStore
             return stairFloor;
         if (ChaosCavern.TryFloor(point.X, point.Z, point.Y + 0.15, out var caveFloor))
             return caveFloor;
+        var wall = Wilderness.Support(point.X, point.Z, point.Y + 0.15);
+        if (double.IsFinite(wall) && wall >= point.Y - 0.30)
+            return wall;
         var natural = point.Y >= WorldTerrain.BridgeTop - 0.10 && WorldTerrain.OnBridge(point.X, point.Z)
             ? WorldTerrain.GroundAt(point.X, point.Z) : WorldTerrain.Height(point.X, point.Z);
         var surface = TerrainCell.At(point.X, natural - 0.02, point.Z);
@@ -34,7 +37,8 @@ internal sealed partial class ConstructionStore
         var cell = new TerrainCell(request.X, request.Y, request.Z);
         if (!ExcavationRules.CanContainTerrain(cell) || excavations.Contains(cell))
             return BuildNotice.AimAtTerrain;
-        if (ExcavationRules.Reserved(cell) || plots.Any(plot => plot.Contains(cell.X, cell.Z) && !CanEditPlot(plot, player)))
+        if (ExcavationRules.Reserved(cell) || Wilderness.Reserved((cell.X + 0.5) * TerrainCell.Size, (cell.Z + 0.5) * TerrainCell.Size) ||
+            plots.Any(plot => plot.Contains(cell.X, cell.Z) && !CanEditPlot(plot, player)))
             return BuildNotice.Protected;
         if (excavations.Count >= ConstructionWire.MaxExcavations)
             return BuildNotice.LimitReached;

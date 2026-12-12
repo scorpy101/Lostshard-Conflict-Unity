@@ -58,7 +58,7 @@ internal sealed partial class Preview
         ((int)Math.Floor(x * TerrainCell.Size / ChunkSize), (int)Math.Floor(z * TerrainCell.Size / ChunkSize));
 
     private bool NaturalSolid(double x, double y, double z) =>
-        ExcavationRules.NaturalAt(x, y, z) && !dugCells.Contains(TerrainCell.At(x, y, z));
+        wilderness.Solid(x, y, z) || ExcavationRules.NaturalAt(x, y, z) && !dugCells.Contains(TerrainCell.At(x, y, z));
 
     private double NaturalFloor(double x, double z, double ceiling)
     {

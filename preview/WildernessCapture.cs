@@ -1,0 +1,90 @@
+using System.IO;
+using System.Windows.Media.Media3D;
+using Lostshard.Protocol;
+
+namespace Lostshard.Preview;
+
+internal sealed partial class Preview
+{
+    private void CaptureWilderness(string directory)
+    {
+        var scratch = Path.Combine(Path.GetTempPath(), "lostshard-wilderness-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scratch);
+        var firstSave = Path.Combine(scratch, "first.json");
+        var secondSave = Path.Combine(scratch, "second.json");
+        try
+        {
+            const int firstSeed = 317;
+            const int secondSeed = 842;
+            using var first = new IsolatedPlaytestHost(firstSave, firstSeed);
+            using var second = new IsolatedPlaytestHost(secondSave, secondSeed);
+            var firstSnapshot = Read(first.Target);
+            var secondSnapshot = Read(second.Target);
+            var firstLayout = new WildernessLayout(firstSnapshot.Generation);
+            var secondLayout = new WildernessLayout(secondSnapshot.Generation);
+            if (firstSnapshot.Generation.Seed != firstSeed || secondSnapshot.Generation.Seed != secondSeed ||
+                firstLayout.Ruins.Length != 4 || secondLayout.Ruins.Length != 4 ||
+                firstLayout.Ruins.SequenceEqual(secondLayout.Ruins))
+                throw new InvalidOperationException("The two hosted seeds did not produce distinct ruin sites.");
+
+            first.Restart();
+            var reopened = Read(first.Target);
+            if (reopened.Generation != firstSnapshot.Generation ||
+                !new WildernessLayout(reopened.Generation).Ruins.SequenceEqual(firstLayout.Ruins))
+                throw new InvalidOperationException("Reopening a generated world changed its layout.");
+            var ruins = new[] { firstLayout.Ruins[0], secondLayout.Ruins[0] };
+            captureServer = true;
+            Capture(directory, frame =>
+            {
+                var index = frame / 40;
+                var take = frame % 40;
+                var ruin = ruins[index];
+                if (take == 0)
+                {
+                    var snapshot = index == 0 ? reopened : secondSnapshot;
+                    BeginWorld(index == 0 ? first.Target : second.Target, snapshot, interactive: false);
+                    starterGuideEnabled = false;
+                    var (x, z) = ruin.LocalToWorld(0, 4.25);
+                    position = GroundPoint(x, z);
+                    yaw = Math.Atan2(ruin.X - x, ruin.Z - z);
+                    pitch = -0.06;
+                    var update = ExchangeCaptureAction();
+                    if (!update.Creatures.Any(creature => creature.Id == 180 + ruin.Id) ||
+                        !AtlasLandmarks(AtlasRegion.World).Any(marker => marker.Name == ruin.Name && marker.X == ruin.X))
+                        throw new InvalidOperationException("The generated ruins had no resident creature or map waypoint.");
+                    if (ReadFromCapture(BuildAction.Claim, default).Notice != BuildNotice.Reserved)
+                        throw new InvalidOperationException("The server allowed claiming a generated ruin.");
+                    var wall = ruin.Walls[0];
+                    var (wallX, wallZ) = ruin.LocalToWorld((wall.Left + wall.Right) / 2, (wall.Near + wall.Far) / 2);
+                    if (!NaturalSolid(wallX, ruin.Ground + 0.75, wallZ) ||
+                        Math.Abs(WalkingSurface(wallX, wallZ, ruin.Ground + 4) - (ruin.Ground + wall.Height)) > 0.02)
+                        throw new InvalidOperationException("Ruin walls did not provide collision and support.");
+                }
+                if (take == 21)
+                    ToggleWorldMap();
+                if (take == 29)
+                    ToggleWorldMap();
+
+                ViewPlayer();
+                if (wildernessVisual.Content is not Model3DGroup group || group.Children.Count == 0)
+                    throw new InvalidOperationException("The ruin did not enter the playable scene with its terrain chunk.");
+                if (take >= 29)
+                {
+                    var angle = ruin.FacesEast ? Math.PI * 0.5 : 0.0;
+                    angle += (take - 33) * 0.11;
+                    var eye = new Point3D(ruin.X + Math.Sin(angle) * 9.0, ruin.Ground + 3.8, ruin.Z + Math.Cos(angle) * 9.0);
+                    SetCamera(eye, new Point3D(ruin.X, ruin.Ground + 0.7, ruin.Z) - eye, 66);
+                }
+            });
+        }
+        finally
+        {
+            foreach (var file in Directory.EnumerateFiles(scratch))
+                File.Delete(file);
+            Directory.Delete(scratch);
+        }
+
+        static BuildSnapshot Read(ServerTarget target) =>
+            ConstructionWire.RequestAsync(BuildAction.Read, server: target).GetAwaiter().GetResult();
+    }
+}

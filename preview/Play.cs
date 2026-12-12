@@ -440,6 +440,7 @@ internal sealed partial class Preview
             return;
         if (Math.Abs(x) >= WorldEdge - 0.5 || Math.Abs(z) >= WorldEdge - 0.5 ||
             TownLayout.SolidStructure(x, position.Y + 0.88, z, 0.19) ||
+            wilderness.Solid(x, position.Y + 0.88, z, 0.19) ||
             ForestRules.BlocksBody(x, position.Y, z, treeStates))
             return;
 
@@ -488,6 +489,7 @@ internal sealed partial class Preview
     private void ViewPlayer()
     {
         UpdateLandscape();
+        PresentWilderness();
         PresentSkullLava(animationTime);
         DrawGuards();
         PresentOrderFountain();

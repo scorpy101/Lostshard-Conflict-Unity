@@ -164,7 +164,7 @@ internal sealed partial class Preview
             : $"{point.Name}  ·  {distance:F0} m {AtlasHeadings[(heading + 8) % 8]}  {arrow}";
     }
 
-    private static IEnumerable<MapLandmark> AtlasLandmarks(AtlasRegion region)
+    private IEnumerable<MapLandmark> AtlasLandmarks(AtlasRegion region)
     {
         const string town = "#D7E9F1", gold = "#F9D69B", chaos = "#FFC6A6";
         if (region == AtlasRegion.Order)
@@ -193,6 +193,8 @@ internal sealed partial class Preview
         yield return FromPoint("Back Passage", ChaosCavern.Back.Surface, chaos);
         yield return new MapLandmark("Clan hill", ClanRules.HillX, ClanRules.HillZ, gold);
         yield return new MapLandmark("Willowbank", SurvivalRules.WorkbenchX, SurvivalRules.WorkbenchZ, town);
+        foreach (var ruin in wilderness.Ruins.ToArray())
+            yield return new MapLandmark(ruin.Name, ruin.X, ruin.Z, "#C6BCE2");
 
         static MapLandmark FromPoint(string name, TravelPoint point, string color, bool underground = false) =>
             new(name, point.X, point.Z, color, underground);

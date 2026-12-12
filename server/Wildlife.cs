@@ -16,16 +16,22 @@ internal sealed partial class PresenceRoster
         new(8, CreatureKind.Fieldhen, 12.0f, 15.6f),
         new(9, CreatureKind.Cragwolf, -26.0f, -13.5f),
         new(10, CreatureKind.Cragwolf, 38.5f, -39.5f),
-        .. RegionalWildlife()
+        .. RegionalWildlife(construction.Wilderness)
     ];
     private long lastWildlifeTick;
     private byte skyPhase = Daylight.Noon;
 
-    private static IEnumerable<Wildlife> RegionalWildlife()
+    private static IEnumerable<Wildlife> RegionalWildlife(WildernessLayout layout)
     {
-        var random = new Random(8024);
+        var random = new Random(unchecked(8024 + layout.Generation.Seed * 197));
         var uncutForest = new Dictionary<ushort, TreeState>();
         byte id = 11;
+        foreach (var ruin in layout.Ruins.ToArray())
+        {
+            var (x, z) = ruin.LocalToWorld(0, 2.65);
+            yield return new Wildlife((byte)(180 + ruin.Id), ruin.Id % 2 == 0 ? CreatureKind.Cragwolf : CreatureKind.Emberwisp,
+                (float)x, (float)z);
+        }
         for (var z = -121; z <= 121; z += 34)
         for (var x = -121; x <= 121; x += 34)
         {
@@ -45,6 +51,7 @@ internal sealed partial class PresenceRoster
                     var pz = z + random.Next(-13, 14) + 0.5f;
                     var height = WorldTerrain.GroundAt(px, pz);
                     if (height < 0 || TownLayout.Reserved(px, pz, 1.0) ||
+                        layout.Reserved(px, pz, 2.0) ||
                         TownLayout.SolidStructure(px, height + 0.65, pz, 0.4) ||
                         ForestRules.BlocksBody(px, height, pz, uncutForest))
                         continue;
