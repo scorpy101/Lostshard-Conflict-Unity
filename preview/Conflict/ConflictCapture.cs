@@ -83,9 +83,10 @@ internal sealed partial class Preview
                         test.UpdateLighting();
                     }
                     test.WalkTo(quarry.X, quarry.Z - 2);
-                    test.Interact();
-                    if (!test.mined)
-                        throw new InvalidOperationException("The roadside deposit could not be used.");
+                    for (var strike = 0; strike < ConflictWalk.QuarryStrikes; strike++)
+                        test.Interact();
+                    if (!test.mined || test.expeditionPack.BuildMaterials < ConflictWalk.QuarryYield)
+                        throw new InvalidOperationException("The roadside vein did not yield the saved building stone after being mined.");
                     var portal = test.world.Portal;
                     test.Shot(directory, $"seed-{seedIndex + 1}-portal", test.world.Road(portal.Z - 9),
                         portal.Z - 9, portal.X, portal.Z);

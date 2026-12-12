@@ -658,7 +658,7 @@ internal sealed partial class Preview
                 {
                     ConflictSiteKind.Portal => "E · Cross toward Chaos past the guard post",
                     ConflictSiteKind.PortalExit => "E · Return to the guarded crossing",
-                    ConflictSiteKind.Quarry when !mined => "E · Collect a vein sample",
+                    ConflictSiteKind.Quarry when !mined => $"E · Mine the vein ({expeditionPack.MiningProgress}/{QuarryStrikes})",
                     _ => ""
                 };
             if (buildMode)
@@ -676,10 +676,9 @@ internal sealed partial class Preview
             if (InteractExpedition())
                 return;
             var site = world.Sites.MinBy(point => point.Distance(x, z));
-            if (site.Distance(x, z) <= 4 && site.Kind == ConflictSiteKind.Quarry && !mined)
+            if (site.Distance(x, z) <= 4 && site.Kind == ConflictSiteKind.Quarry)
             {
-                mined = true;
-                notice = "Vein sample collected";
+                MineQuarry();
                 return;
             }
             if (site.Distance(x, z) > 4 || site.Kind is not (ConflictSiteKind.Portal or ConflictSiteKind.PortalExit))

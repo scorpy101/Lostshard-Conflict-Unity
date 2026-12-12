@@ -12,9 +12,12 @@ internal sealed partial class Preview
     {
         private const int BuilderBundleCost = 4;
         private const int BuilderBundlePieces = 12;
+        private const int QuarryStrikes = 4;
+        private const int QuarryYield = 4;
         private readonly record struct ExpeditionPack(int Gold, bool IronSword,
             float? LostPouchX = null, float? LostPouchZ = null, int LostPouchGold = 0,
-            bool HuntActive = false, bool HuntCompleted = false, int BuildMaterials = 0);
+            bool HuntActive = false, bool HuntCompleted = false, int BuildMaterials = 0,
+            int MiningProgress = 0, bool QuarryMined = false);
         private readonly ModelVisual3D hunter = new();
         private readonly ModelVisual3D danger = new() { Content = null };
         private readonly ModelVisual3D lostPouch = new();
@@ -46,8 +49,10 @@ internal sealed partial class Preview
                 if (expeditionSave is not null && File.Exists(expeditionSave))
                 {
                     expeditionPack = JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(expeditionSave));
-                    if (expeditionPack.Gold < 0 || expeditionPack.LostPouchGold < 0 || expeditionPack.BuildMaterials < 0)
-                        throw new InvalidDataException("Saved gold and building supplies cannot be negative.");
+                    if (expeditionPack.Gold < 0 || expeditionPack.LostPouchGold < 0 || expeditionPack.BuildMaterials < 0 ||
+                        expeditionPack.MiningProgress is < 0 or >= QuarryStrikes)
+                        throw new InvalidDataException("Saved gold, supplies, or mining progress is invalid.");
+                    mined = expeditionPack.QuarryMined;
                 }
             }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
@@ -193,10 +198,12 @@ internal sealed partial class Preview
                 return $"E · Buy iron sword for {RuinExpedition.UpgradePrice} gold";
             if (world.Sites[0].Distance(x, z) <= 2 && !expeditionPack.HuntActive)
                 return expeditionPack.HuntCompleted ? "E · Accept another Cragwolf hunt" : "E · Accept Cragwolf hunt contract";
-            if (!expeditionPack.HuntActive && townLife?.Nearby(x, z) is null)
+            if (!expeditionPack.HuntActive && townLife?.Nearby(x, z) is null && world.Sites[3].Distance(x, z) > 4)
                 return "Return to Order to accept a hunt contract";
             if (!lootCollected && expedition.LootInReach((float)x, (float)z))
                 return "E · Recover the Cragwolf bounty";
+            if (world.Sites[3].Distance(x, z) <= 4 && !mined)
+                return $"E · Mine the vein ({expeditionPack.MiningProgress}/{QuarryStrikes})";
             if (world.Sites[2].Distance(x, z) < 14 && expedition.Phase != RuinPhase.Fallen)
                 return expedition.Phase == RuinPhase.Windup ? "Cragwolf is about to lunge. Move aside." :
                     $"Cragwolf {expedition.Health} HP · Left click to strike";
@@ -284,6 +291,38 @@ internal sealed partial class Preview
                     BuildMaterials = expeditionPack.BuildMaterials + BuilderBundlePieces
                 }))
                 notice = $"Bought {BuilderBundlePieces} construction pieces. Build at Open Homestead with B.";
+        }
+
+        private void MineQuarry()
+        {
+            if (mined || expeditionPack.QuarryMined)
+            {
+                mined = true;
+                notice = "This vein has already been worked out.";
+                return;
+            }
+            var progress = expeditionPack.MiningProgress + 1;
+            if (progress < QuarryStrikes)
+            {
+                if (SaveExpedition(expeditionPack with { MiningProgress = progress }))
+                    notice = $"The stone vein cracks under your pick · {progress}/{QuarryStrikes}.";
+                return;
+            }
+            if (expeditionPack.BuildMaterials > int.MaxValue - QuarryYield)
+            {
+                notice = "Your construction pack is full.";
+                return;
+            }
+            if (SaveExpedition(expeditionPack with
+                {
+                    MiningProgress = 0,
+                    QuarryMined = true,
+                    BuildMaterials = expeditionPack.BuildMaterials + QuarryYield
+                }))
+            {
+                mined = true;
+                notice = $"Vein mined · recovered {QuarryYield} building stone.";
+            }
         }
 
         private static Model3DGroup ExpeditionLoot()
