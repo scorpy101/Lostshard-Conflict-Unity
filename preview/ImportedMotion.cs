@@ -56,8 +56,8 @@ internal sealed class ImportedMotion
                 if (species == AdventurerSpecies.FlameSkull && point.Y > 1.52)
                 {
                     var flame = Ramp(point.Y, 1.52, 1.76);
-                    point = new Point3D(point.X * (1 - flame * 0.14),
-                        1.52 + (point.Y - 1.52) * (1 - flame * 0.27),
+                    point = new Point3D(point.X * (1 - flame * 0.22),
+                        1.52 + (point.Y - 1.52) * (1 - flame * 0.45),
                         point.Z * (1 - flame * 0.10));
                 }
                 var normal = hasNormals ? original.Normals[i] : default;

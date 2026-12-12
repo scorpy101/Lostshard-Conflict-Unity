@@ -130,9 +130,9 @@ internal sealed class ConflictSpeciesEffects
             var orange = red > 150 && red > green * 1.16 && green is > 28 and < 182 && blue < 118;
             var gold = red > 188 && green > 122 && green < 218 && blue < 105;
             if (orange)
-                pixels[i + 3] = (byte)(pixels[i + 3] * 0.70);
+                pixels[i + 3] = (byte)(pixels[i + 3] * 0.46);
             else if (gold)
-                pixels[i + 3] = (byte)(pixels[i + 3] * 0.84);
+                pixels[i + 3] = (byte)(pixels[i + 3] * 0.64);
         }
         var fire = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96,
             PixelFormats.Bgra32, null, pixels, stride);

@@ -14,6 +14,10 @@ Both capitals sell glass, stone, timber, and other basics. Region-specific finis
 
 Keep Ragdoll, Flame Skull, Lizard, and Ghost. Give each characteristic movement while keeping the same hitbox and action timing. Lawful characters can look relaxed, criminals neutral, and murderers more severe, with expressions subtle enough to read up close.
 
+## Renderer direction
+
+The current WPF 3D viewport is a gameplay prototype. It produces the current low-detail art and has reached its visual limit for the supplied reference. Do not present its scene as the intended finished look. Keep gameplay and world rules in reusable C# assemblies, then move the Conflict client to a custom low-level graphics renderer without a premade game engine. The production path needs imported skinned character meshes, animated flame geometry with genuine alpha blending, soft lighting and shadows, foliage instancing, and chunk meshes with distance-based detail. Reuse the existing OBJ textures and pure C# encounter/world rules where they fit. Validate one Order-to-ruin-to-home vertical slice on the new renderer before promoting it to the desktop shortcut.
+
 ## Build and test in stages
 
 The first offline expedition connects a Cragwolf fight at Wayside Ruin to an iron sword purchase at Order. A lunge has a visible windup, and the attack checks whether the player is still in its path. Loot must be recovered by hand and carried to town. If the player falls while carrying gold, the pouch stays at the death location and can be recovered on a return trip. Progress is saved per seed. The encounter rules live in the shared protocol project so a future host can run the same rules.
