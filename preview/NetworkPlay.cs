@@ -68,6 +68,7 @@ internal sealed partial class Preview
     {
         sessionServer = selected;
         SelectWorldHotbar(soloWorld);
+        SetWilderness(snapshot.Generation);
         networked = true;
         StartPlay(interactive);
         EnterNetwork(snapshot);

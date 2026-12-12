@@ -18,6 +18,14 @@ internal sealed partial class Preview
         wildernessView = null;
         wildernessMeshes.Clear();
         wildernessVisual.Content = null;
+        foreach (var mesh in visibleTerrain.Values)
+            landscape.Children.Remove(mesh);
+        visibleTerrain.Clear();
+        retainedTerrain.Clear();
+        foreach (var chunk in preparingTerrain.Keys.ToArray())
+            preparingTerrain[chunk] = (preparingTerrain[chunk].Build, true);
+        activeChunk = null;
+        distantView = null;
     }
 
     private void PresentWilderness()
@@ -59,6 +67,8 @@ internal sealed partial class Preview
         for (var id = 0; id < walls.Length; id++)
         {
             var wall = walls[id];
+            stone.Box(wall.Left + 0.035, -0.8, wall.Near + 0.035,
+                wall.Right - wall.Left - 0.07, wall.Height + 0.79, wall.Far - wall.Near - 0.07, "#706A61");
             var horizontal = wall.Right - wall.Left > wall.Far - wall.Near;
             var length = horizontal ? wall.Right - wall.Left : wall.Far - wall.Near;
             const double course = 0.34;
@@ -83,6 +93,26 @@ internal sealed partial class Preview
             }
         }
         var random = new Random(4011 + ruin.Id);
+        for (var stem = 0; stem < 7; stem++)
+        {
+            var wall = walls[stem % 2 + 1];
+            var x = wall.Left + 0.23 + random.NextDouble() * (wall.Right - wall.Left - 0.46);
+            var start = wall.Height + 0.015;
+            var length = 0.45 + random.NextDouble() * 0.91;
+            var previous = new Point3D(x, start, wall.Far + 0.027);
+            for (var node = 1; node <= 9; node++)
+            {
+                var t = node / 9d;
+                var next = new Point3D(x + Math.Sin(t * 6.7 + stem) * 0.17, start - length * t, wall.Far + 0.034);
+                var width = new Vector3D(0.012, 0, 0);
+                flora.Quad(previous - width, previous + width, next + width, next - width, "#4C5033");
+                flora.Quad(previous + width, previous - width, next - width, next + width, "#4C5033");
+                var leafX = next.X + (node % 2 == 0 ? -0.093 : 0.093);
+                flora.Ellipsoid(leafX, next.Y, next.Z + 0.018, 0.12, 0.066, 0.043,
+                    node % 3 == 0 ? "#7F8B56" : "#556945", 7);
+                previous = next;
+            }
+        }
         for (var tuft = 0; tuft < 21; tuft++)
         {
             var localX = random.NextDouble() * 7.4 - 3.7;

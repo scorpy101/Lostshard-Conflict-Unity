@@ -58,6 +58,8 @@ public sealed class WildernessLayout
     private readonly WildernessRuin[] ruins;
     public WorldGeneration Generation { get; }
     public ReadOnlySpan<WildernessRuin> Ruins => ruins;
+    private readonly Lazy<WildernessTrails> trails;
+    public WildernessTrails Trails => trails.Value;
 
     public WildernessLayout(WorldGeneration generation)
     {
@@ -65,6 +67,7 @@ public sealed class WildernessLayout
             throw new ArgumentException("Unsupported world generation.", nameof(generation));
         Generation = generation;
         ruins = generation.Version == 0 ? [] : Generate(generation.Seed);
+        trails = new Lazy<WildernessTrails>(() => new WildernessTrails(ruins));
     }
 
     public bool Reserved(double x, double z, double margin = 0)

@@ -26,6 +26,10 @@ internal sealed partial class Preview
                 firstLayout.Ruins.Length != 4 || secondLayout.Ruins.Length != 4 ||
                 firstLayout.Ruins.SequenceEqual(secondLayout.Ruins))
                 throw new InvalidOperationException("The two hosted seeds did not produce distinct ruin sites.");
+            ValidateTrails(firstLayout);
+            ValidateTrails(secondLayout);
+            if (firstLayout.Trails.Routes[0].Points.SequenceEqual(secondLayout.Trails.Routes[0].Points))
+                throw new InvalidOperationException("The two seeds led to the same wilderness route.");
 
             first.Restart();
             var reopened = Read(first.Target);
@@ -44,6 +48,7 @@ internal sealed partial class Preview
                     var snapshot = index == 0 ? reopened : secondSnapshot;
                     BeginWorld(index == 0 ? first.Target : second.Target, snapshot, interactive: false);
                     starterGuideEnabled = false;
+                    WalkTrail(wilderness.Trails.Routes[0]);
                     var (x, z) = ruin.LocalToWorld(0, 4.25);
                     position = GroundPoint(x, z);
                     yaw = Math.Atan2(ruin.X - x, ruin.Z - z);
@@ -86,5 +91,41 @@ internal sealed partial class Preview
 
         static BuildSnapshot Read(ServerTarget target) =>
             ConstructionWire.RequestAsync(BuildAction.Read, server: target).GetAwaiter().GetResult();
+
+        static void ValidateTrails(WildernessLayout layout)
+        {
+            if (layout.Trails.Routes.Length != layout.Ruins.Length)
+                throw new InvalidOperationException($"Seed {layout.Generation.Seed} routes {layout.Trails.Routes.Length} of its {layout.Ruins.Length} ruins.");
+            foreach (var route in layout.Trails.Routes)
+            {
+                var points = route.Points;
+                for (var i = 1; i < points.Length; i++)
+                    if (!WildernessTrails.Walkable(points[i - 1], points[i]) ||
+                        !layout.Trails.Covers(TerrainCell.Index(points[i].X), TerrainCell.Index(points[i].Z)))
+                        throw new InvalidOperationException("A route did not remain walkable and painted across terrain cells.");
+            }
+        }
+
+        void WalkTrail(WildernessTrail trail)
+        {
+            var points = trail.Points;
+            position = GroundPoint(points[0].X, points[0].Z);
+            grounded = true;
+            verticalSpeed = 0;
+            foreach (var point in points[1..])
+            {
+                for (var tick = 0; tick < 190; tick++)
+                {
+                    var dx = point.X - position.X;
+                    var dz = point.Z - position.Z;
+                    if (dx * dx + dz * dz <= 0.09 * 0.09)
+                        break;
+                    yaw = Math.Atan2(dx, dz);
+                    Step(1, 0, 3.7, 0.015);
+                }
+                if (Math.Abs(point.X - position.X) + Math.Abs(point.Z - position.Z) > 0.3)
+                    throw new InvalidOperationException($"The player could not walk to a trail point at {point} from {position}.");
+            }
+        }
     }
 }

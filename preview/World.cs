@@ -98,7 +98,8 @@ internal sealed partial class Preview
             else if (preparingTerrain.Count < TerrainWorkers && !preparingTerrain.ContainsKey(key))
             {
                 // Only untouched terrain is built here. Excavated chunks read the live world state on the UI thread.
-                preparingTerrain.Add(key, (Task.Run(() => BuildTerrainChunk(key.X, key.Z, pristine: true)), false));
+                var layout = wilderness;
+                preparingTerrain.Add(key, (Task.Run(() => BuildTerrainChunk(key.X, key.Z, pristine: true, layout: layout)), false));
             }
         }
 
@@ -121,12 +122,13 @@ internal sealed partial class Preview
             retainedTerrain.RemoveAt(0);
     }
 
-    private Model3DGroup BuildTerrainChunk(int chunkX, int chunkZ, bool pristine = false)
+    private Model3DGroup BuildTerrainChunk(int chunkX, int chunkZ, bool pristine = false, WildernessLayout? layout = null)
     {
         // Excavation faces use hard edges at the cut, and pristine ground shares its smooth corners.
         var model = new Shapes(shareVertices: pristine || !digsByChunk.ContainsKey((chunkX, chunkZ)));
         var startX = chunkX * ChunkSize;
         var startZ = chunkZ * ChunkSize;
+        var trails = (layout ?? wilderness).Trails;
         const double spacing = TerrainCell.Size;
         const int cells = (int)(ChunkSize / spacing);
         var grid = new Point3D[cells + 1, cells + 1];
@@ -166,15 +168,16 @@ internal sealed partial class Preview
             var warmMeadow = Math.Sin(x * 0.28 + z * 0.16) + Math.Cos(z * 0.32 - x * 0.20) > 0.42;
             var ash = ChaosHighlands.AshCover(x + spacing / 2, z + spacing / 2);
             var slope = Math.Max(Math.Abs(a.Y - c.Y), Math.Abs(b.Y - d.Y)) / spacing;
+            var cellX = terrainX + ix;
+            var cellZ = terrainZ + iz;
             var color = TownLayout.Paving(x, z) ?? (river < 2.1 ? "#ACAA7A"
                 : road < 0.86 && z < 16 ? "#BD936D"
+                : trails.Covers(cellX, cellZ) ? (ash > 0.4 ? "#9B8374" : "#B29975")
                 : ash > (warmMeadow ? 0.51 : 0.62) ? AshGround(slope, z, ash)
                 : ash > 0.25 ? "#777A57"
                 : warmMeadow ? "#9EA257" : "#819355");
             if (lighting is not null)
                 color = ShadeTerrain(color, lighting[ix * cells + iz]);
-            var cellX = terrainX + ix;
-            var cellZ = terrainZ + iz;
             if (!pristine && dugColumns.ContainsKey((cellX, cellZ)))
             {
                 DigSurface(model, a, c, b, color, cellX, cellZ);
@@ -214,7 +217,7 @@ internal sealed partial class Preview
 
         if (!pristine)
             DrawDigVoids(model, chunkX, chunkZ);
-        AddMeadowDetails(model, chunkX, chunkZ, pristine);
+        AddMeadowDetails(model, chunkX, chunkZ, pristine, trails);
         var rocks = model.Build(surfaceMaterial: MeadowMaterials.Find,
             project: point => new System.Windows.Point(point.X / 4.5, point.Z / 4.5));
         var sites = BuildDistricts(chunkX, chunkZ);
@@ -230,7 +233,7 @@ internal sealed partial class Preview
         return district;
     }
 
-    private void AddMeadowDetails(Shapes model, int chunkX, int chunkZ, bool pristine)
+    private void AddMeadowDetails(Shapes model, int chunkX, int chunkZ, bool pristine, WildernessTrails trails)
     {
         var random = new Random(unchecked(chunkX * 73856093 ^ chunkZ * 19349663));
         for (var patch = 0; patch < 36; patch++)
@@ -244,7 +247,9 @@ internal sealed partial class Preview
                 continue;
             if (TownLayout.WillowbankCabin.Contains(x, z, 0.75))
                 continue;
-            if (!pristine && dugColumns.ContainsKey((TerrainCell.Index(x), TerrainCell.Index(z))))
+            var cellX = TerrainCell.Index(x);
+            var cellZ = TerrainCell.Index(z);
+            if (trails.Covers(cellX, cellZ) || !pristine && dugColumns.ContainsKey((cellX, cellZ)))
                 continue;
 
             var y = TerrainHeight(x, z);

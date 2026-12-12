@@ -73,6 +73,18 @@ internal sealed partial class Preview
         layout.Children.Add(legend);
         var canvas = new Canvas { Width = MapWidth, Height = MapHeight, ClipToBounds = true };
         canvas.Children.Add(new Image { Width = MapWidth, Height = MapHeight, Source = atlasMaps[mapRegion].Value });
+        if (mapRegion == AtlasRegion.World)
+            foreach (var trail in wilderness.Trails.Routes)
+            {
+                var line = new Polyline
+                {
+                    Stroke = Brush("#D9BC8F"), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
+                    IsHitTestVisible = false
+                };
+                foreach (var point in trail.Points)
+                    line.Points.Add(MapPoint(mapRegion, point.X, point.Z));
+                canvas.Children.Add(line);
+            }
         layout.Children.Add(new Viewbox { MaxHeight = MapHeight, Stretch = Stretch.Uniform, Child = canvas });
         panel.Children.Add(layout);
         foreach (var (place, index) in AtlasLandmarks(mapRegion).Select((landmark, index) => (landmark, index + 1)))

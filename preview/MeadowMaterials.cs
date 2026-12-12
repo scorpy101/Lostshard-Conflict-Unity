@@ -19,7 +19,8 @@ internal sealed partial class Preview
             foreach (var (color, dirt) in new[]
             {
                 ("#ACAA7A", true), ("#BD936D", true), ("#9EA257", false), ("#819355", false),
-                ("#777A57", false), ("#676474", true), ("#777180", true), ("#877B6D", true)
+                ("#777A57", false), ("#676474", true), ("#777180", true), ("#877B6D", true),
+                ("#9B8374", true), ("#B29975", true)
             })
             for (byte shadow = 0; shadow < 3; shadow++)
             {

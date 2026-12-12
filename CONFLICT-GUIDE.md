@@ -10,7 +10,7 @@ Chuck and Marvin's shop in Chaos sell 12 building planks for 4 carried gold. The
 
 ## Seeded wilderness in the playable client
 
-Select **Solo Worlds** and **Create world** to start with a new seed. The host saves the seed and generator version, then sends them to the client. Open the world map to find four remote ruin waypoints. The ruins and regional wildlife positions vary by seed. Their walls are solid, and the ruins are protected from claims and excavation. Existing saves without a seed keep the original layout.
+Select **Solo Worlds** and **Create world** to start with a new seed. The host saves the seed and generator version, then sends them to the client. Open the world map to find remote ruin waypoints and the trails from the routes near Order and Chaos. The ruins, trails, and regional wildlife positions vary by seed. Ruin walls are solid, and the ruins are protected from claims and excavation. Existing saves without a seed keep the original layout.
 
 For a reproducible hosted world, start the server with `--save <new-world.json> --world-seed 317`. A saved seed takes precedence on reopen. `--capture-wilderness <output-folder>` compares two hosted worlds and verifies saved layout, local rendering, wall support, creatures, and claim protection. [WorldGeneration.cs](protocol/WorldGeneration.cs) owns this generation step. The playable terrain and both authored cities retain their fixed layout while seed-specific ruins are integrated.
 
