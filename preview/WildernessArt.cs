@@ -93,6 +93,8 @@ internal sealed partial class Preview
             }
         }
         var random = new Random(4011 + ruin.Id);
+        var arch = new Shapes(shareVertices: false);
+        DrawRuinArch(stone, arch, flora);
         for (var stem = 0; stem < 7; stem++)
         {
             var wall = walls[stem % 2 + 1];
@@ -127,7 +129,7 @@ internal sealed partial class Preview
         }
         var group = new Model3DGroup
         {
-            Children = { stone.Build(), flora.Build() },
+            Children = { stone.Build(), arch.Build(), flora.Build() },
             Transform = new Transform3DGroup
             {
                 Children =
@@ -139,5 +141,75 @@ internal sealed partial class Preview
         };
         group.Freeze();
         return group;
+    }
+
+    private static void DrawRuinArch(Blocks columns, Shapes arch, Shapes plants)
+    {
+        const double near = WildernessRuin.ArchNear, far = WildernessRuin.ArchFar;
+        const double spring = WildernessRuin.ArchSpring, inner = WildernessRuin.ArchInner, outer = WildernessRuin.ArchOuter;
+        const int count = 13;
+        string[] stones = ["#A39B8E", "#958C80", "#B6AA95", "#8E857A", "#A69B87"];
+        foreach (var direction in new[] { -1, 1 })
+        {
+            var left = direction < 0 ? -outer : inner;
+            columns.Box(left + 0.018, -0.8, near + 0.028, outer - inner - 0.036, spring + 0.8, far - near - 0.056, "#71695E");
+            const int courses = 7;
+            for (var row = 0; row < courses; row++)
+            {
+                var course = (spring + 0.8) / courses;
+                var baseY = -0.8 + row * course;
+                columns.Box(left, baseY, near, outer - inner, course - 0.012, far - near,
+                    stones[(row * 3 + (direction > 0 ? 2 : 0)) % stones.Length]);
+            }
+        }
+        for (var block = 0; block < count; block++)
+        {
+            var start = block * Math.PI / count;
+            var end = (block + 1) * Math.PI / count;
+            var inset = 0.008;
+            Wedge(start, end, inner + 0.009, outer - 0.016, near + 0.024, far - 0.024, "#736A60");
+            Wedge(start + inset, end - inset, inner, outer, near, far,
+                block == count / 2 ? "#BDB29E" : stones[(block * 3) % stones.Length]);
+        }
+        for (var strand = 0; strand < 4; strand++)
+        {
+            var start = Math.PI * (0.19 + strand * 0.055);
+            var x = Math.Cos(start) * (outer - 0.03);
+            var y = spring + Math.Sin(start) * (outer - 0.03);
+            var previous = new Point3D(x, y, far + 0.021);
+            for (var i = 1; i <= 8; i++)
+            {
+                var t = i / 8d;
+                var next = new Point3D(x + t * 0.18 + Math.Sin(t * 9 + strand) * 0.09,
+                    y - t * (0.58 + strand * 0.17), far + 0.023);
+                var width = new Vector3D(0.014, 0, 0);
+                plants.Quad(previous - width, previous + width, next + width, next - width, "#4D5238");
+                plants.Quad(previous + width, previous - width, next - width, next + width, "#4D5238");
+                plants.Ellipsoid(next.X + (i % 2 == 0 ? 0.076 : -0.076), next.Y, next.Z + 0.020,
+                    0.092, 0.052, 0.037, i % 3 == 0 ? "#82915A" : "#5B704A", 7);
+                previous = next;
+            }
+        }
+
+        void Wedge(double start, double end, double low, double high, double back, double front, string color)
+        {
+            var a = Point(start, low, front);
+            var b = Point(start, high, front);
+            var c = Point(end, high, front);
+            var d = Point(end, low, front);
+            var e = Point(start, low, back);
+            var f = Point(start, high, back);
+            var g = Point(end, high, back);
+            var h = Point(end, low, back);
+            arch.Quad(a, b, c, d, color);
+            arch.Quad(h, g, f, e, color);
+            arch.Quad(b, f, g, c, color);
+            arch.Quad(e, a, d, h, color);
+            arch.Quad(a, e, f, b, color);
+            arch.Quad(d, c, g, h, color);
+        }
+
+        static Point3D Point(double angle, double radius, double z) =>
+            new(Math.Cos(angle) * radius, spring + Math.Sin(angle) * radius, z);
     }
 }

@@ -12,6 +12,25 @@ $staging = Join-Path $root ".Publishing-$stamp"
 $destination = Join-Path $root "Playtest-$stamp"
 $changeLogPath = Join-Path $project 'CHANGELOG.md'
 $changeLog = [IO.File]::ReadAllText($changeLogPath)
+$checklistPath = Join-Path $project 'CHECKLIST.md'
+$checklist = [IO.File]::ReadAllText($checklistPath)
+$idPattern = '\[(?<id>[A-Z]+-\d{2,})\]'
+$listed = @{}
+foreach ($match in [regex]::Matches($checklist, "(?m)^- \[(?<state>[ x])\] $idPattern")) {
+    $id = $match.Groups['id'].Value
+    if ($listed.ContainsKey($id)) { throw "Duplicate checklist ID $id." }
+    $listed.Add($id, $match.Groups['state'].Value -eq 'x')
+}
+if ($listed.Count -eq 0) { throw 'CHECKLIST.md has no tracked items.' }
+$noted = @{}
+foreach ($match in [regex]::Matches($changeLog, $idPattern)) {
+    $id = $match.Groups['id'].Value
+    if (!$listed.ContainsKey($id)) { throw "Changelog refers to unknown checklist ID $id." }
+    $noted[$id] = $true
+}
+foreach ($id in $listed.Keys) {
+    if ($listed[$id] -and !$noted.ContainsKey($id)) { throw "Completed checklist item $id needs a changelog note." }
+}
 $newline = if ($changeLog.Contains("`r`n")) { "`r`n" } else { "`n" }
 $pending = [regex]::Match($changeLog, '(?ms)^## Unreleased\r?\n(.*?)(?=^## |\z)')
 if (!$pending.Success) { throw 'CHANGELOG.md needs an Unreleased section.' }
@@ -35,6 +54,7 @@ foreach ($file in 'Lostshard.Preview.exe', 'Conflict/world.json', 'server/Lostsh
     }
 }
 [IO.File]::WriteAllText((Join-Path $staging 'CHANGELOG.md'), $updatedLog)
+Copy-Item -LiteralPath $checklistPath -Destination (Join-Path $staging 'CHECKLIST.md')
 Move-Item -LiteralPath $staging -Destination $destination
 [IO.File]::WriteAllText($changeLogPath, $updatedLog)
 $game = Join-Path $destination 'Lostshard.Preview.exe'

@@ -49,6 +49,13 @@ internal sealed partial class Preview
                     BeginWorld(index == 0 ? first.Target : second.Target, snapshot, interactive: false);
                     starterGuideEnabled = false;
                     WalkTrail(wilderness.Trails.Routes[0]);
+                    var (entryX, entryZ) = ruin.LocalToWorld(0, 3.65);
+                    var (insideX, insideZ) = ruin.LocalToWorld(0, 0.45);
+                    var (archX, archZ) = ruin.LocalToWorld(0, (WildernessRuin.ArchNear + WildernessRuin.ArchFar) / 2);
+                    WalkTrail(new WildernessTrail(ruin.Id, [new(entryX, entryZ), new(insideX, insideZ)]));
+                    if (NaturalSolid(archX, ruin.Ground + 1.50, archZ) ||
+                        !NaturalSolid(archX, ruin.Ground + WildernessRuin.ArchSpring + WildernessRuin.ArchInner + 0.15, archZ))
+                        throw new InvalidOperationException("The ruin arch had blocked clearance or missing overhead collision.");
                     var (x, z) = ruin.LocalToWorld(0, 4.25);
                     position = GroundPoint(x, z);
                     yaw = Math.Atan2(ruin.X - x, ruin.Z - z);

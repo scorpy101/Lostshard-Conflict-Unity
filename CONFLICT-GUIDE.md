@@ -2,7 +2,7 @@
 
 The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’ll tune often. C# handles generation, interaction, and visuals.
 
-Add player-facing notes under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) before publishing. Use `+` for additions, `~` for changes and fixes, and `-` for removals. The publish script files those notes under the new build and includes a copy beside the executable.
+Update [CHECKLIST.md](CHECKLIST.md) and add player-facing notes under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) before publishing. Use `+` for additions, `~` for changes and fixes, and `-` for removals. Reference the checklist ID when a build advances an item. Check an item after its stated verification passes. The publish script checks the IDs, files notes under the build, and includes both files beside the executable.
 
 ## Order's Briarback contract
 

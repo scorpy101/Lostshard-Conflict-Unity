@@ -1,0 +1,107 @@
+# Lostshard - Conflict completion checklist
+
+The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied images govern the visual target. This checklist tracks implementation and verification. [Build history](CHANGELOG.md) records what actually ships.
+
+- **Checked** means the named behavior is implemented and was observed in the playable game or covered by a check that exercises that behavior. Broader requirements can still be open.
+- **Open** includes partial work. If a release changes part of an open item, record the same ID in the changelog and leave the box open.
+- Put the IDs of completed or changed items in the corresponding `Unreleased` bullets, such as `[ART-04]`. Publish files those bullets under a build ID and validates the checklist references.
+
+## Art, lighting, and camera
+
+- [x] [ART-01] Render nearby terrain and landmark masonry with world-space materials.
+- [x] [ART-02] Draw distant ridges and soft clouds in the playable world.
+- [x] [ART-03] Rework Chaos's skull, dual lava falls, and surrounding highlands while preserving access.
+- [x] [ART-04] Give seeded ruins an ivy-covered stone arch with a walkable opening and solid arch ring.
+- [ ] [ART-05] Recreate the playable composition of the primary reference. Include the cottage and garden in the foreground, winding trail, trees, ruins in the middle distance, and Order's wall and spiral ring on the skyline.
+- [ ] [ART-06] Replace visibly procedural tree shapes with natural branch silhouettes, layered canopy masses, varied species and sizes, and near/far detail models. Keep felling and trunk collision aligned.
+- [ ] [ART-07] Improve grass, flowers, moss, cliffs, fallen logs, terrain transitions, and trail edges. Verify that chunks and material seams disappear in motion.
+- [ ] [ART-08] Give architecture shaped timber, slate or ceramic tiles, beveled stone, glass, lanterns and coherent interior/exterior material scale. Check both hubs against the references.
+- [ ] [ART-09] Refine directional shadows, ambient lighting, contact shadows, distance haze, exposure, sky gradients, and day/night transitions. Verify the result in movement and rain or fog if present.
+- [ ] [ART-10] Refine water, rivers, waterfalls, shoreline transitions, and reflections or approximations. Keep swimming, bridges and surface collision consistent.
+- [ ] [ART-11] Match the companion concept's warm Order approach and cooler Chaos approach with identifiable silhouettes in both daylight and moonlight.
+- [ ] [ART-12] Define side-by-side comparison shots from actual client gameplay. Review foreground materials, midground landmarks, skyline composition, all four species, and movement against the reference before calling visual fidelity complete.
+
+## Species and animation
+
+- [ ] [CHAR-01] Match the Ragdoll reference at full size and during play, including silhouette, button eyes, stitching, cloth grain and patches.
+- [ ] [CHAR-02] Match the lighter Flame Skull proportions, skull curvature, eye sockets and ribcage. Finalize small, partly transparent flames and embers in both lighting conditions.
+- [ ] [CHAR-03] Match the Lizard's rounded snout, belly plates, spots, claws, and curved tail. Verify profile and rear views as well as the face.
+- [ ] [CHAR-04] Refine the current skull-like Ghost with readable translucence, clean rim lighting, and a stable curled silhouette on bright and dark ground.
+- [ ] [CHAR-05] Audit all four mesh/texture variants for seams, UV performance, lighting, and the same gameplay reach and hitbox.
+- [ ] [CHAR-06] Check the full idle, walk, sprint, jump, crouch, swim and landing set for each species. Prevent foot sliding, floating feet or limb distortion on slopes.
+- [ ] [CHAR-07] Give swings, casts, chopping, mining and gathering distinct startup, impact and recovery frames in first and third person.
+- [ ] [CHAR-08] Add clear hit reaction, knockback and defeat motions for players and creatures.
+- [ ] [CHAR-09] Add subtle lawful, criminal and murderer expression variants. Verify identification relies on alignment cues.
+- [ ] [CHAR-10] Check player-scale NPC silhouettes, iron guard protection and visual profession markers and titles for guards, vendors and bankers.
+
+## Hubs and authored locations
+
+- [ ] [HUB-01] Audit Order's four compass exits, signs, tall outer perimeter, approach paths, guard posts, banking access and market stalls.
+- [ ] [HUB-02] Walk both stairways of Order's spiral in both directions. Check every pier, upper garden route, tree, and descent for collision and headroom.
+- [ ] [HUB-03] Verify the bank faces the plaza and has the intended interior, services, and clear approach. Verify the Welcome Hall and spawn tutorial route.
+- [ ] [HUB-04] Audit Chaos's connected cavern, both exits, skull stair, vendors, banker, forge, shrine and cake tree. Test all support and collision transitions on foot and after teleport.
+- [ ] [HUB-05] Dress the authored Chaos approach with detailed cliff strata, conifer forest, lighting transitions, rocks, and strong navigation cues.
+- [ ] [HUB-06] Add and test the seeded world's small remote settlements and distinct ruin and hunt types. Place landmarks around reliable paths and trade routes.
+- [ ] [HUB-07] Add a public shortcut portal with safe arrival points, a predictable guard risk, and a viable long route around it.
+
+## World generation and performance
+
+- [x] [WORLD-01] Persist and transmit the world seed and generator version. Two seeds produce different ruin and wildlife layouts. Old saves reopen.
+- [x] [WORLD-02] Connect seeded ruins to existing roads with map-visible trails. Run physical traversal checks on contrasting seeds.
+- [ ] [WORLD-03] Generate large bounded geography per seed, including biome, river, ridge, and elevation planning. Keep authored hub footprints and exits intact.
+- [ ] [WORLD-04] Generate reliable road crossings, bridges, wilderness alternatives, remote village placement and varied premium reward locations. Validate route connectivity across a representative seed batch.
+- [ ] [WORLD-05] Keep chunk edges seamless for terrain height, rendering, collision, excavation and player construction. Cover corner edits and same-world reloads.
+- [ ] [WORLD-06] Stream and prefetch critical near terrain first, with cheaper midrange and horizon detail. Cancel stale work and cap frame uploads.
+- [ ] [WORLD-07] Persist original and new world edits, claims, deposits, NPC stocks and drops across restart and migration. Verify older saves load on a matching new build.
+- [ ] [WORLD-08] Limit simulation and replication to the active areas and events for each player. Verify two or more people travelling far apart and meeting again.
+- [ ] [WORLD-09] Profile frame times, memory, networking and server tick time on cold and warm travel, combat, excavation, and teleport. Tune budgets from recorded results.
+- [ ] [WORLD-10] Evaluate the production renderer for visual fidelity, shadows, instancing, animation cost and stable frame pacing. Keep the same gameplay and tools during renderer integration.
+
+## Survival, economy and first-hour loop
+
+- [x] [LOOP-01] Accept, fight, recover loot and turn in the repeatable Briarback contract in the normal client. Buy planks and place one on a claim. Verify contract persistence.
+- [x] [LOOP-02] Render distinct compact creature loot piles in the normal client and verify that picking them up satisfies the contract.
+- [ ] [LOOP-03] Run a clean named account through species selection, Order welcome, empty inventory, first encounter, gold, a basic home and saved reopen without operator help or fixtures.
+- [ ] [LOOP-04] Balance useful starter weapons and rewards so a player can afford a small shelter after an early outing without an obligatory mining grind.
+- [ ] [LOOP-05] Expand hunts, ruins, bounties and milestone contracts with readable difficulty, loot and repeatability. Include optional rewards for exploring farther out.
+- [ ] [LOOP-06] Sell common materials, including stone and glass, through both hubs and add themed finishes with balanced prices.
+- [ ] [LOOP-07] Complete the resource loop for chopping, surface veins, quarrying, cooking and fishing. Validate tool tiers, timed cuts, visible yields, and recharge rules.
+- [ ] [LOOP-08] Give higher Mining skill useful specialty materials for builders and smiths. Benchmark prices and repeat income against adventuring.
+- [ ] [LOOP-09] Audit the item roster, loot tables and shop stock. Fit meaningful progression into gear upgrades, food and reagents, material purchases, and player trade.
+- [ ] [LOOP-10] Test offline plot vendors, stacked sales, item swaps, armor, and persistent payouts between player profiles.
+
+## Law, loss, combat, plots and clans
+
+- [ ] [LAW-01] Verify every player starts lawful. Cover lawful self-defense, temporary criminal status, murders, persistent outlaw status, and atonement.
+- [ ] [LAW-02] Review assisted kills, witnesses, flag expiration, guard calls, and safe entry into Order with multiple connected players.
+- [ ] [LAW-03] Verify PvE and PvP attack timing, spell interruption, stamina, ranged hits and safe footing. Test first and third person.
+- [ ] [LAW-04] Show player death possessions as compact visible world piles. Keep loot gained, secured assets, private and public pickup, repeated deaths and restart consistent.
+- [ ] [LAW-05] Check all common and rare creature drops, including scrolls and competing claimants. Verify pickup, despawn, partial capacity and no duplication.
+- [ ] [PLOT-01] Verify building on unclaimed land and on owned or entrusted plots. Include doors, locks, chests, claim boundaries and plot expansion.
+- [ ] [PLOT-02] Validate base intrusion through openings, previously placed valid marks, and invited access. Include ambushes, retrieval and mark removal.
+- [ ] [PLOT-03] Add and test the construction shape catalog covering walls, arches, roofs, slopes, windows and frames. Keep placement and collision usable.
+- [ ] [CLAN-01] Verify mixed alignment membership, clan chat, permissions, headquarters, and clan travel.
+- [ ] [CLAN-02] Verify three consecutive hill claims, claimant handoff between completed rounds, rival takeover, interruption, and reconnect.
+- [ ] [CLAN-03] Add and verify contested creature event pickup and delivery with interception and bounded rewards.
+
+## Skills and magic
+
+- [ ] [SKILL-01] Verify all ten original skill families in normal play. Cover per-skill progress, shared cap, lowering, balance and effects.
+- [ ] [SKILL-02] Verify Survivalism tracks recent local traces with appropriate range, age, clues and privacy.
+- [ ] [SKILL-03] Complete Blacksmithy, Fishing, Taming and Lumberjacking mechanical parity using the original source audit.
+- [ ] [MAGIC-01] Audit every legacy spell and alias from the handoff against its original implementation. Record effect, tier, target, timing, costs, fizzle, cooldown and slot behavior.
+- [ ] [MAGIC-02] Verify that chat casting and stick binding resolve the same rules. Test saved bindings and learned scrolls in a real client.
+- [ ] [MAGIC-03] Verify open-air directional Teleport, destination clipping, safe arrivals, interrupted Recall, Gate eligibility, and clan travel.
+- [ ] [MAGIC-04] Verify all reagent paths, including gathering, drops, shops, home production and intermediate trades.
+
+## Interface, verification and delivery
+
+- [x] [SHIP-01] Bundle the authoritative solo server beside the Windows client. Verify the published solo build.
+- [x] [SHIP-02] Publish dated Markdown release notes beside the game and retain the repository changelog.
+- [x] [SHIP-03] Validate completed checklist IDs against release notes and ship the checklist with each build.
+- [ ] [UI-01] Verify normal title, account name flow, species selection, solo and host/join flows, with help and readable tooltips. Check name changes and reconnects.
+- [ ] [UI-02] Fit inventory, hotbar, settings and recipe browser to the window. Verify drag, swap, split, drop, search and input focus in several window sizes.
+- [ ] [UI-03] Check F3 coordinates, F5 cycle, Enter/T/slash, movement direction, crouch, sprint, rebinding, sensitivity, FOV and audio on a normal launch.
+- [ ] [UI-04] Meet the intended HUD density and readability. Keep alignment, murders, health, mana, stamina and gold visible as appropriate.
+- [ ] [SHIP-04] Run the full end-to-end loop in the same published build on clean solo and multiplayer saves. Include restart, packaging, logs and launch shortcut.
+- [ ] [SHIP-05] Review every requirement against the handoff and both art references using actual gameplay evidence. Close the goal only when the full result is verified.

@@ -11,6 +11,8 @@ public readonly record struct RuinWall(float Left, float Near, float Right, floa
 public readonly record struct WildernessRuin(int Id, string Name, float X, float Z, float Ground, bool FacesEast)
 {
     public const float ClaimRadius = 5.0f;
+    public const double ArchNear = 1.66, ArchFar = 2.35, ArchSpring = 1.94;
+    public const double ArchInner = 1.42, ArchOuter = 1.97;
     private static readonly RuinWall[] walls =
     [
         new(-3.2f, -2.4f, -2.65f, 1.65f, 1.8f),
@@ -29,6 +31,9 @@ public readonly record struct WildernessRuin(int Id, string Name, float X, float
             return false;
         var across = FacesEast ? Z - z : x - X;
         var along = FacesEast ? x - X : z - Z;
+        if (ArchAt(Math.Max(0, Math.Abs(across) - margin), along, margin) is { } arch &&
+            y >= Ground + arch.Bottom - margin && y < Ground + arch.Top + margin)
+            return true;
         foreach (var wall in Walls)
             if (across > wall.Left - margin && across < wall.Right + margin &&
                 along > wall.Near - margin && along < wall.Far + margin && y < Ground + wall.Height)
@@ -43,6 +48,8 @@ public readonly record struct WildernessRuin(int Id, string Name, float X, float
         var across = FacesEast ? Z - z : x - X;
         var along = FacesEast ? x - X : z - Z;
         var top = double.NegativeInfinity;
+        if (ArchAt(Math.Abs(across), along, 0) is { } arch && Ground + arch.Top <= ceiling)
+            top = Ground + arch.Top;
         foreach (var wall in Walls)
         {
             var height = Ground + wall.Height;
@@ -50,6 +57,15 @@ public readonly record struct WildernessRuin(int Id, string Name, float X, float
                 top = Math.Max(top, height);
         }
         return top;
+    }
+
+    private static (double Bottom, double Top)? ArchAt(double x, double z, double margin)
+    {
+        if (z < ArchNear - margin || z > ArchFar + margin || x >= ArchOuter)
+            return null;
+        var top = ArchSpring + Math.Sqrt(ArchOuter * ArchOuter - x * x);
+        var bottom = x >= ArchInner ? -0.8 : ArchSpring + Math.Sqrt(ArchInner * ArchInner - x * x);
+        return (bottom, top);
     }
 }
 

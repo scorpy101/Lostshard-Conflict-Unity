@@ -4,37 +4,45 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_00-56-13.894
+
+- `+` Added the detailed handoff checklist and linked its completed items to build notes. [SHIP-03]
+
+## Playtest-2026-12-13_00-53-36.230
+
+- `+` Seeded ruins have ivy-covered masonry arches with walkable openings and solid stone overhead. [ART-04]
+
 ## Playtest-2026-12-13_00-50-51.548
 
 - `~` Play Solo generates a seeded world on a fresh profile. Existing worlds reopen with their saved layout.
 
 ## Playtest-2026-12-13_00-50-19.631
 
-- `+` The game now ships with a changelog, including changes since the previous build.
+- `+` The game now ships with a changelog, including changes since the previous build. [SHIP-02]
 
 ## December 13, 2026 · Creature loot · 2e60f38
 
-- `+` Creature loot appears as a small pile of individual items, with a brief tumble and ground shadows.
+- `+` Creature loot appears as a small pile of individual items, with a brief tumble and ground shadows. [LOOP-02]
 - `-` Removed the generic sack model for creature drops.
 
 ## December 12, 2026 · Wilderness trails · 56c106e
 
-- `+` Dirt trails connect seeded ruins to existing routes near Order and Chaos. They appear on the world map.
+- `+` Dirt trails connect seeded ruins to existing routes near Order and Chaos. They appear on the world map. [WORLD-02]
 - `~` Added ivy and filled the gaps in ruin masonry.
 
 ## December 12, 2026 · Seeded ruins · d85db29
 
-- `+` New worlds save a seed and generate ruin sites and regional wildlife. Ruins have map waypoints, solid walls, and claim protection.
+- `+` New worlds save a seed and generate ruin sites and regional wildlife. Ruins have map waypoints, solid walls, and claim protection. [WORLD-01]
 - `~` Updated the network protocol to send the generation settings. Earlier saves without a seed retain their original layout.
 
 ## December 12, 2026 · Order hunt contract · 70292b9
 
-- `+` Chuck offers a repeatable Briarback contract. Recover the loot and return to him for payment.
+- `+` Chuck offers a repeatable Briarback contract. Recover the loot and return to him for payment. [LOOP-01]
 - `+` Chuck and Marvin sell bundles of planks for carried gold.
 
 ## December 12, 2026 · Chaos highlands · e316855
 
-- `+` Added basalt ridges, conifers, and scorched trees near Chaos.
+- `+` Added basalt ridges, conifers, and scorched trees near Chaos. [ART-03] [HUB-05]
 - `~` The ground and daylight shift toward an ash and violet palette around the skull.
 
 ## December 12, 2026 · Chaos skull and lava · 3067e62
@@ -45,18 +53,19 @@
 
 ## December 12, 2026 · Distant terrain and sky · 85ed820
 
-- `+` Distant terrain fills the view beyond the active detailed chunks.
+- `+` Distant terrain fills the view beyond the active detailed chunks. [ART-02]
 - `~` Replaced the solid cloud meshes with soft-edged cloud layers.
 
 ## December 12, 2026 · Materials and species effects · a709775
 
-- `+` Added trail and meadow textures, masonry detail, and local lighting from Flame Skull.
+- `+` Added trail and meadow textures, masonry detail, and local lighting from Flame Skull. [ART-01] [CHAR-02]
 - `~` The playable client shows translucent Ghost and Flame Skull effects in character selection and third person.
 
 ## December 12, 2026 · Playable build package · 8ce9ee8
 
 - `+` Added the design handoff and reference images.
-- `~` Added branching trees, meadow detail, warmer daylight, and layered roof tiles. The published package now includes the solo server.
+- `~` Added branching trees, meadow detail, warmer daylight, and layered roof tiles. [ART-06] [ART-08]
+- `+` The published package includes the solo server. [SHIP-01]
 
 ## December 12, 2026 · Playable launch and death drops · 1d009cd
 
