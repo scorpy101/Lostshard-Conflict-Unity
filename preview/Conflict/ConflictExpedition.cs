@@ -14,10 +14,11 @@ internal sealed partial class Preview
         private const int BuilderBundlePieces = 12;
         private const int QuarryStrikes = 4;
         private const int QuarryYield = 4;
+        private readonly record struct DroppedPile(string Id, float X, float Z, int Gold, int BuildMaterials, bool IronSword);
         private readonly record struct ExpeditionPack(int Gold, bool IronSword,
             float? LostPouchX = null, float? LostPouchZ = null, int LostPouchGold = 0,
             bool HuntActive = false, bool HuntCompleted = false, int BuildMaterials = 0,
-            int MiningProgress = 0, bool QuarryMined = false);
+            int MiningProgress = 0, bool QuarryMined = false, DroppedPile[]? DroppedPiles = null);
         private readonly ModelVisual3D hunter = new();
         private readonly ModelVisual3D danger = new() { Content = null };
         private readonly ModelVisual3D lostPouch = new();
@@ -52,6 +53,12 @@ internal sealed partial class Preview
                     if (expeditionPack.Gold < 0 || expeditionPack.LostPouchGold < 0 || expeditionPack.BuildMaterials < 0 ||
                         expeditionPack.MiningProgress is < 0 or >= QuarryStrikes)
                         throw new InvalidDataException("Saved gold, supplies, or mining progress is invalid.");
+                    var piles = (expeditionPack.DroppedPiles ?? []).Where(p => !string.IsNullOrWhiteSpace(p.Id) &&
+                        float.IsFinite(p.X) && float.IsFinite(p.Z) && p.Gold >= 0 && p.BuildMaterials >= 0).Take(64).ToList();
+                    if (expeditionPack.LostPouchX is { } oldX && expeditionPack.LostPouchZ is { } oldZ &&
+                        expeditionPack.LostPouchGold > 0 && float.IsFinite(oldX) && float.IsFinite(oldZ))
+                        piles.Add(new DroppedPile(Guid.NewGuid().ToString("N"), oldX, oldZ, expeditionPack.LostPouchGold, 0, false));
+                    expeditionPack = expeditionPack with { DroppedPiles = piles.ToArray(), LostPouchX = null, LostPouchZ = null, LostPouchGold = 0 };
                     mined = expeditionPack.QuarryMined;
                 }
             }
@@ -133,32 +140,34 @@ internal sealed partial class Preview
             {
                 var order = world.Sites[0];
                 var carried = expeditionPack.Gold;
-                var lost = carried == 0 || SaveExpedition(expeditionPack with
+                var hasDrops = carried > 0 || expeditionPack.BuildMaterials > 0 || expeditionPack.IronSword;
+                var pile = new DroppedPile(Guid.NewGuid().ToString("N"), (float)x, (float)z,
+                    carried, expeditionPack.BuildMaterials, expeditionPack.IronSword);
+                var piles = (expeditionPack.DroppedPiles ?? []).ToList();
+                if (hasDrops && piles.Count < 64) piles.Add(pile);
+                var lost = !hasDrops || piles.Count <= 64 && SaveExpedition(expeditionPack with
                 {
-                    Gold = 0,
-                    LostPouchX = (float)x,
-                    LostPouchZ = (float)z,
-                    LostPouchGold = carried
+                    Gold = 0, BuildMaterials = 0, IronSword = false, DroppedPiles = piles.ToArray()
                 });
+                if (lost && hasDrops) actor.Hold(null);
                 WalkTo(world.Road(order.Z + 7), order.Z + 7);
                 RestartExpedition();
-                notice = lost && carried > 0 ? "You fell. Your gold pouch is still at Wayside Ruin. Recover it before someone else does." :
+                notice = lost && hasDrops ? "You fell. Your belongings are in a pile at Wayside Ruin. Recover them before someone else does." :
                     lost ? "You fell and returned to Order." :
-                    "You returned to Order. The game could not save the gold loss.";
+                    "You returned to Order. The game could not save your dropped belongings.";
             }
         }
 
         private void DrawExpedition(double now)
         {
-            if (expeditionPack.LostPouchGold > 0 && expeditionPack.LostPouchX is { } pouchX &&
-                expeditionPack.LostPouchZ is { } pouchZ &&
-                (x - pouchX) * (x - pouchX) + (z - pouchZ) * (z - pouchZ) < 60 * 60)
+            var nearbyPile = (expeditionPack.DroppedPiles ?? []).OrderBy(p => (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z))
+                .FirstOrDefault(p => (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z) < 60 * 60);
+            if (nearbyPile.Id is not null)
             {
-                lostPouchPosition.OffsetX = pouchX;
-                lostPouchPosition.OffsetY = world.WalkSurface(pouchX, pouchZ) + 0.05;
-                lostPouchPosition.OffsetZ = pouchZ;
-                if (lostPouch.Content is null)
-                    lostPouch.Content = ExpeditionLoot();
+                lostPouchPosition.OffsetX = nearbyPile.X;
+                lostPouchPosition.OffsetY = world.WalkSurface(nearbyPile.X, nearbyPile.Z) + 0.05;
+                lostPouchPosition.OffsetZ = nearbyPile.Z;
+                lostPouch.Content = ExpeditionLoot(nearbyPile.BuildMaterials, nearbyPile.IronSword);
             }
             else
                 lostPouch.Content = null;
@@ -190,10 +199,10 @@ internal sealed partial class Preview
         {
             if (expeditionReadFailed)
                 return "";
-            if (expeditionPack.LostPouchGold > 0 && expeditionPack.LostPouchX is { } pouchX &&
-                expeditionPack.LostPouchZ is { } pouchZ &&
-                (x - pouchX) * (x - pouchX) + (z - pouchZ) * (z - pouchZ) <= 2.1 * 2.1)
-                return $"E · Recover your lost pouch ({expeditionPack.LostPouchGold} gold)";
+            var pile = (expeditionPack.DroppedPiles ?? []).OrderBy(p => (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z))
+                .FirstOrDefault(p => (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z) <= 2.1 * 2.1);
+            if (pile.Id is not null)
+                return $"E · Recover fallen belongings ({pile.Gold} gold, {pile.BuildMaterials} supplies{(pile.IronSword ? ", iron sword" : "")})";
             if (world.Sites[0].Distance(x, z) <= 6 && !expeditionPack.IronSword && expeditionPack.Gold >= RuinExpedition.UpgradePrice)
                 return $"E · Buy iron sword for {RuinExpedition.UpgradePrice} gold";
             if (world.Sites[0].Distance(x, z) <= 2 && !expeditionPack.HuntActive)
@@ -212,21 +221,23 @@ internal sealed partial class Preview
 
         private bool InteractExpedition()
         {
-            if (expeditionPack.LostPouchGold > 0 && expeditionPack.LostPouchX is { } pouchX &&
-                expeditionPack.LostPouchZ is { } pouchZ &&
-                (x - pouchX) * (x - pouchX) + (z - pouchZ) * (z - pouchZ) <= 2.1 * 2.1)
+            var pile = (expeditionPack.DroppedPiles ?? []).OrderBy(p => (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z))
+                .FirstOrDefault(p => (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z) <= 2.1 * 2.1);
+            if (pile.Id is not null)
             {
-                var recovered = expeditionPack.LostPouchGold;
-                if (expeditionPack.Gold > int.MaxValue - recovered)
-                    notice = "Your gold pouch is full.";
+                if (expeditionPack.Gold > int.MaxValue - pile.Gold || expeditionPack.BuildMaterials > int.MaxValue - pile.BuildMaterials)
+                    notice = "Your inventory is full.";
                 else if (SaveExpedition(expeditionPack with
                 {
-                    Gold = expeditionPack.Gold + recovered,
-                    LostPouchX = null,
-                    LostPouchZ = null,
-                    LostPouchGold = 0
+                    Gold = expeditionPack.Gold + pile.Gold,
+                    BuildMaterials = expeditionPack.BuildMaterials + pile.BuildMaterials,
+                    IronSword = expeditionPack.IronSword || pile.IronSword,
+                    DroppedPiles = (expeditionPack.DroppedPiles ?? []).Where(p => p.Id != pile.Id).ToArray()
                 }))
-                    notice = $"Recovered your lost pouch: {recovered} gold.";
+                {
+                    actor.Hold(expeditionPack.IronSword || pile.IronSword ? ironSword : null);
+                    notice = $"Recovered belongings: {pile.Gold} gold, {pile.BuildMaterials} supplies{(pile.IronSword ? ", iron sword" : "")}.";
+                }
                 return true;
             }
             if (world.Sites[0].Distance(x, z) <= 6 && !expeditionPack.IronSword &&
@@ -325,13 +336,17 @@ internal sealed partial class Preview
             }
         }
 
-        private static Model3DGroup ExpeditionLoot()
+        private static Model3DGroup ExpeditionLoot(int supplies = 0, bool sword = false)
         {
             var pile = new Shapes(12);
             pile.Rounded(0, 0.02, 0, 0.31, 0.34, 0.25, "#9C6F4C", 12);
             for (var i = 0; i < 5; i++)
                 pile.Ellipsoid(-0.24 + i * 0.11, 0.065 + i % 2 * 0.025,
                     -0.18 - i % 3 * 0.032, 0.087, 0.028, 0.078, "#F2BD62", 10);
+            for (var i = 0; i < Math.Min(supplies, 4); i++)
+                pile.Rounded(-0.18 + i * 0.12, 0.08, 0.2, 0.12, 0.11, 0.1, "#AFA7A0", 8);
+            if (sword)
+                pile.Rounded(0.27, 0.18, 0.04, 0.045, 0.28, 0.045, "#C5D4D8", 8);
             return pile.Build();
         }
 
@@ -394,22 +409,24 @@ internal sealed partial class Preview
                     throw new InvalidOperationException("The bounty could not be collected once.");
                 Draw(2.6, 0);
                 WriteFrame(directory, "ruin-bounty");
-                var pouch = new ExpeditionPack(0, false, expedition.X, expedition.Z, RuinExpedition.Bounty,
-                    HuntCompleted: true);
+                var pouch = new ExpeditionPack(0, false, HuntCompleted: true, BuildMaterials: 0,
+                    DroppedPiles: [new DroppedPile(Guid.NewGuid().ToString("N"), expedition.X, expedition.Z,
+                        RuinExpedition.Bounty, 6, false)]);
                 if (!SaveExpedition(pouch))
                     throw new InvalidOperationException("A lost expedition pouch could not be saved.");
-                WalkTo(pouch.LostPouchX!.Value, pouch.LostPouchZ!.Value + 1.0);
+                WalkTo(expedition.X, expedition.Z + 1.0);
                 Draw(2.8, 0);
-                if (lostPouch.Content is null || !ExpeditionPrompt().Contains("Recover your lost pouch", StringComparison.Ordinal))
-                    throw new InvalidOperationException("The saved pouch was not visible and recoverable at its death location.");
-                WriteFrame(directory, "ruin-lost-pouch");
-                if (!InteractExpedition() || expeditionPack.Gold != RuinExpedition.Bounty || expeditionPack.LostPouchGold != 0)
-                    throw new InvalidOperationException("Recovering the death pouch did not restore its gold exactly once.");
+                if (lostPouch.Content is null || !ExpeditionPrompt().Contains("Recover fallen belongings", StringComparison.Ordinal))
+                    throw new InvalidOperationException("The saved belongings pile was not visible and recoverable at its death location.");
+                WriteFrame(directory, "ruin-player-dropped-belongings");
+                if (!InteractExpedition() || expeditionPack.Gold != RuinExpedition.Bounty || expeditionPack.BuildMaterials != 6 ||
+                    expeditionPack.IronSword || (expeditionPack.DroppedPiles?.Length ?? 0) != 0)
+                    throw new InvalidOperationException("Recovering the death pile did not restore its gold and supplies exactly once.");
                 var order = world.Sites[0];
                 WalkTo(order.X, order.Z + 4);
                 BuyBuilderBundle();
                 if (expeditionPack.Gold != RuinExpedition.Bounty - BuilderBundleCost ||
-                    expeditionPack.BuildMaterials != BuilderBundlePieces)
+                    expeditionPack.BuildMaterials != 6 + BuilderBundlePieces)
                     throw new InvalidOperationException("The Order builder's bundle did not convert gold into saved construction supplies.");
                 WalkTo(order.X, order.Z);
                 if (!InteractExpedition() || !expeditionPack.HuntActive)
@@ -435,13 +452,21 @@ internal sealed partial class Preview
                 WalkTo(order.X, order.Z + 4);
                 InteractExpedition();
                 if (!expeditionPack.IronSword || expeditionPack.Gold != RuinExpedition.Bounty * 2 - BuilderBundleCost - RuinExpedition.UpgradePrice ||
-                    expeditionPack.BuildMaterials != BuilderBundlePieces ||
-                    JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(path)) != expeditionPack)
+                    expeditionPack.BuildMaterials != 6 + BuilderBundlePieces ||
+                    !SameExpeditionPack(JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(path)), expeditionPack))
                     throw new InvalidOperationException("The supply purchase, repeat hunt, or sword upgrade did not persist together.");
                 var check = new RuinExpedition(0, 0);
                 if (check.Strike(0, -2, MathF.PI, true, 0) || !check.Strike(0, -2, 0, true, 0.6f) ||
                     check.Health > 23)
                     throw new InvalidOperationException("The aim check or the sword damage was inconsistent.");
+                var swordDrop = new DroppedPile(Guid.NewGuid().ToString("N"), (float)order.X, (float)order.Z + 1,
+                    0, 0, true);
+                if (!SaveExpedition(expeditionPack with { IronSword = false, DroppedPiles = [swordDrop] }))
+                    throw new InvalidOperationException("The dropped sword could not be saved.");
+                actor.Hold(null);
+                WalkTo(swordDrop.X, swordDrop.Z + 1);
+                if (!InteractExpedition() || !expeditionPack.IronSword || (expeditionPack.DroppedPiles?.Length ?? 0) != 0)
+                    throw new InvalidOperationException("The dropped sword was not recoverable from its pile.");
             }
             finally
             {
@@ -449,5 +474,9 @@ internal sealed partial class Preview
                 File.Delete(path);
             }
         }
+
+        private static bool SameExpeditionPack(ExpeditionPack left, ExpeditionPack right) =>
+            (left with { DroppedPiles = null }) == (right with { DroppedPiles = null }) &&
+            (left.DroppedPiles ?? []).SequenceEqual(right.DroppedPiles ?? []);
     }
 }

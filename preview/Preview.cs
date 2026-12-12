@@ -33,7 +33,7 @@ internal sealed partial class Preview : Window
     [STAThread]
     public static void Main(string[] args)
     {
-        if (args.Length == 0 || args is ["--conflict"])
+        if (args is ["--conflict"])
         {
             OpenConflict();
             return;
