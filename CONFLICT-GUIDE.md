@@ -17,6 +17,7 @@ The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’l
 | Order gate, Chaos cave facade, and roadside travelers | [ConflictOrderGate.cs](preview/Conflict/ConflictOrderGate.cs), [ConflictChaosArt.cs](preview/Conflict/ConflictChaosArt.cs), [ConflictTownLife.cs](preview/Conflict/ConflictTownLife.cs) |
 | Grain on stone and timber, fireflies, and contact shadows | [ConflictMaterials.cs](preview/Conflict/ConflictMaterials.cs), [ConflictAir.cs](preview/Conflict/ConflictAir.cs) |
 | Controls, loading chunks, lighting, and interactions | [ConflictWalk.cs](preview/Conflict/ConflictWalk.cs) |
+| Wolf encounter, bounty, iron sword purchase, and saved recoverable death pouch | [ConflictExpedition.cs](preview/Conflict/ConflictExpedition.cs), [RuinExpedition.cs](protocol/RuinExpedition.cs) |
 | The inherited combat, inventory, plot, and server systems | [Original code guide](CODE-GUIDE.md) |
 
 ## Your first edit
@@ -26,7 +27,7 @@ The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’l
 3. In a published build you can edit its `Conflict/world.json` and relaunch to try a setting without compiling. For a visual edit, change one color in `style.wayhouseRoof` or `style.meadowLight`. Use six-digit hex colors such as `#A36854` and leave the number of colors in each list intact. Copy those changes back to the source JSON before your next build.
 4. For a code edit, find the Village line in the `ConflictWorld` constructor and adjust its distance from the road. Rebuild and check both seeds. The world layout and rendering can be changed independently.
 
-Run `dotnet build .\preview\Lostshard.Preview.csproj -c Release` and then run the executable in its Release output with `--capture-conflict <output-folder>` to exercise both fixed seeds. The automated check verifies the bridge surface, collects a mineral sample, crosses the portal both ways, visits Chaos, and checks that the number of visible chunks stays bounded while traveling. Captures also include the moving flame and translucent Ghost.
+Run `dotnet build .\preview\Lostshard.Preview.csproj -c Release` and then run the executable in its Release output with `--capture-conflict <output-folder>` to exercise both fixed seeds. The automated check verifies the bridge surface, collects a mineral sample, crosses the portal both ways, visits Chaos, checks chunk streaming, and exercises the ruin fight, bounty, death-pouch recovery, and sword purchase. Captures also include the four species effects. The WPF view remains prototype-quality; see [the renderer milestone](CONFLICT-DESIGN.md#renderer-direction) before treating its artwork as final.
 
 Use `dotnet publish .\preview\Lostshard.Preview.csproj -c Release -o .\Checkpoints\Conflict-Playtest` to export a runnable package. Keep that folder together. Moving it to another Windows computer requires the .NET 10 Desktop Runtime.
 
