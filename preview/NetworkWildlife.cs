@@ -220,7 +220,7 @@ internal sealed partial class Preview
         private double recoil;
         private readonly ScaleTransform3D bodyScale = new();
         private readonly Model3DGroup body = new();
-        private CreatureLootVisual? loot;
+        private LootPileVisual? loot;
         public CreaturePose State { get; private set; }
         public ModelVisual3D Visual { get; }
 
@@ -241,7 +241,7 @@ internal sealed partial class Preview
         public void Present(CreaturePose pose)
         {
             if (pose.Mode == CreatureMode.Dropped && State.Mode != CreatureMode.Dropped)
-                loot = new CreatureLootVisual(pose, scatter: true);
+                loot = new LootPileVisual(pose, scatter: true);
             else if (pose.Mode != CreatureMode.Dropped)
                 loot = null;
             if (pose.Health < State.Health && State.Health > 0)
@@ -296,7 +296,7 @@ internal sealed partial class Preview
 
         private void PresentLoot(double dt)
         {
-            loot ??= new CreatureLootVisual(State, scatter: false);
+            loot ??= new LootPileVisual(State, scatter: false);
             if (body.Children.Count == 0 || !ReferenceEquals(body.Children[0], loot.Model))
             {
                 body.Children.Clear();

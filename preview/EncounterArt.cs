@@ -48,15 +48,6 @@ internal sealed partial class Preview
         return shapes.Build();
     }
 
-    private static Model3DGroup LootSatchelModel()
-    {
-        var shapes = new Shapes();
-        shapes.Form(0, 0.045, 0, 0.34, 0.42, 0.27, "#705148", 7);
-        shapes.Form(0, 0.28, 0.05, 0.31, 0.19, 0.23, "#947458", 7);
-        shapes.Form(0, 0.24, 0.26, 0.069, 0.13, 0.022, "#D6AA6B", 6);
-        return shapes.Build();
-    }
-
     private static Model3DGroup SwordModel(bool wooden = false)
     {
         var hilt = new Blocks();

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_01-14-51.663
+
+- `~` Player drops tumble into piles of the dropped item categories. Verified that a second player can recover gold and materials after a server restart and cannot recover them twice. [LAW-04]
+
+## Playtest-2026-12-13_01-13-50.515
+
+- `~` Player drops tumble into compact piles with pieces that reflect the actual categories of dropped belongings. [LAW-04]
+
 ## Playtest-2026-12-13_01-10-30.778
 
 - `~` Meadows now grow in patches with bent blades and small petaled flowers. Growth thins on Chaos ash and stays clear of seeded trails and excavated ground. [ART-07]

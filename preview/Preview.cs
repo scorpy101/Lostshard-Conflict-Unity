@@ -114,6 +114,11 @@ internal sealed partial class Preview : Window
             preview.CaptureStorage(vaultDirectory, vaultOnly: true);
             return;
         }
+        if (args is ["--capture-recovery", var recoveryDirectory])
+        {
+            preview.CaptureRecovery(recoveryDirectory);
+            return;
+        }
         if (args is ["--capture-dig", var diggingDirectory])
         {
             preview.CaptureDigging(diggingDirectory);
@@ -522,7 +527,6 @@ internal sealed partial class Preview : Window
             "--capture-lan" => CaptureLanFrame,
             "--capture-interface" => CaptureWildlifeFrame,
             "--capture-controls" => CaptureControlsFrame,
-            "--capture-recovery" => CaptureRecoveryFrame,
             "--capture-doors" => CaptureDoorFrame,
             "--capture-species" => CaptureSpeciesFrame,
             "--capture-character-tour" => CaptureCharacterTourFrame,

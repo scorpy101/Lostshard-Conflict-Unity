@@ -81,8 +81,14 @@ public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Pri
 {
     public const byte HubPrice = 8;
 }
+[Flags]
+public enum LootKind : byte
+{
+    None = 0, Materials = 4, Equipment = 8, Food = 16, Reagents = 32, Scrolls = 64
+}
+
 public readonly record struct BankStatus(bool AtBank, int CarriedGold, int NearbyGold, TravelPoint? Purse,
-    bool NearbySupplies = false);
+    bool NearbySupplies = false, LootKind NearbyLoot = LootKind.None);
 public sealed record PresenceUpdate(PlayerPose[] Players, CombatStatus Combat, CreaturePose[] Creatures, TreeState[] Trees,
     byte SkyPhase = Daylight.Noon);
 
@@ -183,7 +189,8 @@ public static class PresenceWire
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(65)),
                 header[69] == 0 ? null : new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(70)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(74)),
-                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(78))), (header[60] & 2) != 0),
+                    BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(78))), (header[60] & 2) != 0,
+                (LootKind)(header[60] & 0x7C)),
             new HuntStatus(header[83], header[84], header[85] != 0, header[86] != 0, header[120], header[201],
                 (header[202] & 1) != 0, header[208], (header[202] & 4) != 0, header[GateOffset], (header[202] & 16) != 0,
                 (HuntContractStage)((header[202] >> 5) & 3)),
@@ -313,7 +320,7 @@ public static class PresenceWire
         response[209] = survival.Stew;
         response[55] = (byte)((survival.NearWorkbench ? 1 : 0) | (byte)survival.Armor << 1);
         BinaryPrimitives.WriteUInt32LittleEndian(response.AsSpan(56), survival.Exhausted);
-        response[60] = (byte)((status.Bank.AtBank ? 1 : 0) | (status.Bank.NearbySupplies ? 2 : 0));
+        response[60] = (byte)((status.Bank.AtBank ? 1 : 0) | (status.Bank.NearbySupplies ? 2 : 0) | (byte)status.Bank.NearbyLoot);
         BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(61), status.Bank.CarriedGold);
         BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(65), status.Bank.NearbyGold);
         if (status.Bank.Purse is { } purse)

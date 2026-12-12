@@ -14,7 +14,8 @@ internal sealed partial class ConstructionStore
         {
             var purse = FindPurse(location, 8);
             return new BankStatus(TownLayout.InBank(location.X, location.Y, location.Z),
-                Profile(who).CarriedGold, purse?.Gold ?? 0, purse?.Position, purse?.Supplies is not null);
+                Profile(who).CarriedGold, purse?.Gold ?? 0, purse?.Position, purse?.Supplies is not null,
+                purse?.Supplies?.Kinds ?? LootKind.None);
         }
     }
 
@@ -217,6 +218,30 @@ internal sealed partial class ConstructionStore
         byte Petals = 0, byte MendScrolls = 0, byte Embers = 0, byte LightScrolls = 0, byte ScreechScrolls = 0,
         byte GateScrolls = 0)
     {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public LootKind Kinds
+        {
+            get
+            {
+                var kinds = LootKind.None;
+                if (Pack is { Branches: > 0 } or { Stone: > 0 } or { Timber: > 0 } or { Copper: > 0 } or
+                    { Iron: > 0 } or { Clay: > 0 } or { TimberBlocks: > 0 } or { StoneBlocks: > 0 } or
+                    { TerracottaBlocks: > 0 } or { Doors: > 0 } or { Coal: > 0 } or { Chests: > 0 } or
+                    { Campfires: > 0 } or { GlassBlocks: > 0 })
+                    kinds |= LootKind.Materials;
+                if (Pack is { Tools: not ToolsOwned.None } or { Armor: not ArmorState.None } or { Arrows: > 0 })
+                    kinds |= LootKind.Equipment;
+                if (Pack is { Berries: > 0 } or { RawMeat: > 0 } or { CookedMeat: > 0 } or
+                    { Stew: > 0 } or { RawFish: > 0 } or { CookedFish: > 0 })
+                    kinds |= LootKind.Food;
+                if (RuneDust > 0 || Feathers > 0 || Petals > 0 || Embers > 0)
+                    kinds |= LootKind.Reagents;
+                if (MendScrolls > 0 || LightScrolls > 0 || ScreechScrolls > 0 || GateScrolls > 0)
+                    kinds |= LootKind.Scrolls;
+                return kinds;
+            }
+        }
+
         public bool Empty => Pack == new SurvivalPack() && RuneDust == 0 && Feathers == 0 && Petals == 0 &&
             MendScrolls == 0 && Embers == 0 && LightScrolls == 0 && ScreechScrolls == 0 && GateScrolls == 0;
     }

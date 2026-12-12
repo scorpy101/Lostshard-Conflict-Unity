@@ -8,7 +8,7 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private readonly ModelVisual3D purseVisual = new();
-    private readonly Model3D lootSatchel = LootSatchelModel();
+    private LootPileVisual? playerLoot;
     private BankStatus bankStatus;
     private bool bankMenu;
     private string bankNotice = "";
@@ -19,6 +19,7 @@ internal sealed partial class Preview
         bankMenu = false;
         bankNotice = "";
         purseVisual.Content = null;
+        playerLoot = null;
     }
 
     private void ToggleBank()
@@ -75,15 +76,20 @@ internal sealed partial class Preview
     private void PresentBank(BankStatus status, CombatNotice notice)
     {
         var changed = status != bankStatus;
-        bankStatus = status;
-        if (changed)
+        if (status.Purse is not { } purse)
         {
-            purseVisual.Content = status.Purse.HasValue
-                ? status.NearbySupplies ? lootSatchel : cache
-                : null;
-            if (status.Purse is { } purse)
-                purseVisual.Transform = Located(new Point3D(purse.X, purse.Y, purse.Z), 30);
+            playerLoot = null;
+            purseVisual.Content = null;
         }
+        else if (playerLoot is null || status.Purse != bankStatus.Purse ||
+            status.NearbyGold != bankStatus.NearbyGold || status.NearbyLoot != bankStatus.NearbyLoot)
+        {
+            playerLoot = new LootPileVisual(purse, status.NearbyGold, status.NearbyLoot,
+                scatter: status.Purse != bankStatus.Purse);
+            purseVisual.Content = playerLoot.Model;
+            purseVisual.Transform = Located(new Point3D(purse.X, purse.Y, purse.Z), 0);
+        }
+        bankStatus = status;
         var message = notice switch
         {
             CombatNotice.Withdrew => "Gold withdrawn.",

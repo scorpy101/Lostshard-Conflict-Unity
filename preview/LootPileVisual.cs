@@ -5,7 +5,7 @@ using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
 
-internal sealed class CreatureLootVisual
+internal sealed class LootPileVisual
 {
     private const double Duration = 0.48;
     private readonly record struct Piece(TranslateTransform3D Position, AxisAngleRotation3D Spin,
@@ -17,36 +17,66 @@ internal sealed class CreatureLootVisual
     private static readonly Model3D ember = MakeEmber();
     private static readonly Model3D berries = MakeBerries();
     private static readonly Model3D petal = MakePetal();
+    private static readonly Model3D material = MakeMaterial();
+    private static readonly Model3D equipment = MakeEquipment();
+    private static readonly Model3D scroll = MakeScroll();
     private static readonly Material shadow = MakeShadowMaterial();
     private readonly Piece[] pieces;
     private double age;
     internal Model3DGroup Model { get; } = new();
 
-    internal CreatureLootVisual(CreaturePose pose, bool scatter)
+    internal LootPileVisual(CreaturePose pose, bool scatter) :
+        this(new TravelPoint(pose.X, pose.Y, pose.Z), pose.Id * 2.399963, CreatureGoods(pose.Kind), scatter)
     {
-        Model3D[] goods = pose.Kind switch
+    }
+
+    internal LootPileVisual(TravelPoint origin, int gold, LootKind kinds, bool scatter) :
+        this(origin, origin.X * 0.43 + origin.Z * 0.67, PlayerGoods(gold, kinds), scatter)
+    {
+    }
+
+    private static Model3D[] CreatureGoods(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Briarback => [meat, coin, coin, ember, petal],
+        CreatureKind.Cragwolf => [coin, coin, ember, feather, petal],
+        CreatureKind.Emberwisp => [ember, ember, coin, coin, petal],
+        CreatureKind.Fieldhen => [feather, feather, meat],
+        _ => [meat, berries]
+    };
+
+    private static Model3D[] PlayerGoods(int gold, LootKind kinds)
+    {
+        var goods = new List<Model3D>(7);
+        if (gold > 0)
         {
-            CreatureKind.Briarback => [meat, coin, coin, ember, petal],
-            CreatureKind.Cragwolf => [coin, coin, ember, feather, petal],
-            CreatureKind.Emberwisp => [ember, ember, coin, coin, petal],
-            CreatureKind.Fieldhen => [feather, feather, meat],
-            _ => [meat, berries]
-        };
+            goods.Add(coin);
+            if (gold > 4) goods.Add(coin);
+        }
+        if (kinds.HasFlag(LootKind.Materials)) goods.Add(material);
+        if (kinds.HasFlag(LootKind.Equipment)) goods.Add(equipment);
+        if (kinds.HasFlag(LootKind.Food)) goods.Add(meat);
+        if (kinds.HasFlag(LootKind.Reagents)) goods.Add(feather);
+        if (kinds.HasFlag(LootKind.Scrolls)) goods.Add(scroll);
+        return goods.ToArray();
+    }
+
+    private LootPileVisual(TravelPoint origin, double angle, Model3D[] goods, bool scatter)
+    {
         pieces = new Piece[goods.Length];
-        var angle = pose.Id * 2.399963;
         var shadowMeshes = new Model3DGroup();
         for (var i = 0; i < goods.Length; i++)
         {
             var distance = i == 0 ? 0.07 : 0.24 + (i % 2) * 0.14;
             var x = Math.Cos(angle) * distance;
             var z = Math.Sin(angle) * distance;
-            var ground = WorldTerrain.GroundAt(pose.X + x, pose.Z + z);
-            var floor = pose.Y < -0.5 ? 0 : Math.Clamp(ground - pose.Y, -0.30, 0.30);
+            var ground = WorldTerrain.GroundAt(origin.X + x, origin.Z + z);
+            var onTerrain = Math.Abs(WorldTerrain.GroundAt(origin.X, origin.Z) - origin.Y) < 0.30;
+            var floor = onTerrain ? Math.Clamp(ground - origin.Y, -0.30, 0.30) : 0;
             var offset = new TranslateTransform3D();
             var spin = new AxisAngleRotation3D(new Vector3D(Math.Sin(angle), 0.58, Math.Cos(angle)), 0);
             pieces[i] = new Piece(offset, spin, x, floor + 0.021, z, 13 * Math.Sin(angle));
-            if (pose.Y >= -0.5)
-                shadowMeshes.Children.Add(GroundShadow(pose, x, z, goods[i] == meat ? 0.22 : 0.15));
+            if (onTerrain)
+                shadowMeshes.Children.Add(GroundShadow(origin, x, z, goods[i] == meat ? 0.22 : 0.15));
             Model.Children.Add(new Model3DGroup
             {
                 Transform = new Transform3DGroup
@@ -97,7 +127,7 @@ internal sealed class CreatureLootVisual
         return material;
     }
 
-    private static Model3D GroundShadow(CreaturePose pose, double centerX, double centerZ, double radius)
+    private static Model3D GroundShadow(TravelPoint origin, double centerX, double centerZ, double radius)
     {
         var mesh = new MeshGeometry3D();
         for (var z = 0; z < 3; z++)
@@ -105,7 +135,7 @@ internal sealed class CreatureLootVisual
         {
             var localX = centerX + (x - 1) * radius;
             var localZ = centerZ + (z - 1) * radius;
-            var height = WorldTerrain.GroundAt(pose.X + localX, pose.Z + localZ) - pose.Y;
+            var height = WorldTerrain.GroundAt(origin.X + localX, origin.Z + localZ) - origin.Y;
             mesh.Positions.Add(new Point3D(localX, height + 0.014, localZ));
             mesh.TextureCoordinates.Add(new Point(x / 2d, z / 2d));
             if (x == 0 || z == 0)
@@ -179,6 +209,31 @@ internal sealed class CreatureLootVisual
                 0.046, 0.019, 0.044, "#C393AE", 8);
         }
         model.Ellipsoid(0, 0.039, 0, 0.043, 0.02, 0.043, "#DFBC75", 8);
+        return model.Build();
+    }
+
+    private static Model3D MakeMaterial()
+    {
+        var model = new Blocks();
+        model.Box(-0.14, 0, -0.085, 0.28, 0.06, 0.17, "#A77D55");
+        model.Box(-0.12, 0.06, -0.07, 0.26, 0.052, 0.15, "#CAA076");
+        return model.Build();
+    }
+
+    private static Model3D MakeEquipment()
+    {
+        var model = new Blocks();
+        model.Box(-0.027, 0.011, -0.24, 0.054, 0.049, 0.12, "#705044");
+        model.Box(-0.081, 0.016, -0.13, 0.162, 0.036, 0.049, "#C79F65");
+        model.Box(-0.036, 0.018, -0.086, 0.072, 0.029, 0.25, "#B8CED1");
+        return model.Build();
+    }
+
+    private static Model3D MakeScroll()
+    {
+        var model = new Shapes(8);
+        model.Ellipsoid(0, 0.032, 0, 0.15, 0.039, 0.042, "#DDC59A", 10);
+        model.Ellipsoid(0, 0.032, 0, 0.027, 0.041, 0.046, "#A74E48", 8);
         return model.Build();
     }
 }
