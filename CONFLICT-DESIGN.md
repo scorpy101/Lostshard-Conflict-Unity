@@ -12,7 +12,7 @@ Keep Order's ring and Chaos's skull entrance recognizable. Give every new world 
 
 Both capitals sell glass, stone, timber, and other basics. Region-specific finishes can hint at a plot's owner. Trade and stolen supplies let a builder mix styles. Mining lets players find useful veins and special materials for builders and smiths along adventure routes. Fishing supplies food and trade. Hunts, bounties, ruins, and contested events supply the stronger gold and loot rewards. Town smiths sell dependable gear upgrades.
 
-Keep Ragdoll, Flame Skull, Lizard, and Ghost. Give each characteristic movement while keeping the same hitbox and action timing. Lawful characters can look relaxed, criminals neutral, and murderers more severe, with expressions subtle enough to read up close.
+Keep Ragdoll, Flame Skull, Lizard, and Ghost. Give each characteristic movement while keeping the same hitbox and action timing. Do not make every species cheerful or smiling: lawful characters may look calm or gently warm, criminals neutral and unreadable, and murderers more severe, with expressions subtle enough to read up close. Preserve the Ghost's existing translucent, skull-like ghost silhouette and face; only make small refinements that retain its current identity. Species design should follow the supplied four-character reference, while alignment changes expression and bearing rather than replacing the species model.
 
 ## Renderer direction
 

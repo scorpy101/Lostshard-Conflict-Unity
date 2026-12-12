@@ -312,6 +312,11 @@ internal sealed class GameWindow(IWindow window) : IDisposable
           float arm=smoothstep(0.28,0.45,abs(local.x))*smoothstep(0.34,0.46,local.y)*(1.0-smoothstep(0.63,0.75,local.y));
           float leg=smoothstep(0.12,0.25,abs(local.x))*(1.0-smoothstep(0.16,0.31,local.y));
           float beat=uTime*6.5;
+          if(uSpecies==0){
+            float head=smoothstep(0.72,0.91,local.y);
+            local.xz*=1.0+0.20*head;
+            local.y=mix(local.y,0.76+(local.y-0.76)*1.16,head);
+          }
           if(uSpecies!=3){
             local=mix(local,bendX(local,vec3(side*0.30,0.61,0.0),sin(beat+side*3.14159)*uGait*0.52),arm);
             local=mix(local,bendX(local,vec3(side*0.13,0.28,0.0),sin(beat+side*3.14159+3.14159)*uGait*0.62),leg);
@@ -319,6 +324,10 @@ internal sealed class GameWindow(IWindow window) : IDisposable
           local.y+=sin(uTime*2.8)*0.008;
           if(uSpecies==0) local.x+=sin(uTime*1.45)*0.008;
           if(uSpecies==1) local.y+=sin(uTime*5.1)*0.006;
+          if(uSpecies==2){
+            float tail=smoothstep(0.10,0.30,-local.z)*(1.0-smoothstep(0.52,0.72,local.y));
+            local.x+=sin(uTime*3.3+local.z*7.0)*0.070*tail;
+          }
           if(uSpecies==3){ local.x+=sin(uTime*1.8+local.y*2.0)*0.018; }
           vec4 world=uModel*vec4(local,1.0);
           if(uSpecies==3) world.y+=sin(uTime*2.3)*0.07;
