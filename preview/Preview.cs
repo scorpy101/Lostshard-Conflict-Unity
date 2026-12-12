@@ -119,6 +119,11 @@ internal sealed partial class Preview : Window
             preview.CaptureRecovery(recoveryDirectory);
             return;
         }
+        if (args is ["--capture-chaos-hall", var chaosHallDirectory])
+        {
+            preview.CaptureChaosHall(chaosHallDirectory);
+            return;
+        }
         if (args is ["--capture-dig", var diggingDirectory])
         {
             preview.CaptureDigging(diggingDirectory);
@@ -534,7 +539,6 @@ internal sealed partial class Preview : Window
             "--capture-order-crown" => CaptureCrownFrame,
             "--capture-bank-interiors" => CaptureBankInteriorFrame,
             "--capture-swimming" => CaptureSwimmingFrame,
-            "--capture-chaos-hall" => CaptureChaosHallFrame,
             "--capture-willowbank" => CaptureWillowbankFrame,
             "--capture-wildlife-roster" => CaptureWildlifeRosterFrame,
             _ => null

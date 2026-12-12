@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_01-21-21.759
+
+- `~` Verified Marvin sells planks, stone and glass at the listed carried-gold prices and rejects purchases without enough gold. [LOOP-06]
+
 ## Playtest-2026-12-13_01-18-52.231
 
 - `~` The starter guide follows the Briarback hunt from waypoint through recovery and the first land claim. Existing player waypoints stay selected. [LOOP-03]
