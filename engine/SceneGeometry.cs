@@ -25,7 +25,7 @@ internal sealed class SceneGeometry
         Tree(8.2f, 25.0f, 1.2f);
         Boulder(-9.4f, 10.0f, 1.2f);
         Cottage(7.8f, 11.4f, 1.25f);
-        AncientArch(0, 0.2f, 30);
+        AncientArch(-5.5f, Height(-5.5f, 27), 27);
         DistantTown();
         Wildflowers();
     }
@@ -184,20 +184,59 @@ internal sealed class SceneGeometry
 
     private void AncientArch(float x, float y, float z)
     {
-        var stone = new Vector3(0.62f, 0.55f, 0.44f);
-        Box(new Vector3(x - 4.8f, y + 3.4f, z), new Vector3(1.45f, 6.8f, 1.5f), stone);
-        Box(new Vector3(x + 4.8f, y + 3.4f, z), new Vector3(1.45f, 6.8f, 1.5f), stone);
-        Box(new Vector3(x, y + 6.7f, z), new Vector3(10.3f, 1.0f, 1.5f), new(0.66f, 0.58f, 0.47f));
+        var stone = new Vector3(0.60f, 0.53f, 0.43f);
+        var lightStone = new Vector3(0.71f, 0.63f, 0.50f);
+        var leftFoot = new Vector3(x - 4.9f, y, z);
+        var rightFoot = new Vector3(x + 4.9f, y, z);
+        Cylinder(leftFoot, 0.90f, 5.0f, stone, 10, 0.68f);
+        Cylinder(rightFoot, 0.90f, 5.0f, stone, 10, 0.68f);
+        Box(new Vector3(x - 4.9f, y + 4.7f, z), new Vector3(1.85f, 0.55f, 1.85f), lightStone);
+        Box(new Vector3(x + 4.9f, y + 4.7f, z), new Vector3(1.85f, 0.55f, 1.85f), lightStone);
+
+        // Broken stone voussoirs follow a genuine semicircular opening.
+        var previous = new Vector3(x - 4.9f, y + 5.0f, z);
+        for (var i = 1; i <= 20; i++)
+        {
+            var angle = MathF.PI * i / 20;
+            var next = new Vector3(x - MathF.Cos(angle) * 4.9f, y + 5.0f + MathF.Sin(angle) * 5.0f, z);
+            Tube(previous, next, i % 4 == 0 ? 0.70f : 0.58f,
+                i % 4 == 0 ? 0.70f : 0.58f, i % 3 == 0 ? lightStone : stone);
+            previous = next;
+        }
+
+        var arcane = new Vector3(0.35f, 0.16f, 0.69f);
+        var centerY = y + 4.05f;
+        previous = new Vector3(x + 3.55f, centerY, z - 0.22f);
+        for (var i = 1; i <= 32; i++)
+        {
+            var angle = MathF.Tau * i / 32;
+            var next = new Vector3(x + MathF.Cos(angle) * 3.55f,
+                centerY + MathF.Sin(angle) * 3.95f, z - 0.22f);
+            Tube(previous, next, 0.075f, 0.075f, arcane);
+            previous = next;
+        }
+
+        // Small, readable purple shards mark the portal without filling its opening.
         for (var i = 0; i < 5; i++)
         {
-            var angle = MathF.PI * i / 4;
-            var px = x + MathF.Cos(angle) * 4.12f;
-            var py = y + 3.05f + MathF.Sin(angle) * 3.05f;
-            Box(new Vector3(px, py, z), new Vector3(1.1f, 1.12f, 1.7f),
-                i % 2 == 0 ? new(0.73f, 0.64f, 0.50f) : stone);
+            var shardX = x - 2.8f + i * 1.4f;
+            var shardY = y + 0.22f + (i % 2) * 0.11f;
+            var tip = new Vector3(shardX + 0.12f, shardY + 1.45f + (i % 3) * 0.22f, z - 0.38f);
+            var a = new Vector3(shardX - 0.24f, shardY, z - 0.38f);
+            var b = new Vector3(shardX + 0.42f, shardY + 0.05f, z - 0.38f);
+            var c = new Vector3(shardX + 0.02f, shardY, z + 0.15f);
+            Triangle(a, b, tip, arcane); Triangle(b, c, tip, new Vector3(0.53f, 0.25f, 0.82f));
+            Triangle(c, a, tip, new Vector3(0.25f, 0.12f, 0.57f));
         }
-        Box(new Vector3(x - 4.8f, y + 0.35f, z + 0.9f), new Vector3(2.6f, 0.36f, 2.2f), new(0.49f, 0.36f, 0.23f));
-        Box(new Vector3(x + 4.8f, y + 0.35f, z + 0.9f), new Vector3(2.6f, 0.36f, 2.2f), new(0.49f, 0.36f, 0.23f));
+
+        for (var side = -1; side <= 1; side += 2)
+        {
+            var bannerX = x + side * 6.0f;
+            Box(new Vector3(bannerX, y + 5.75f, z - 0.85f), new Vector3(0.12f, 1.6f, 0.12f),
+                new Vector3(0.33f, 0.24f, 0.17f));
+            Box(new Vector3(bannerX - side * 0.42f, y + 5.18f, z - 0.82f), new Vector3(0.84f, 1.2f, 0.08f),
+                side < 0 ? new Vector3(0.36f, 0.15f, 0.40f) : new Vector3(0.20f, 0.27f, 0.52f));
+        }
     }
 
     private void DistantTown()
@@ -244,7 +283,7 @@ internal sealed class SceneGeometry
             Box(new Vector3(-16 + side * 19, wallY + 5.0f, 59), new Vector3(2.3f, 6.2f, 2.3f), stone);
 
         // Order's ring silhouette, raised over the rooftops on four pillars.
-        var ringX = -23f;
+        var ringX = -34f;
         var ringZ = 56f;
         var ringBase = Height(ringX, ringZ);
         var gold = new Vector3(0.88f, 0.73f, 0.47f);
@@ -252,11 +291,11 @@ internal sealed class SceneGeometry
         {
             var px = ringX + (pillar % 2 == 0 ? -3.3f : 3.3f);
             var pz = ringZ + (pillar < 2 ? -1.8f : 1.8f);
-            Cylinder(new Vector3(px, ringBase, pz), 0.34f, 13.5f, stone, 10, 0.82f);
+            Cylinder(new Vector3(px, ringBase, pz), 0.40f, 17.5f, stone, 10, 0.82f);
         }
-        var center = new Vector3(ringX, ringBase + 16.0f, ringZ);
-        var radiusX = 4.1f;
-        var radiusY = 4.9f;
+        var center = new Vector3(ringX, ringBase + 22.0f, ringZ);
+        var radiusX = 6.0f;
+        var radiusY = 5.5f;
         var previous = center + new Vector3(radiusX, 0, 0);
         for (var segment = 1; segment <= 40; segment++)
         {

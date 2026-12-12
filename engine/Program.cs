@@ -184,7 +184,7 @@ internal sealed class GameWindow(IWindow window) : IDisposable
         // and silhouettes were too small to judge.
         var x = 4.50f - i * 3.00f;
         var z = -1.8f + (i % 2) * 0.10f;
-        var size = i switch { 1 => 2.60f, 2 => 1.95f, 3 => 1.80f, _ => 1.85f };
+        var size = i switch { 1 => 2.10f, 2 => 1.95f, 3 => 1.80f, _ => 1.85f };
         // Meshy exports do not share a consistent forward axis.
         var facing = i switch { 2 => MathF.PI / 2, 3 => MathF.PI, _ => MathF.PI };
         return Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(facing) *
@@ -398,8 +398,10 @@ internal sealed class GameWindow(IWindow window) : IDisposable
             float rim=pow(1.0-max(dot(normalize(vNormal),viewDir),0.0),2.0);
             color+=vec3(0.28,0.68,1.0)*rim*0.48;
           }
+          if(uUseTexture==0 && albedo.b>albedo.r*1.45 && albedo.b>albedo.g*1.16)
+            color+=vec3(0.20,0.045,0.56)*(0.72+0.28*sin(uTime*2.4+vPosition.y*2.0));
           float distanceToEye=length(uCamera-vPosition);
-          float fog=1.0-exp(-distanceToEye*distanceToEye*0.00010);
+          float fog=1.0-exp(-distanceToEye*distanceToEye*0.00005);
           vec3 horizon=mix(vec3(0.89,0.69,0.56),vec3(0.55,0.61,0.70),clamp(vPosition.y*0.055,0.0,1.0));
           color=mix(color,horizon,clamp(fog,0.0,0.82));
           color=color/(color+vec3(0.72));
