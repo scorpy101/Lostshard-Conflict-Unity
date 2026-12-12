@@ -153,7 +153,7 @@ internal sealed partial class Preview
         foreach (var animal in wildActors.Values)
         {
             var state = animal.State;
-            Model3D model = state.Mode == CreatureMode.Dropped ? cache : state.Kind switch
+            Model3D model = state.Kind switch
             {
                 CreatureKind.Briarback => state.Mode == CreatureMode.Windup ? chargingBeast : beast,
                 CreatureKind.Emberwisp => state.Mode switch
@@ -220,6 +220,7 @@ internal sealed partial class Preview
         private double recoil;
         private readonly ScaleTransform3D bodyScale = new();
         private readonly Model3DGroup body = new();
+        private CreatureLootVisual? loot;
         public CreaturePose State { get; private set; }
         public ModelVisual3D Visual { get; }
 
@@ -239,6 +240,10 @@ internal sealed partial class Preview
 
         public void Present(CreaturePose pose)
         {
+            if (pose.Mode == CreatureMode.Dropped && State.Mode != CreatureMode.Dropped)
+                loot = new CreatureLootVisual(pose, scatter: true);
+            else if (pose.Mode != CreatureMode.Dropped)
+                loot = null;
             if (pose.Health < State.Health && State.Health > 0)
                 recoil = 0.34;
             State = pose;
@@ -246,6 +251,11 @@ internal sealed partial class Preview
 
         public void Update(double dt, Model3D mesh)
         {
+            if (State.Mode == CreatureMode.Dropped)
+            {
+                PresentLoot(dt);
+                return;
+            }
             time += dt;
             var desired = new Point3D(State.X, State.Y, State.Z);
             var blend = 1 - Math.Exp(-13 * dt);
@@ -255,7 +265,7 @@ internal sealed partial class Preview
             var wisp = State.Kind == CreatureKind.Emberwisp;
             var leap = State.Kind == CreatureKind.MeadowHare ? 0.23 : 0.07;
             var hopping = State.Mode is CreatureMode.Moving or CreatureMode.Following ? Math.Abs(Math.Sin(time * 10)) * leap : 0.0;
-            var vertical = State.Mode == CreatureMode.Dropped ? 0 : wisp ? Math.Sin(time * 5) * 0.15 : hopping;
+            var vertical = wisp ? Math.Sin(time * 5) * 0.15 : hopping;
             tilt.Angle = State.Mode == CreatureMode.Windup ? -12 + Math.Sin(time * 20) * 4 :
                 State.Mode == CreatureMode.Strike ? 12 : Math.Sin(time * 6) * 2;
             recoil = Math.Max(0, recoil - dt);
@@ -279,9 +289,28 @@ internal sealed partial class Preview
                 body.Children.Clear();
                 body.Children.Add(mesh);
             }
-            var size = State.Mode == CreatureMode.Dropped ? 1 : HuntRules.CreatureScale;
+            const double size = HuntRules.CreatureScale;
             if (bodyScale.ScaleX != size)
                 bodyScale.ScaleX = bodyScale.ScaleY = bodyScale.ScaleZ = size;
+        }
+
+        private void PresentLoot(double dt)
+        {
+            loot ??= new CreatureLootVisual(State, scatter: false);
+            if (body.Children.Count == 0 || !ReferenceEquals(body.Children[0], loot.Model))
+            {
+                body.Children.Clear();
+                body.Children.Add(loot.Model);
+            }
+            feet = new Point3D(State.X, State.Y, State.Z);
+            offset.OffsetX = feet.X;
+            offset.OffsetY = feet.Y;
+            offset.OffsetZ = feet.Z;
+            tilt.Angle = turn.Angle = 0;
+            bodyScale.ScaleX = bodyScale.ScaleY = bodyScale.ScaleZ = 1;
+            impact.Content = null;
+            recoil = 0;
+            loot.Update(dt);
         }
     }
 
@@ -420,7 +449,7 @@ internal sealed partial class Preview
 
     private void CaptureAim(CreaturePose pose)
     {
-        var aimHeight = HuntRules.AimHeight(pose.Kind);
+        var aimHeight = pose.Mode == CreatureMode.Dropped ? 0.08 : HuntRules.AimHeight(pose.Kind);
         var delta = new Point3D(pose.X, pose.Y + aimHeight, pose.Z) - CombatEye();
         yaw = Math.Atan2(delta.X, delta.Z);
         pitch = Math.Atan2(delta.Y, Math.Sqrt(delta.X * delta.X + delta.Z * delta.Z));

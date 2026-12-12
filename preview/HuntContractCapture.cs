@@ -54,7 +54,7 @@ internal sealed partial class Preview
                     Thread.Sleep(2600);
                     position = GroundPoint(HuntRules.MeadowBriarX, HuntRules.MeadowBriarZ + 2.45);
                     yaw = Math.PI;
-                    target = ExchangeCaptureAction().Creatures.Single(creature => creature.Id == 0);
+                    ObserveWildlife();
                 }
                 if (frame is > 8 and <= 52)
                 {
@@ -69,14 +69,16 @@ internal sealed partial class Preview
                         Thread.Sleep(465);
                         QueueCombat(CombatIntent.Sword, SelectedTool.ToString());
                     }
-                    target = ExchangeCaptureAction().Creatures.Single(creature => creature.Id == 0);
+                    ObserveWildlife();
                 }
                 if (frame == 53)
                 {
                     if (target.Mode != CreatureMode.Dropped)
                         throw new InvalidOperationException("The equipment vendor's sword could not defeat the Briarback.");
                     QueueCombat(CombatIntent.LootCreature);
-                    var earned = ExchangeCaptureAction(CombatNotice.ContractReady).Combat;
+                    var pickup = ExchangeCaptureAction(CombatNotice.ContractReady);
+                    SetWildlife(pickup.Creatures);
+                    var earned = pickup.Combat;
                     if (earned.Hunt.Contract != HuntContractStage.ReadyToTurnIn || earned.Bank.CarriedGold != 8 ||
                         markedDestination?.Name != "Chuck · contract turn-in")
                         throw new InvalidOperationException("Recovering the Briarback did not credit gold and the contract.");
@@ -118,8 +120,16 @@ internal sealed partial class Preview
                         throw new InvalidOperationException("The purchased planks could not be used on a claimed plot.");
                 }
                 animationTime += 0.125;
+                AnimateWildlife(0.125);
                 ViewPlayer();
             });
+
+            void ObserveWildlife()
+            {
+                var update = ExchangeCaptureAction();
+                SetWildlife(update.Creatures);
+                target = update.Creatures.Single(creature => creature.Id == 0);
+            }
         }
         finally
         {
