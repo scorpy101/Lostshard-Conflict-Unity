@@ -15,6 +15,8 @@ internal sealed partial class Preview
         Margin = new Thickness(17, 0, 0, 72),
         Padding = new Thickness(8, 5, 8, 5),
         FontSize = 13,
+        MaxWidth = 525,
+        TextWrapping = TextWrapping.Wrap,
         Background = Brush("#D017262B"),
         Foreground = Brush("#F4E8BB"),
         IsHitTestVisible = false,
@@ -41,9 +43,25 @@ internal sealed partial class Preview
             return "M  Map  |  Take the front stairs down to Order";
         if (huntStatus.Contract == HuntContractStage.ReadyToTurnIn)
             return "Visit Chuck in Order to turn in your hunt and buy building supplies";
-        if (huntStatus.Contract == HuntContractStage.Available && TownLayout.InBlue(position.X, position.Z))
-            return "Visit Chuck at Order’s market for a hunt or building supplies";
         var pack = survivalStatus;
+        if (huntStatus.Contract == HuntContractStage.Hunting)
+        {
+            if (huntStatus.LootInReach)
+                return "E  Pick up the Briarback’s loot";
+            if (WorldSites.Within((float)position.X, (float)position.Z, HuntRules.MeadowBriarX, HuntRules.MeadowBriarZ, 8))
+                return "Step aside when the Briarback winds up, then strike while it recovers";
+            if (markedDestination == BriarbackWaypoint)
+                return "Follow the hunting grounds marker. Equip a weapon if you have one";
+            return "Ask Chuck to mark the hunting grounds on your map";
+        }
+        if (pack.TimberBlocks + pack.StoneBlocks + pack.TerracottaBlocks >= 8)
+            return WorldSites.HasPublicClaim(position.X, position.Z)
+                ? "Take your building supplies beyond the town walls to find unclaimed land"
+                : "I  Claim land here, then put building materials on your hotbar";
+        if (bankStatus.CarriedGold >= HuntRules.BuilderBundleGold)
+            return "Buy building supplies from Chuck in Order or Marvin in Chaos";
+        if (TownLayout.InBlue(position.X, position.Z))
+            return "Visit Chuck at Order’s market to accept a hunt";
         if (TimberInReach)
             return "E  Collect the fallen timber";
         if ((pack.Tools & SurvivalRules.Picks) == 0)

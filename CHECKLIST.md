@@ -61,7 +61,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 
 - [x] [LOOP-01] Accept, fight, recover loot and turn in the repeatable Briarback contract in the normal client. Buy planks and place one on a claim. Verify contract persistence.
 - [x] [LOOP-02] Render distinct compact creature loot piles in the normal client and verify that picking them up satisfies the contract.
-- [ ] [LOOP-03] Run a clean named account through species selection, Order welcome, empty inventory, first encounter, gold, a basic home and saved reopen without operator help or fixtures.
+- [ ] [LOOP-03] Run a clean named account through species selection, Order welcome, empty inventory, first encounter, gold, a basic home and saved reopen without operator help or fixtures. The Briarback guide and auto-waypoint are exercised in the normal client with a seeded test profile. The no-fixture first-hour run remains open.
 - [ ] [LOOP-04] Balance useful starter weapons and rewards so a player can afford a small shelter after an early outing without an obligatory mining grind.
 - [ ] [LOOP-05] Expand hunts, ruins, bounties and milestone contracts with readable difficulty, loot and repeatability. Include optional rewards for exploring farther out.
 - [ ] [LOOP-06] Sell common materials, including stone and glass, through both hubs and add themed finishes with balanced prices. Common stock is implemented in both towns. The Order hunt check verified buying all three bundles and placing glass. Verify Chaos purchases in play and finish themed stock and price balance.

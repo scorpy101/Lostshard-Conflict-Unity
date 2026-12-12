@@ -50,7 +50,9 @@ internal sealed partial class Preview
         huntStatus = status;
         if (priorContract != status.Contract)
         {
-            if (status.Contract == HuntContractStage.ReadyToTurnIn && markedDestination == BriarbackWaypoint)
+            if (status.Contract == HuntContractStage.Hunting && starterGuideEnabled && markedDestination is null)
+                markedDestination = BriarbackWaypoint;
+            else if (status.Contract == HuntContractStage.ReadyToTurnIn && markedDestination == BriarbackWaypoint)
             {
                 foreach (var vendor in OrderVendors.All)
                     if (vendor.Trade == OrderTrade.Equipment)

@@ -28,7 +28,6 @@ internal sealed partial class Preview
             networked = captureServer = true;
             StartPlay(false);
             EnterNetwork(ReadFromCapture(BuildAction.Read, default));
-            starterGuideEnabled = false;
             var chuck = OrderVendors.All.ToArray().Single(vendor => vendor.Trade == OrderTrade.Equipment);
             var target = default(CreaturePose);
 
@@ -41,8 +40,9 @@ internal sealed partial class Preview
                     QueueCombat(CombatIntent.TurnInBriarbackContract);
                     ExchangeCaptureAction(CombatNotice.ContractNeedsLoot);
                     PressCaptureButton("Accept hunt");
-                    if (ExchangeCaptureAction(CombatNotice.ContractAccepted).Combat.Hunt.Contract != HuntContractStage.Hunting)
-                        throw new InvalidOperationException("The accepted contract was missing from the player's snapshot.");
+                    if (ExchangeCaptureAction(CombatNotice.ContractAccepted).Combat.Hunt.Contract != HuntContractStage.Hunting ||
+                        markedDestination != BriarbackWaypoint || !GetStarterHint().Contains("hunting grounds marker", StringComparison.Ordinal))
+                        throw new InvalidOperationException("Accepting the contract did not set the hunting objective in the HUD.");
                     PressCaptureButton("Stone sword");
                     ExchangeCaptureAction(CombatNotice.TownPurchase);
                     PressCaptureButton("Mark hunting grounds");

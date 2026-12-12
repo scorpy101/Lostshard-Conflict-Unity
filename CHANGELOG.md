@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_01-18-52.231
+
+- `~` The starter guide follows the Briarback hunt from waypoint through recovery and the first land claim. Existing player waypoints stay selected. [LOOP-03]
+
 ## Playtest-2026-12-13_01-17-00.931
 
 - `+` The Willowbank lantern lights the cottage and its approach at night. The cottage casts a soft baked shadow into the meadow. [ART-09]
