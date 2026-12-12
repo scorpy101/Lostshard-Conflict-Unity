@@ -20,7 +20,7 @@ internal sealed partial class Preview
     {
         Range = 3.2, ConstantAttenuation = 0.88, QuadraticAttenuation = 0.42
     };
-    private static readonly Model3D cloudField = MakeClouds();
+    private readonly CloudLayers clouds = new();
     private static readonly (double X, double Y, double Z)[] caveLanterns = MakeCaveLanterns();
     private readonly PointLight townGlow = new(Color.FromRgb(159, 91, 55), new Point3D())
     {
@@ -44,7 +44,7 @@ internal sealed partial class Preview
 
     private void AddSky()
     {
-        skyClouds.Content = cloudField;
+        skyClouds.Content = clouds.Day;
         skyClouds.Transform = cloudMotion;
         viewport.Children.Add(skyClouds);
         viewport.Children.Add(nearbyLamp);
@@ -58,25 +58,6 @@ internal sealed partial class Preview
         nextCloudUpdate = time + 0.13;
         cloudMotion.OffsetX = 13 * Math.Sin(time / 38);
         cloudMotion.OffsetZ = 8 * Math.Sin(time / 69);
-    }
-
-    private static Model3D MakeClouds()
-    {
-        var shapes = new Shapes();
-        var random = new Random(216402);
-        for (var x = -116; x <= 116; x += 58)
-        for (var z = -110; z <= 112; z += 54)
-        {
-            var cx = x + random.Next(-10, 11);
-            var cz = z + random.Next(-11, 12);
-            var altitude = 28 + random.Next(0, 13);
-            var stretch = 1 + random.NextDouble() * 0.65;
-            shapes.Ellipsoid(cx, altitude + 1.15, cz, 7.4 * stretch, 1.48, 3.6, "#CBDDE1", 15);
-            shapes.Ellipsoid(cx - 4.2 * stretch, altitude + 2.08, cz + 0.85, 4.4 * stretch, 1.84, 3.15, "#E2E9E6", 14);
-            shapes.Ellipsoid(cx + 0.5 * stretch, altitude + 2.50, cz - 0.40, 5.8 * stretch, 2.06, 3.9, "#EDF0E8", 16);
-            shapes.Ellipsoid(cx + 5.1 * stretch, altitude + 1.81, cz + 0.64, 4.3 * stretch, 1.52, 3.05, "#DEE9E8", 14);
-        }
-        return shapes.Build();
     }
 
     private static (double X, double Y, double Z)[] MakeCaveLanterns()
@@ -104,7 +85,7 @@ internal sealed partial class Preview
         townGlow.Range = underground ? 12.5 : 8.5;
         townGlow.LinearAttenuation = underground ? 0.19 : 0.27;
         root.Background = underground ? Brush("#191321") : SkyBackground(brightness);
-        skyClouds.Content = underground ? null : cloudField;
+        skyClouds.Content = underground ? null : brightness < 0.32 ? clouds.Night : clouds.Day;
     }
 
     private void UpdateTownLighting()

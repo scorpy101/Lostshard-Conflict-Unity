@@ -54,7 +54,10 @@ internal sealed partial class Preview
         }
 
         if (visibleTerrain.Count == wantedTerrain.Length && preparingTerrain.Count == 0)
+        {
+            PresentDistantTerrain(center, underground);
             return;
+        }
 
         var forestChanged = false;
         foreach (var key in preparingTerrain.Keys.ToArray())
@@ -101,6 +104,7 @@ internal sealed partial class Preview
 
         if (forestChanged)
             UpdateForest();
+        PresentDistantTerrain(center, underground, forestChanged);
 
         void AttachTerrain((int X, int Z) key, Model3DGroup mesh)
         {

@@ -277,7 +277,7 @@ internal sealed class Shapes(int roundedLimit = 32, bool shareVertices = false)
     }
 
     public Model3DGroup Build(bool emissive = false, Func<string, Material?>? surfaceMaterial = null,
-        Func<Point3D, System.Windows.Point>? project = null)
+        Func<Point3D, System.Windows.Point>? project = null, Func<Point3D, Vector3D>? normalAt = null)
     {
         var world = new Model3DGroup();
         foreach (var (color, mesh) in meshes)
@@ -286,6 +286,9 @@ internal sealed class Shapes(int roundedLimit = 32, bool shareVertices = false)
             if (material is not null && project is not null)
                 foreach (var point in mesh.Positions)
                     mesh.TextureCoordinates.Add(project(point));
+            if (normalAt is not null)
+                foreach (var point in mesh.Positions)
+                    mesh.Normals.Add(normalAt(point));
             world.Children.Add(new GeometryModel3D(mesh, material ?? TerrainPalette.Material(color, emissive)));
         }
         world.Freeze();

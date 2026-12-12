@@ -15,7 +15,7 @@ internal sealed partial class Preview : Window
     private const int CanvasHeight = 540;
     private readonly Grid root = new();
     private readonly Viewport3D viewport = new();
-    private readonly PerspectiveCamera gameCamera = new() { UpDirection = new Vector3D(0, 1, 0), NearPlaneDistance = 0.09, FarPlaneDistance = 182 };
+    private readonly PerspectiveCamera gameCamera = new() { UpDirection = new Vector3D(0, 1, 0), NearPlaneDistance = 0.09, FarPlaneDistance = 275 };
     private readonly StackPanel panel = new();
     private readonly ModelVisual3D scenery = new();
     private readonly ModelVisual3D avatar = new();
@@ -193,6 +193,7 @@ internal sealed partial class Preview : Window
             }
         });
         AddSky();
+        viewport.Children.Add(distantTerrain);
         viewport.Children.Add(scenery);
         viewport.Children.Add(cavernVisual);
         viewport.Children.Add(guardsVisual);
@@ -348,6 +349,9 @@ internal sealed partial class Preview : Window
         campfireCenters.Clear();
         campfireEmbers.Content = null;
         nearbyLamp.Content = null;
+        adventurerLamp.Content = null;
+        distantTerrain.Content = null;
+        distantView = null;
         cavernVisual.Content = null;
         guardsVisual.Children.Clear();
         nextGuardUpdate = 0;
@@ -471,7 +475,10 @@ internal sealed partial class Preview : Window
         if (gameCamera.Position != eye)
             gameCamera.Position = eye;
         if (gameCamera.LookDirection != look)
+        {
             gameCamera.LookDirection = look;
+            clouds.Face(look);
+        }
         if (gameCamera.FieldOfView != fov)
             gameCamera.FieldOfView = fov;
         PresentWaterTint(eye);
