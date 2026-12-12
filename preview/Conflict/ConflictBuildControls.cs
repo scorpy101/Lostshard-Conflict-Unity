@@ -148,6 +148,11 @@ internal sealed partial class Preview
         {
             if (!AtHomestead || PickPlotCell(cursor) is not { } cell)
                 return;
+            if (!remove && expeditionPack.BuildMaterials <= 0)
+            {
+                notice = "No building pieces. Buy a builder's bundle in Order with V.";
+                return;
+            }
             var feet = plot.CellAt(new Point3D(x, world.WalkSurface(x, z) + 0.06, z));
             if (!remove && cell.X == feet.X && cell.Z == feet.Z && cell.Y <= feet.Y + 1)
             {
@@ -156,16 +161,30 @@ internal sealed partial class Preview
             }
             try
             {
+                ConflictPlacement? removed = remove
+                    ? plot.Pieces.Where(piece => piece.Cell == cell).Select(piece => (ConflictPlacement?)piece).FirstOrDefault()
+                    : null;
                 var changed = remove ? plot.TryRemove(cell) : plot.TryPlace(new ConflictPlacement(cell, buildPiece, buildTurn));
                 if (!changed)
                 {
                     notice = remove ? "Remove any piece resting above it first." : "Choose an empty square with a foundation.";
                     return;
                 }
+                var nextMaterials = expeditionPack.BuildMaterials + (remove ? 1 : -1);
+                if (!SaveExpedition(expeditionPack with { BuildMaterials = nextMaterials }))
+                {
+                    if (remove && removed is { } oldPiece)
+                        plot.TryPlace(oldPiece);
+                    else if (!remove)
+                        plot.TryRemove(cell);
+                    RefreshPlot();
+                    notice = "The piece change was rolled back because your supply save failed.";
+                    return;
+                }
                 RefreshPlot();
                 markedBuildCell = null;
                 ShowBuildTarget();
-                notice = remove ? "Piece removed." : "Piece placed.";
+                notice = remove ? "Piece removed and returned to your pack." : $"Piece placed · {expeditionPack.BuildMaterials} left.";
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -220,6 +239,8 @@ internal sealed partial class Preview
                 var editCell = new ConflictCell(-2, 0, -2);
                 var screen = ProjectPlotPoint(plot.Center(editCell) + new Vector3D(0, 0.01, 0));
                 buildPiece = ConflictPiece.Lamp;
+                if (!SaveExpedition(expeditionPack with { BuildMaterials = Math.Max(1, expeditionPack.BuildMaterials) }))
+                    throw new InvalidOperationException("Could not prepare a building supply for the placement check.");
                 if (!buildMode || PickPlotCell(screen) != editCell)
                     throw new InvalidOperationException("The homestead cursor missed the projected grid square.");
                 EditPlot(screen, remove: false);

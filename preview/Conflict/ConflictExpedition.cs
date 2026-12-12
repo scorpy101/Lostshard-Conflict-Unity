@@ -10,9 +10,11 @@ internal sealed partial class Preview
 {
     private sealed partial class ConflictWalk
     {
+        private const int BuilderBundleCost = 4;
+        private const int BuilderBundlePieces = 12;
         private readonly record struct ExpeditionPack(int Gold, bool IronSword,
             float? LostPouchX = null, float? LostPouchZ = null, int LostPouchGold = 0,
-            bool HuntActive = false, bool HuntCompleted = false);
+            bool HuntActive = false, bool HuntCompleted = false, int BuildMaterials = 0);
         private readonly ModelVisual3D hunter = new();
         private readonly ModelVisual3D danger = new() { Content = null };
         private readonly ModelVisual3D lostPouch = new();
@@ -44,8 +46,8 @@ internal sealed partial class Preview
                 if (expeditionSave is not null && File.Exists(expeditionSave))
                 {
                     expeditionPack = JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(expeditionSave));
-                    if (expeditionPack.Gold < 0)
-                        throw new InvalidDataException("Gold cannot be negative.");
+                    if (expeditionPack.Gold < 0 || expeditionPack.LostPouchGold < 0 || expeditionPack.BuildMaterials < 0)
+                        throw new InvalidDataException("Saved gold and building supplies cannot be negative.");
                 }
             }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
@@ -257,6 +259,33 @@ internal sealed partial class Preview
             return false;
         }
 
+        private void BuyBuilderBundle()
+        {
+            var atOrder = world.Sites[0].Distance(x, z) <= 6;
+            var atChaos = world.Sites[^1].Distance(x, z) <= 6;
+            if (!atOrder && !atChaos)
+            {
+                notice = "Builder supplies are sold in Order and Chaos.";
+                return;
+            }
+            if (expeditionPack.Gold < BuilderBundleCost)
+            {
+                notice = $"A builder's bundle costs {BuilderBundleCost} gold.";
+                return;
+            }
+            if (expeditionPack.BuildMaterials > int.MaxValue - BuilderBundlePieces)
+            {
+                notice = "Your construction pack is full.";
+                return;
+            }
+            if (SaveExpedition(expeditionPack with
+                {
+                    Gold = expeditionPack.Gold - BuilderBundleCost,
+                    BuildMaterials = expeditionPack.BuildMaterials + BuilderBundlePieces
+                }))
+                notice = $"Bought {BuilderBundlePieces} construction pieces. Build at Open Homestead with B.";
+        }
+
         private static Model3DGroup ExpeditionLoot()
         {
             var pile = new Shapes(12);
@@ -339,10 +368,37 @@ internal sealed partial class Preview
                     throw new InvalidOperationException("Recovering the death pouch did not restore its gold exactly once.");
                 var order = world.Sites[0];
                 WalkTo(order.X, order.Z + 4);
-                Interact();
-                if (!expeditionPack.IronSword || expeditionPack.Gold != 0 ||
+                BuyBuilderBundle();
+                if (expeditionPack.Gold != RuinExpedition.Bounty - BuilderBundleCost ||
+                    expeditionPack.BuildMaterials != BuilderBundlePieces)
+                    throw new InvalidOperationException("The Order builder's bundle did not convert gold into saved construction supplies.");
+                WalkTo(order.X, order.Z);
+                if (!InteractExpedition() || !expeditionPack.HuntActive)
+                    throw new InvalidOperationException("A completed hunt could not be accepted again.");
+                homeX = expedition.X;
+                homeZ = expedition.Z;
+                WalkTo(homeX, homeZ - 1.8);
+                yaw = 0;
+                UpdateExpedition(3.1, 0.016);
+                WalkTo(homeX + 1.9, homeZ);
+                UpdateExpedition(3.9, 0.016);
+                WalkTo(homeX, homeZ - 1.75);
+                for (var i = 0; i < 3; i++)
+                {
+                    var attack = 4.1 + i * 0.56;
+                    BeginStrike(attack);
+                    UpdateExpedition(attack + 0.18, 0.016);
+                }
+                if (expedition.Phase != RuinPhase.Fallen)
+                    throw new InvalidOperationException("The repeatable contract did not produce a second Cragwolf bounty.");
+                if (!InteractExpedition() || expeditionPack.Gold != RuinExpedition.Bounty * 2 - BuilderBundleCost)
+                    throw new InvalidOperationException("The second hunt reward was not added to carried gold.");
+                WalkTo(order.X, order.Z + 4);
+                InteractExpedition();
+                if (!expeditionPack.IronSword || expeditionPack.Gold != RuinExpedition.Bounty * 2 - BuilderBundleCost - RuinExpedition.UpgradePrice ||
+                    expeditionPack.BuildMaterials != BuilderBundlePieces ||
                     JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(path)) != expeditionPack)
-                    throw new InvalidOperationException("The sword purchase did not persist.");
+                    throw new InvalidOperationException("The supply purchase, repeat hunt, or sword upgrade did not persist together.");
                 var check = new RuinExpedition(0, 0);
                 if (check.Strike(0, -2, MathF.PI, true, 0) || !check.Strike(0, -2, 0, true, 0.6f) ||
                     check.Health > 23)

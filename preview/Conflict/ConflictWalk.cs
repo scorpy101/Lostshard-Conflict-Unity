@@ -161,7 +161,7 @@ internal sealed partial class Preview
             Add("Open seed", AskForSeed);
             Add("Close", Close);
             AddOverlay(Card(options, HorizontalAlignment.Right, VerticalAlignment.Top));
-            var keys = Label("WASD move   ·   Drag to look   ·   Click strike   ·   E interact   ·   F5 view   ·   F6 light", 13, "#F5E4C4");
+            var keys = Label("WASD move   ·   Drag to look   ·   Click strike   ·   E interact   ·   V supplies in Order/Chaos   ·   B build   ·   F5 view", 13, "#F5E4C4");
             keys.Margin = new Thickness(12, 5, 12, 5);
             AddOverlay(Card(keys, HorizontalAlignment.Center, VerticalAlignment.Bottom));
 
@@ -219,6 +219,8 @@ internal sealed partial class Preview
                     night = !night;
                     UpdateLighting();
                 }
+                if (e.Key == Key.V && !e.IsRepeat && !buildMode)
+                    BuyBuilderBundle();
                 if (!e.IsRepeat)
                     BuildKey(e.Key);
             };
@@ -643,7 +645,7 @@ internal sealed partial class Preview
                 status.Text = nextStatus;
             var hunt = expeditionPack.HuntActive ? " · Cragwolf contract" :
                 expeditionPack.HuntCompleted ? " · Contract ready" : " · No contract";
-            var condition = $"Lawful · {expedition.Vitality} HP · {expeditionPack.Gold} gold{hunt}" +
+            var condition = $"Lawful · {expedition.Vitality} HP · {expeditionPack.Gold} gold · Build pieces {expeditionPack.BuildMaterials}{hunt}" +
                 (expeditionPack.IronSword ? " · Iron sword" : "");
             if (expeditionHud.Text != condition)
                 expeditionHud.Text = condition;
