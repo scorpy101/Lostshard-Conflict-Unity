@@ -16,6 +16,7 @@ internal sealed partial class Preview
             test.UpdateLayout();
             try
             {
+                test.CaptureExpedition(directory);
                 string?[] previous = new string?[2];
                 for (var seedIndex = 0; seedIndex < test.settings.Seeds.Length; seedIndex++)
                 {

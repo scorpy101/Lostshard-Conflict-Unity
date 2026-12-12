@@ -16,9 +16,9 @@ Keep Ragdoll, Flame Skull, Lizard, and Ghost. Give each characteristic movement 
 
 ## Build and test in stages
 
-The current Conflict client is an exploration and construction preview. The locomotion pass ties the stride to distance traveled, turns the character into movement, blends stops, and gives the Ghost a quieter drift. The supplied meshes still need production rigs, foot placement on slopes, and readable attack, casting, and hit reactions.
+The first offline expedition connects a Cragwolf fight at Wayside Ruin to an iron sword purchase at Order. A lunge has a visible windup, and the attack checks whether the player is still in its path. Loot must be recovered by hand and carried to town. A defeat sends the player back to Order and empties the carried purse. Progress is saved per seed. The encounter rules live in the shared protocol project so a future host can run the same rules.
 
-For the next gameplay slice, connect one generated region to the existing server rules. Start lawful, leave Order for a PvE encounter, take loot home, and spend it on a gear or plot upgrade. Then verify that a wanted player creates a meaningful PvP decision on the same route. Use the reference image to prioritize one finished outdoor scene with layered foliage, authored terrain and buildings, and lighting that holds up while the camera moves.
+Next, connect the expedition and plot systems to the existing authoritative server and verify lawful defense against a wanted player on the same route. The supplied character meshes still need production rigs, foot placement on slopes, and distinct attack, casting, and hit reactions. Keep the next art pass focused on the road from the village to Wayside Ruin, with layered foliage and lighting that holds up while the camera moves.
 
 1. Compare seed routes in the offline art and world-generation prototype. Cross the creek bridge, check the remote hamlet off the fork, find a sample, take the portal, and build a small homestead.
 2. Extend the offline homestead into server-side generation, persistent worlds, freely placed claims, and structure collision. Preserve older worlds in their original format.

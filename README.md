@@ -15,6 +15,11 @@ change the level using **Page Up/Page Down**, and rotate with **R**. Click to
 place and right-click to remove. The preview saves the homestead per seed.
 Follow the smaller fork beyond the homestead to find a second hamlet before
 the trail rejoins the main road.
+
+For the first offline expedition, follow the road to Wayside Ruin. Face the
+Cragwolf and click to strike. Move aside when it lowers itself to lunge, then
+strike during its recovery. Press **E** by the fallen wolf to recover its gold,
+then return to Order's gate and press **E** to buy an iron sword.
 Use **Open seed** to return to a world created with **New world**. **F3** shows
 frame timing and coordinates, **F7** switches the render distance, and **F8**
 takes the interface out of the view until pressed again.

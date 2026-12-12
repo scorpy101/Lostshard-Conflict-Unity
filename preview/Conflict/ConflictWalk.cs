@@ -65,6 +65,7 @@ internal sealed partial class Preview
         private long chunkAccess;
         private readonly TextBlock status = Label("", 15, "#F5E4C4");
         private readonly TextBlock action = Label("", 15, "#F5E4C4");
+        private readonly TextBlock expeditionHud = Label("", 13, "#DBE5C6");
         private readonly TextBlock frameStats = Label("", 12, "#BAD7DC");
         private readonly List<Border> overlayCards = [];
         private readonly Stopwatch time = Stopwatch.StartNew();
@@ -111,6 +112,13 @@ internal sealed partial class Preview
             view.Children.Add(plotVisual);
             view.Children.Add(buildTarget);
             view.Children.Add(crossings);
+            hunter.Transform = new Transform3DGroup
+            {
+                Children = { hunterShape, new RotateTransform3D(hunterHeading), hunterPosition }
+            };
+            danger.Transform = hunterPosition;
+            view.Children.Add(danger);
+            view.Children.Add(hunter);
             actorModels.Children.Add(actor.Model);
             actorModels.Children.Add(effects.Model);
             actorVisual.Content = actorModels;
@@ -125,6 +133,7 @@ internal sealed partial class Preview
             var info = new StackPanel { Margin = new Thickness(12, 6, 12, 7) };
             info.Children.Add(Label("Lostshard: Conflict", 22, "#F5E4C4"));
             info.Children.Add(status);
+            info.Children.Add(expeditionHud);
             info.Children.Add(action);
             frameStats.Visibility = Visibility.Collapsed;
             info.Children.Add(frameStats);
@@ -149,7 +158,7 @@ internal sealed partial class Preview
             Add("Open seed", AskForSeed);
             Add("Close", Close);
             AddOverlay(Card(options, HorizontalAlignment.Right, VerticalAlignment.Top));
-            var keys = Label("WASD move   ·   Drag to look   ·   1–4 species   ·   F5 view   ·   F6 light   ·   E interact", 13, "#F5E4C4");
+            var keys = Label("WASD move   ·   Drag to look   ·   Click strike   ·   E interact   ·   F5 view   ·   F6 light", 13, "#F5E4C4");
             keys.Margin = new Thickness(12, 5, 12, 5);
             AddOverlay(Card(keys, HorizontalAlignment.Center, VerticalAlignment.Bottom));
 
@@ -164,6 +173,8 @@ internal sealed partial class Preview
             {
                 if (!dragged && dragOrigin.HasValue && buildMode)
                     EditPlot(e.GetPosition(surface), remove: false);
+                else if (!dragged && dragOrigin.HasValue)
+                    BeginStrike(time.Elapsed.TotalSeconds);
                 surface.ReleaseMouseCapture();
             };
             surface.MouseRightButtonUp += (_, e) =>
@@ -177,7 +188,7 @@ internal sealed partial class Preview
                 if (dragOrigin is not { } previous)
                     return;
                 var now = e.GetPosition(surface);
-                if (buildMode && !dragged && (now - buildClickOrigin).Length < 5)
+                if (!dragged && (now - buildClickOrigin).Length < 5)
                     return;
                 dragged = true;
                 yaw += (now.X - previous.X) * 0.007;
@@ -250,6 +261,7 @@ internal sealed partial class Preview
             actor = Character(selected, detail: 24, vividEffects: true);
             effects = new ConflictSpeciesEffects(selected);
             activeSpecies = selected;
+            actor.Hold(expeditionPack.IronSword ? ironSword : null);
             actorModels.Children.Clear();
             actorModels.Children.Add(actor.Model);
             actorModels.Children.Add(effects.Model);
@@ -354,6 +366,7 @@ internal sealed partial class Preview
             mined = false;
             notice = "";
             OpenPlot();
+            OpenExpedition();
             UpdateLighting();
             bridge.Content = ConflictWaterside.Bridge(world);
             var waterside = ConflictWaterside.Mill(world);
@@ -441,6 +454,8 @@ internal sealed partial class Preview
                 if (!plot.Obstructs(candidateX, ground + 0.02, candidateZ))
                     WalkTo(candidateX, candidateZ);
             }
+            if (IsActive)
+                UpdateExpedition(now, dt);
             AdvanceTravelPose(previousX, previousZ, dt);
             PumpChunks();
             Draw(now, travelGait);
@@ -580,10 +595,14 @@ internal sealed partial class Preview
             skinShadow.OffsetX = x - 0.08;
             skinShadow.OffsetY = floor + 0.026;
             skinShadow.OffsetZ = z + 0.07;
-            actorHeading.Angle = (gait > 0.04 && !frontView ? travelFacing : yaw) * 180 / Math.PI;
+            var swingAge = now - swingStarted;
+            var swing = swingAge is >= 0 and < 0.36 ? Math.Sin(swingAge / 0.36 * Math.PI) : 0;
+            actorHeading.Angle = (gait > 0.04 && !frontView && swing == 0 ? travelFacing : yaw) * 180 / Math.PI;
             actorLean.Angle = gait * (activeSpecies == AdventurerSpecies.Ghost ? 2.1 : 5.2);
             // The Ghost drifts over the ground while the other species take weighted steps.
-            actor.Pose(now, activeSpecies == AdventurerSpecies.Ghost ? gait * 0.42 : gait, false, travelStride);
+            actor.Pose(now, activeSpecies == AdventurerSpecies.Ghost ? gait * 0.42 : gait, false, travelStride,
+                directedStroke: swing > 0 ? swing * 1.25 : null);
+            DrawExpedition(now);
             effects.Update(now, gait);
             handheldGlow.Position = new Point3D(x, floor + 1.94, z);
             var heat = 0.90 + Math.Sin(now * 14) * 0.10;
@@ -597,7 +616,9 @@ internal sealed partial class Preview
             if (world.Sites[^1].Distance(x, z) < 75)
                 lava?.Animate(now);
             var target = new Point3D(x, floor + 1.85, z) + forward * 7 + new Vector3D(0, tilt * 10, 0);
-            var eye = new Point3D(x, floor + 2.93, z) - forward * 7.1 - side * 1.85;
+            var fighting = expedition.Phase is RuinPhase.Pursuing or RuinPhase.Windup or RuinPhase.Recovery &&
+                world.Sites[2].Distance(x, z) < 13;
+            var eye = new Point3D(x, floor + 2.93, z) - forward * 7.1 - side * (fighting ? 2.85 : 1.85);
             if (frontView)
             {
                 eye = new Point3D(x, floor + 2.28, z) + forward * 3.45 + side * 0.62;
@@ -617,7 +638,14 @@ internal sealed partial class Preview
             var nextStatus = $"Seed {world.Seed}  ·  {where}  ·  {chunks.Count} chunks";
             if (status.Text != nextStatus)
                 status.Text = nextStatus;
+            var condition = $"Lawful · {expedition.Vitality} HP · {expeditionPack.Gold} gold" +
+                (expeditionPack.IronSword ? " · Iron sword" : "");
+            if (expeditionHud.Text != condition)
+                expeditionHud.Text = condition;
+            expeditionHud.Foreground = Brush(now - playerHit < 0.23 ? "#FFAD98" : "#DBE5C6");
             var prompt = notice;
+            if (prompt.Length == 0 && !buildMode)
+                prompt = ExpeditionPrompt();
             if (prompt.Length == 0 && nearest.Distance(x, z) <= 4)
                 prompt = nearest.Kind switch
                 {
@@ -638,6 +666,8 @@ internal sealed partial class Preview
 
         private void Interact()
         {
+            if (InteractExpedition())
+                return;
             var site = world.Sites.MinBy(point => point.Distance(x, z));
             if (site.Distance(x, z) <= 4 && site.Kind == ConflictSiteKind.Quarry && !mined)
             {

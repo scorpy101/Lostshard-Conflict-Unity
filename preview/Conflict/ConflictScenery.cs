@@ -447,6 +447,34 @@ internal static class ConflictScenery
             case ConflictSiteKind.Ruin:
                 Arch(x, z, 2.55, 2.08, 0.74, dark, separateStones: true);
                 Arch(x + 1.5, z + 3.3, 1.12, 0.96, 0.38, stone, separateStones: true);
+                for (var side = -1; side <= 1; side += 2)
+                {
+                    var buttress = x + side * 3.95;
+                    for (var course = 0; course < 7; course++)
+                    {
+                        var width = 1.24 - course * 0.055;
+                        blocks.Box(buttress - width / 2, y + course * 0.53 - 0.43, z - 1.11 + course * 0.074,
+                            width, 0.50, 1.60, course % 2 == 0 ? "#929180" : "#A39985");
+                    }
+                    Boulder(shapes, x + side * 4.25, world.Height(x + side * 4.25, z - 3.6) - 0.24,
+                        z - 3.6, 1.1, 1.23, side * 1.37, world.Highland, near: true);
+                    var pole = x + side * 3.02;
+                    blocks.Box(pole - 0.52, y + 2.60, z - 0.79, 1.04, 0.081, 0.11, "#795E48");
+                    var a = new Point3D(pole - 0.38, y + 2.57, z - 0.80);
+                    var b = new Point3D(pole + 0.38, y + 2.57, z - 0.80);
+                    var c = new Point3D(pole + 0.32, y + 1.54, z - 0.88);
+                    var d = new Point3D(pole - 0.32, y + 1.62, z - 0.84);
+                    shapes.Quad(a, b, c, d, "#674950");
+                    shapes.Quad(d, c, b, a, "#674950");
+                }
+                for (var slab = 0; slab < 34; slab++)
+                {
+                    var u = x + (world.Sample(slab, 783) - 0.5) * 6.5;
+                    var v = z - 0.65 - world.Sample(slab, 784) * 6.8;
+                    var groundY = world.Height(u, v);
+                    blocks.Box(u - 0.23, groundY - 0.075, v - 0.21, 0.46, 0.13, 0.42,
+                        slab % 3 == 0 ? "#7F806B" : "#A8A28D");
+                }
                 for (var course = 0; course < 6; course++)
                 for (var brick = -7; brick <= 7; brick++)
                 {
@@ -501,7 +529,8 @@ internal static class ConflictScenery
                 mainBuilding = ConflictChaosArt.Build(world, site);
                 break;
         }
-        var result = new Model3DGroup { Children = { blocks.Build(), shapes.Build(), glow.Build(emissive: true) } };
+        var walls = site.Kind == ConflictSiteKind.Ruin ? blocks.Build(color => ConflictMaterials.Surface(color, false)) : blocks.Build();
+        var result = new Model3DGroup { Children = { walls, shapes.Build(), glow.Build(emissive: true) } };
         if (mainBuilding is not null)
             result.Children.Add(mainBuilding);
         result.Freeze();

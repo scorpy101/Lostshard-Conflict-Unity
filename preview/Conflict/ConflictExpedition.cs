@@ -1,0 +1,273 @@
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using System.Windows.Media.Media3D;
+using Lostshard.Protocol;
+
+namespace Lostshard.Preview;
+
+internal sealed partial class Preview
+{
+    private sealed partial class ConflictWalk
+    {
+        private readonly record struct ExpeditionPack(int Gold, bool IronSword);
+        private readonly ModelVisual3D hunter = new();
+        private readonly ModelVisual3D danger = new() { Content = null };
+        private readonly Model3D strikeWarning = WarningRing();
+        private readonly AxisAngleRotation3D hunterHeading = new(new Vector3D(0, 1, 0), 0);
+        private readonly TranslateTransform3D hunterPosition = new();
+        private readonly ScaleTransform3D hunterShape = new();
+        private readonly Model3D wolf = CragwolfModel(windup: false);
+        private readonly Model3D wolfWarning = CragwolfModel(windup: true);
+        private readonly Model3D ironSword = SwordModel();
+        private readonly Model3D wolfLoot = ExpeditionLoot();
+        private RuinExpedition expedition = null!;
+        private ExpeditionPack expeditionPack;
+        private string? expeditionSave;
+        private bool lootCollected, expeditionReadFailed;
+        private double swingStarted = double.NegativeInfinity, hitAt, wolfHit, playerHit;
+        private bool swingPending;
+
+        private void OpenExpedition()
+        {
+            expeditionSave = capturing ? null : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LostshardConflict",
+                "expeditions-v1", world.Seed.ToString(CultureInfo.InvariantCulture) + ".json");
+            expeditionPack = default;
+            expeditionReadFailed = false;
+            try
+            {
+                if (expeditionSave is not null && File.Exists(expeditionSave))
+                {
+                    expeditionPack = JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(expeditionSave));
+                    if (expeditionPack.Gold < 0)
+                        throw new InvalidDataException("Gold cannot be negative.");
+                }
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+            {
+                expeditionPack = default;
+                expeditionReadFailed = true;
+                notice = "This world's expedition save could not be read.";
+            }
+            actor.Hold(expeditionPack.IronSword ? ironSword : null);
+            RestartExpedition();
+        }
+
+        private void RestartExpedition()
+        {
+            var ruin = world.Sites[2];
+            expedition = new RuinExpedition((float)ruin.X, (float)(ruin.Z - 3.4));
+            lootCollected = swingPending = false;
+            swingStarted = wolfHit = playerHit = double.NegativeInfinity;
+            hunter.Content = null;
+            danger.Content = null;
+        }
+
+        private bool SaveExpedition(ExpeditionPack next)
+        {
+            if (expeditionReadFailed)
+            {
+                notice = "This world's expedition save is unavailable.";
+                return false;
+            }
+            if (expeditionSave is not null)
+            {
+                var staging = expeditionSave + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(expeditionSave)!);
+                    File.WriteAllText(staging, JsonSerializer.Serialize(next));
+                    File.Move(staging, expeditionSave, overwrite: true);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    notice = "Could not save expedition progress.";
+                    return false;
+                }
+                finally
+                {
+                    try { File.Delete(staging); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+            expeditionPack = next;
+            return true;
+        }
+
+        private void BeginStrike(double now)
+        {
+            if (now - swingStarted < 0.49)
+                return;
+            swingStarted = now;
+            hitAt = now + 0.16;
+            swingPending = true;
+        }
+
+        private void UpdateExpedition(double now, double dt)
+        {
+            if (swingPending && now >= hitAt)
+            {
+                swingPending = false;
+                if (expedition.Strike((float)x, (float)z, (float)yaw, expeditionPack.IronSword, (float)now))
+                    wolfHit = now;
+            }
+            if (expedition.Tick((float)x, (float)z, (float)dt, (float)now))
+                playerHit = now;
+            if (expedition.Vitality == 0)
+            {
+                var order = world.Sites[0];
+                var lost = SaveExpedition(expeditionPack with { Gold = 0 });
+                WalkTo(world.Road(order.Z + 7), order.Z + 7);
+                RestartExpedition();
+                notice = lost ? "You fell and returned to Order. Your carried gold was lost." :
+                    "You returned to Order. The game could not save the gold loss.";
+            }
+        }
+
+        private void DrawExpedition(double now)
+        {
+            var dx = x - expedition.X;
+            var dz = z - expedition.Z;
+            var model = dx * dx + dz * dz > 40 * 40 ? null : expedition.Phase switch
+            {
+                RuinPhase.Fallen => lootCollected ? null : wolfLoot,
+                RuinPhase.Windup => wolfWarning,
+                _ => now - wolfHit < 0.15 ? wolfWarning : wolf
+            };
+            if (!ReferenceEquals(hunter.Content, model))
+                hunter.Content = model;
+            var warning = model is not null && expedition.Phase == RuinPhase.Windup ? strikeWarning : null;
+            if (!ReferenceEquals(danger.Content, warning))
+                danger.Content = warning;
+            if (model is null)
+                return;
+            var foot = world.WalkSurface(expedition.X, expedition.Z);
+            hunterPosition.OffsetX = expedition.X;
+            hunterPosition.OffsetY = foot + (expedition.Phase == RuinPhase.Pursuing ? Math.Abs(Math.Sin(now * 13)) * 0.08 : 0);
+            hunterPosition.OffsetZ = expedition.Z;
+            hunterHeading.Angle = expedition.Heading * 180 / Math.PI;
+            hunterShape.ScaleY = now - wolfHit < 0.15 && expedition.Phase != RuinPhase.Fallen ? 0.85 : 1;
+        }
+
+        private string ExpeditionPrompt()
+        {
+            if (expeditionReadFailed)
+                return "";
+            if (world.Sites[0].Distance(x, z) <= 6 && !expeditionPack.IronSword && expeditionPack.Gold >= RuinExpedition.UpgradePrice)
+                return $"E · Buy iron sword for {RuinExpedition.UpgradePrice} gold";
+            if (!lootCollected && expedition.LootInReach((float)x, (float)z))
+                return "E · Recover the Cragwolf bounty";
+            if (world.Sites[2].Distance(x, z) < 14 && expedition.Phase != RuinPhase.Fallen)
+                return expedition.Phase == RuinPhase.Windup ? "Cragwolf is about to lunge. Move aside." :
+                    $"Cragwolf {expedition.Health} HP · Left click to strike";
+            return "";
+        }
+
+        private bool InteractExpedition()
+        {
+            if (!lootCollected && expedition.LootInReach((float)x, (float)z))
+            {
+                var gold = expeditionPack.Gold;
+                if (gold > int.MaxValue - RuinExpedition.Bounty)
+                    notice = "Your gold pouch is full.";
+                else if (SaveExpedition(expeditionPack with { Gold = gold + RuinExpedition.Bounty }))
+                {
+                    lootCollected = true;
+                    notice = $"Recovered {RuinExpedition.Bounty} gold. Return to Order for an iron sword.";
+                }
+                return true;
+            }
+            if (world.Sites[0].Distance(x, z) > 6 || expeditionPack.IronSword || expeditionPack.Gold < RuinExpedition.UpgradePrice)
+                return false;
+            if (SaveExpedition(new ExpeditionPack(expeditionPack.Gold - RuinExpedition.UpgradePrice, true)))
+            {
+                actor.Hold(ironSword);
+                notice = "Iron sword equipped.";
+            }
+            return true;
+        }
+
+        private static Model3DGroup ExpeditionLoot()
+        {
+            var pile = new Shapes(12);
+            pile.Rounded(0, 0.02, 0, 0.31, 0.34, 0.25, "#9C6F4C", 12);
+            for (var i = 0; i < 5; i++)
+                pile.Ellipsoid(-0.24 + i * 0.11, 0.065 + i % 2 * 0.025,
+                    -0.18 - i % 3 * 0.032, 0.087, 0.028, 0.078, "#F2BD62", 10);
+            return pile.Build();
+        }
+
+        private static Model3DGroup WarningRing()
+        {
+            var shapes = new Shapes();
+            for (var step = 0; step < 32; step++)
+            {
+                var a = step * Math.Tau / 32;
+                var b = (step + 0.72) * Math.Tau / 32;
+                shapes.Quad(At(a, 1.16), At(b, 1.16), At(b, 1.24), At(a, 1.24), "#E8A258");
+            }
+            return shapes.Build(emissive: true);
+            static Point3D At(double angle, double radius) => new(Math.Cos(angle) * radius, 0.065, Math.Sin(angle) * radius);
+        }
+
+        private void CaptureExpedition(string directory)
+        {
+            ChangeSeed(settings.Seeds[0]);
+            var path = Path.Combine(Path.GetTempPath(), "Conflict-expedition-" + Guid.NewGuid().ToString("N") + ".json");
+            expeditionSave = path;
+            try
+            {
+                var homeX = expedition.X;
+                var homeZ = expedition.Z;
+                WalkTo(homeX, homeZ - 1.8);
+                FillChunks(int.MaxValue);
+                yaw = 0;
+                UpdateExpedition(0, 0.016);
+                if (expedition.Phase != RuinPhase.Windup)
+                    throw new InvalidOperationException("Cragwolf did not telegraph its lunge.");
+                Draw(0.4, 0);
+                WriteFrame(directory, "ruin-windup");
+                WalkTo(homeX + 1.9, homeZ);
+                UpdateExpedition(0.8, 0.016);
+                if (expedition.Vitality != RuinExpedition.MaxVitality || expedition.Phase != RuinPhase.Recovery)
+                    throw new InvalidOperationException("Moving aside did not avoid the lunge.");
+                WalkTo(homeX, homeZ - 1.75);
+                BeginStrike(1.0);
+                UpdateExpedition(1.08, 0.016);
+                if (expedition.Health != HuntRules.MaxHealth(CreatureKind.Cragwolf))
+                    throw new InvalidOperationException("The strike landed before its active frame.");
+                for (var i = 0; i < 3; i++)
+                {
+                    var attack = 1.0 + i * 0.56;
+                    BeginStrike(attack);
+                    UpdateExpedition(attack + 0.18, 0.016);
+                }
+                if (expedition.Phase != RuinPhase.Fallen || expeditionPack.Gold != 0)
+                    throw new InvalidOperationException("The wolf defeat did not leave recoverable loot.");
+                Interact();
+                Interact();
+                if (expeditionPack.Gold != RuinExpedition.Bounty)
+                    throw new InvalidOperationException("The bounty could not be collected once.");
+                Draw(2.6, 0);
+                WriteFrame(directory, "ruin-bounty");
+                var order = world.Sites[0];
+                WalkTo(order.X, order.Z + 4);
+                Interact();
+                if (!expeditionPack.IronSword || expeditionPack.Gold != 0 ||
+                    JsonSerializer.Deserialize<ExpeditionPack>(File.ReadAllText(path)) != expeditionPack)
+                    throw new InvalidOperationException("The sword purchase did not persist.");
+                var check = new RuinExpedition(0, 0);
+                if (check.Strike(0, -2, MathF.PI, true, 0) || !check.Strike(0, -2, 0, true, 0.6f) ||
+                    check.Health > 23)
+                    throw new InvalidOperationException("The aim check or the sword damage was inconsistent.");
+            }
+            finally
+            {
+                expeditionSave = null;
+                File.Delete(path);
+            }
+        }
+    }
+}
