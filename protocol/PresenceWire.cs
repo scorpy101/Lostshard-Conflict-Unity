@@ -47,7 +47,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
     VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
-    Gate1, Gate2, Gate3, LearnGate, UseGate }
+    Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -63,7 +63,8 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     ItemDropped, NothingToDrop, DropNeedsGround, TooManyDrops, VendorGoodsListed, VendorGoodsBought,
     VendorGoodsMissing, VendorShelvesFull, BleedStarted, Bleeding, FistStun, Stunned, ArrowPierced, ArrowPushed,
     GateLearned, GateLocked, GateNeedsMagery, GateNeedsReagents, GateCasting, GateOpened,
-    GateCooldown, GateBlocked, GateTraversed, GateMissing }
+    GateCooldown, GateBlocked, GateTraversed, GateMissing, ContractAccepted, ContractReady, ContractPaid,
+    ContractAlreadyActive, ContractNeedsLoot, BuilderBundleBought, NeedCarriedGold }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default, string SkillReply = "");
@@ -182,7 +183,8 @@ public static class PresenceWire
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(74)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(78))), (header[60] & 2) != 0),
             new HuntStatus(header[83], header[84], header[85] != 0, header[86] != 0, header[120], header[201],
-                (header[202] & 1) != 0, header[208], (header[202] & 4) != 0, header[GateOffset], (header[202] & 16) != 0),
+                (header[202] & 1) != 0, header[208], (header[202] & 4) != 0, header[GateOffset], (header[202] & 16) != 0,
+                (HuntContractStage)((header[202] >> 5) & 3)),
             new ClanStatus((ClanRole)header[87], ClanRules.ReadName(header.AsSpan(88, 16)),
                 ClanRules.ReadName(header.AsSpan(104, 16)), new Guid(header.AsSpan(180, 16)), header[121],
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(122))),
@@ -302,7 +304,8 @@ public static class PresenceWire
         response[207] = survival.NearCampfire ? (byte)1 : (byte)0;
         response[201] = status.Hunt.LightScrolls;
         response[202] = (byte)((status.Hunt.KnowsLight ? 1 : 0) | (status.HasLight ? 2 : 0) |
-            (status.Hunt.KnowsScreech ? 4 : 0) | (status.HasScreech ? 8 : 0) | (status.Hunt.KnowsGate ? 16 : 0));
+            (status.Hunt.KnowsScreech ? 4 : 0) | (status.HasScreech ? 8 : 0) | (status.Hunt.KnowsGate ? 16 : 0) |
+            (int)status.Hunt.Contract << 5);
         response[208] = status.Hunt.ScreechScrolls;
         response[209] = survival.Stew;
         response[55] = (byte)((survival.NearWorkbench ? 1 : 0) | (byte)survival.Armor << 1);

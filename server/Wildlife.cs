@@ -67,7 +67,7 @@ internal sealed partial class PresenceRoster
             }
 
             fighter.Notice = construction.RewardHunt(fighter.PublicId, fallen.Kind, fallen.LightScroll);
-            if (fighter.Notice == CombatNotice.LootedCreature)
+            if (fighter.Notice is CombatNotice.LootedCreature or CombatNotice.ContractReady)
             {
                 fallen.Mode = CreatureMode.Hidden;
                 fallen.TransitionAt = now + 35_000;

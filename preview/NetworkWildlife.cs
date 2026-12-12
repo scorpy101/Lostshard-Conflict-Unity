@@ -29,6 +29,8 @@ internal sealed partial class Preview
         Visibility = Visibility.Collapsed
     };
     private HuntStatus huntStatus;
+    private static readonly MapLandmark BriarbackWaypoint =
+        new("Briarback hunting grounds", HuntRules.MeadowBriarX, HuntRules.MeadowBriarZ, "#F9D69B");
 
     private void ClearWildlife()
     {
@@ -44,7 +46,20 @@ internal sealed partial class Preview
             status.LightScrolls != huntStatus.LightScrolls || status.KnowsLight != huntStatus.KnowsLight ||
             status.ScreechScrolls != huntStatus.ScreechScrolls || status.KnowsScreech != huntStatus.KnowsScreech ||
             status.GateScrolls != huntStatus.GateScrolls || status.KnowsGate != huntStatus.KnowsGate;
+        var priorContract = huntStatus.Contract;
         huntStatus = status;
+        if (priorContract != status.Contract)
+        {
+            if (status.Contract == HuntContractStage.ReadyToTurnIn && markedDestination == BriarbackWaypoint)
+            {
+                foreach (var vendor in OrderVendors.All)
+                    if (vendor.Trade == OrderTrade.Equipment)
+                        markedDestination = new MapLandmark("Chuck · contract turn-in", vendor.X, vendor.Z, "#F9D69B");
+            }
+            else if (status.Contract == HuntContractStage.Available && markedDestination?.Name == "Chuck · contract turn-in")
+                markedDestination = null;
+            RefreshWaypoint();
+        }
         if (refresh || hotbarChanged)
             RefreshHotbar();
         if ((refresh || hotbarChanged) && travelMenu && spellbookPage)
@@ -112,11 +127,19 @@ internal sealed partial class Preview
         var spell = huntStatus.KnowsMend ? $"Mend petals {huntStatus.Petals} • /spells" : "Firebolt • /cast or bind to a stick";
         var service = CanOfferBerries() ? "E  Offer berries" : ChaosPrompt() ??
             (bankStatus.AtBank ? "E  Open bank" : marketStatus.Kind == MarketKind.Hub ? "E  Browse market" : null);
-        huntHud.Text = service ?? (huntStatus.LootInReach ? "E Loot creature" :
+        var interaction = service ?? (huntStatus.LootInReach ? "E Loot creature" :
             target.State.Health == 0 ? spell :
             $"{CreatureName(target.State.Kind)}  {target.State.Health}/{HuntRules.MaxHealth(target.State.Kind)}" +
             (target.State.Mode == CreatureMode.Windup ? "  •  Windup" : "") + $"\n{spell}");
-        huntHud.Visibility = service is not null || huntStatus.LootInReach || target.State.Mode == CreatureMode.Windup
+        var contract = huntStatus.Contract switch
+        {
+            HuntContractStage.Hunting => "Contract · Recover Briarback loot",
+            HuntContractStage.ReadyToTurnIn => "Contract · Return to Chuck in Order",
+            _ => null
+        };
+        var showInteraction = service is not null || huntStatus.LootInReach || target.State.Mode == CreatureMode.Windup;
+        huntHud.Text = contract is null ? interaction : showInteraction ? $"{interaction}\n{contract}" : contract;
+        huntHud.Visibility = showInteraction || contract is not null
             ? Visibility.Visible : Visibility.Collapsed;
     }
 

@@ -2,6 +2,12 @@
 
 The game uses C# and the .NET 10 SDK on Windows. JSON holds the settings you’ll tune often. C# handles generation, interaction, and visuals.
 
+## Order's Briarback contract
+
+In the normal game, visit Chuck at Order's market and press E. Accept the Briarback contract and select **Mark hunting grounds** for a waypoint to the western meadow. Defeat a Briarback and recover the drop. Chuck pays 6 carried gold when you return and turn it in. You can repeat the hunt.
+
+Chuck and Marvin's shop in Chaos sell 12 building planks for 4 carried gold. The planks go to the normal inventory and can be assigned to any hotbar slot. The pack must have room for the whole bundle. These are starter prices for playtesting. Use a matching Conflict client and server for this build.
+
 | What to change | File |
 |---|---|
 | Seeds, village names, world boundary, road width, colors, and streaming ranges | [world.json](preview/Conflict/world.json) |

@@ -63,6 +63,10 @@ internal sealed partial class Preview
         controls.Children.Add(Label(title, 23, "#F2E2B4"));
         controls.Children.Add(Label($"Bank gold {travelStatus.BankGold}   •   Rune dust {travelStatus.RuneDust}",
             14, "#CDE4D9"));
+        var builders = marketStatus.Kind == MarketKind.Hub &&
+            (vendor?.Trade == OrderTrade.Equipment || AtChaosMarket());
+        if (builders)
+            controls.Children.Add(Label($"Carried gold {bankStatus.CarriedGold}", 13, "#CDE4D9"));
         switch (marketStatus.Kind)
         {
             case MarketKind.Hub when vendor is { } merchant:
@@ -103,6 +107,30 @@ internal sealed partial class Preview
                 break;
         }
 
+        if (builders)
+            AddInventoryAction(controls, $"Buy {HuntRules.BuilderBundlePieces} planks · {HuntRules.BuilderBundleGold} carried gold",
+                () => MarketAction(CombatIntent.BuyBuilderBundle));
+        if (vendor?.Trade == OrderTrade.Equipment)
+        {
+            controls.Children.Add(Label("Briarback contract", 16, "#F2E2B4"));
+            if (huntStatus.Contract == HuntContractStage.ReadyToTurnIn)
+                AddInventoryAction(controls, $"Turn in contract · {HuntRules.BriarbackContractGold} gold",
+                    () => MarketAction(CombatIntent.TurnInBriarbackContract));
+            else if (huntStatus.Contract == HuntContractStage.Hunting)
+            {
+                controls.Children.Add(Label("Defeat and loot a Briarback.", 13, "#E8F3EF"));
+                AddInventoryAction(controls, "Mark hunting grounds", () =>
+                {
+                    markedDestination = BriarbackWaypoint;
+                    ToggleInventory();
+                    RefreshWaypoint();
+                });
+            }
+            else
+                AddInventoryAction(controls, $"Accept hunt · {HuntRules.BriarbackContractGold} gold reward",
+                    () => MarketAction(CombatIntent.AcceptBriarbackContract));
+        }
+
         var notice = Label(marketNotice, 13, "#FFD597");
         notice.TextWrapping = TextWrapping.Wrap;
         controls.Children.Add(notice);
@@ -112,6 +140,8 @@ internal sealed partial class Preview
             UpdateInventory();
         });
         inventoryPanel.Child = controls;
+
+        bool AtChaosMarket() => marketStatus.X == ChaosHall.MagicShop.X && marketStatus.Z == ChaosHall.MagicShop.Z;
     }
 
     private void DrawVendorShelves(Panel panel, bool owner)
@@ -219,6 +249,12 @@ internal sealed partial class Preview
             CombatNotice.VendorStockReturned => "Unsold stock returned to your pack.",
             CombatNotice.VendorPriceSet => "New price saved.",
             CombatNotice.TownPurchase => "Purchase complete. The item is in your pack.",
+            CombatNotice.ContractAccepted => "Contract accepted. Recover the loot from a Briarback.",
+            CombatNotice.ContractPaid => "Contract paid. The gold is in your pack.",
+            CombatNotice.ContractAlreadyActive => "You already have this contract.",
+            CombatNotice.ContractNeedsLoot => "Recover a Briarback’s loot before turning this in.",
+            CombatNotice.BuilderBundleBought => "Building planks added to your pack.",
+            CombatNotice.NeedCarriedGold => "This bundle requires carried gold.",
             CombatNotice.VendorBought => "Purchase complete. Rune dust added to your pack.",
             CombatNotice.VendorGoodsBought => "Purchase complete. The item is in your pack.",
             CombatNotice.VendorGoodsListed => "Stock listed. Sales go directly to your bank.",

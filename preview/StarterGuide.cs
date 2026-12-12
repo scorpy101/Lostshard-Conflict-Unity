@@ -39,6 +39,10 @@ internal sealed partial class Preview
     {
         if (position.Y >= OrderWelcomeHall.UpperFloor - 0.35 && OrderWelcomeHall.Approach(position.X, position.Y, position.Z))
             return "M  Map  |  Take the front stairs down to Order";
+        if (huntStatus.Contract == HuntContractStage.ReadyToTurnIn)
+            return "Visit Chuck in Order to turn in your hunt and buy building supplies";
+        if (huntStatus.Contract == HuntContractStage.Available && TownLayout.InBlue(position.X, position.Z))
+            return "Visit Chuck at Order’s market for a hunt or building supplies";
         var pack = survivalStatus;
         if (TimberInReach)
             return "E  Collect the fallen timber";

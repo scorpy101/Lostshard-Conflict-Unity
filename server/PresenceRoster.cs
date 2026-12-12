@@ -249,7 +249,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 ProcessSurvival(fighter, intent, now, text);
             return;
         }
-        if (intent is >= CombatIntent.VendorList and <= CombatIntent.ShopBuy or >= CombatIntent.BuyRuneDust and <= CombatIntent.BuyStew)
+        if (intent is >= CombatIntent.VendorList and <= CombatIntent.ShopBuy or >= CombatIntent.BuyRuneDust and <= CombatIntent.BuyStew
+            or CombatIntent.AcceptBriarbackContract or CombatIntent.TurnInBriarbackContract or CombatIntent.BuyBuilderBundle)
         {
             if (fighter.CastAt == 0 && fighter.Recall is null)
                 fighter.Notice = construction.Trade(fighter.PublicId, Location(fighter.Pose), intent);

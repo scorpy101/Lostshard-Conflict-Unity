@@ -18,6 +18,16 @@ internal sealed partial class ConstructionStore
         {
             var (market, owner) = GetMarket(player, location);
             var buyer = Profile(player);
+            if (intent is CombatIntent.AcceptBriarbackContract or CombatIntent.TurnInBriarbackContract or CombatIntent.BuyBuilderBundle)
+            {
+                if (market.Kind != MarketKind.Hub)
+                    return CombatNotice.VendorNoOffer;
+                var orderEquipment = OrderVendors.AtMarker(market.X, market.Z)?.Trade == OrderTrade.Equipment;
+                if (intent == CombatIntent.BuyBuilderBundle)
+                    return orderEquipment || (market.X == ChaosHall.MagicShop.X && market.Z == ChaosHall.MagicShop.Z)
+                        ? BuyBuilderBundle(buyer) : CombatNotice.VendorNoOffer;
+                return orderEquipment ? TradeHuntContract(buyer, intent) : CombatNotice.VendorNoOffer;
+            }
             if (intent is >= CombatIntent.VendorList and <= CombatIntent.VendorPrice20)
             {
                 if (market.Kind != MarketKind.OwnPlot)

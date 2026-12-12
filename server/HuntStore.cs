@@ -29,7 +29,7 @@ internal sealed partial class ConstructionStore
             var profile = Profile(player);
             return new HuntStatus(profile.MendScrolls, profile.Petals, profile.KnowsMend, lootInReach, profile.Feathers,
                 profile.LightScrolls, profile.KnowsLight, profile.ScreechScrolls, profile.KnowsScreech,
-                profile.GateScrolls, profile.KnowsGate);
+                profile.GateScrolls, profile.KnowsGate, profile.BriarbackContract);
         }
     }
 
@@ -72,6 +72,7 @@ internal sealed partial class ConstructionStore
             var scroll = kind == CreatureKind.Emberwisp && !profile.KnowsMend && profile.MendScrolls == 0;
             var gateScroll = kind == CreatureKind.Emberwisp && profile.GateScrolls < byte.MaxValue &&
                 Random.Shared.NextDouble() < 0.05;
+            var contractReady = kind == CreatureKind.Briarback && profile.BriarbackContract == HuntContractStage.Hunting;
             return ReplaceProfile(profile with
             {
                 CarriedGold = profile.CarriedGold + gold,
@@ -82,10 +83,46 @@ internal sealed partial class ConstructionStore
                 ScreechScrolls = (byte)(profile.ScreechScrolls + (screech ? 1 : 0)),
                 GateScrolls = (byte)(profile.GateScrolls + (gateScroll ? 1 : 0)),
                 Feathers = (byte)Math.Min(40, profile.Feathers + 1),
+                BriarbackContract = contractReady ? HuntContractStage.ReadyToTurnIn : profile.BriarbackContract,
                 Survival = kind == CreatureKind.Briarback
                     ? pack with { RawMeat = (byte)Math.Min(MaterialLimit, pack.RawMeat + 2) } : profile.Survival
-            }) ? CombatNotice.LootedCreature : CombatNotice.TravelSaveFailed;
+            }) ? (contractReady ? CombatNotice.ContractReady : CombatNotice.LootedCreature) : CombatNotice.TravelSaveFailed;
         }
+    }
+
+    private CombatNotice TradeHuntContract(TravelProfile profile, CombatIntent intent)
+    {
+        if (intent == CombatIntent.AcceptBriarbackContract)
+        {
+            if (profile.BriarbackContract != HuntContractStage.Available)
+                return CombatNotice.ContractAlreadyActive;
+            return ReplaceProfile(profile with { BriarbackContract = HuntContractStage.Hunting })
+                ? CombatNotice.ContractAccepted : CombatNotice.TravelSaveFailed;
+        }
+
+        if (profile.BriarbackContract != HuntContractStage.ReadyToTurnIn)
+            return CombatNotice.ContractNeedsLoot;
+        if (profile.CarriedGold > int.MaxValue - HuntRules.BriarbackContractGold)
+            return CombatNotice.PackFull;
+        return ReplaceProfile(profile with
+        {
+            BriarbackContract = HuntContractStage.Available,
+            CarriedGold = profile.CarriedGold + HuntRules.BriarbackContractGold
+        }) ? CombatNotice.ContractPaid : CombatNotice.TravelSaveFailed;
+    }
+
+    private CombatNotice BuyBuilderBundle(TravelProfile profile)
+    {
+        if (profile.CarriedGold < HuntRules.BuilderBundleGold)
+            return CombatNotice.NeedCarriedGold;
+        var pack = profile.Survival ?? EmptyPack;
+        if (pack.TimberBlocks > MaterialLimit - HuntRules.BuilderBundlePieces)
+            return CombatNotice.VendorNoSpace;
+        return ReplaceProfile(profile with
+        {
+            CarriedGold = profile.CarriedGold - HuntRules.BuilderBundleGold,
+            Survival = pack with { TimberBlocks = (byte)(pack.TimberBlocks + HuntRules.BuilderBundlePieces) }
+        }) ? CombatNotice.BuilderBundleBought : CombatNotice.TravelSaveFailed;
     }
 
     public CombatNotice LearnLight(Guid player)

@@ -94,6 +94,11 @@ internal sealed partial class Preview : Window
             preview.CaptureOrderMarket(marketDirectory);
             return;
         }
+        if (args is ["--capture-hunt-contract", var contractDirectory])
+        {
+            preview.CaptureHuntContract(contractDirectory);
+            return;
+        }
         if (args is ["--capture-justice", var justiceDirectory])
         {
             preview.CaptureJustice(justiceDirectory);

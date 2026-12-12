@@ -2,13 +2,14 @@ namespace Lostshard.Protocol;
 
 public enum CreatureKind : byte { Briarback, Emberwisp, MeadowHare, Fieldhen, Cragwolf }
 public enum CreatureMode : byte { Idle, Moving, Windup, Strike, Recover, Dropped, Hidden, Companion, Following }
+public enum HuntContractStage : byte { Available, Hunting, ReadyToTurnIn }
 
 public readonly record struct CreaturePose(byte Id, CreatureKind Kind, CreatureMode Mode, byte Health,
     float X, float Y, float Z, float Yaw);
 
 public readonly record struct HuntStatus(byte MendScrolls, byte Petals, bool KnowsMend, bool LootInReach,
     byte Feathers, byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false,
-    byte GateScrolls = 0, bool KnowsGate = false);
+    byte GateScrolls = 0, bool KnowsGate = false, HuntContractStage Contract = HuntContractStage.Available);
 
 public static class HuntRules
 {
@@ -17,6 +18,8 @@ public static class HuntRules
     public const float CreatureScale = 0.88f;
     public const float MeadowBriarX = -16.4f, MeadowBriarZ = -5.4f;
     public const float AshWispX = 46.5f, AshWispZ = -30.3f;
+    public const int BriarbackContractGold = 6;
+    public const int BuilderBundleGold = 4, BuilderBundlePieces = 12;
 
     public static bool IsPassive(CreatureKind kind) => kind is CreatureKind.MeadowHare or CreatureKind.Fieldhen;
 
