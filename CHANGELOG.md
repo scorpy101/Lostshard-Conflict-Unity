@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_01-10-30.778
+
+- `~` Meadows now grow in patches with bent blades and small petaled flowers. Growth thins on Chaos ash and stays clear of seeded trails and excavated ground. [ART-07]
+
 ## Playtest-2026-12-13_01-08-51.134
 
 - Rebuilt the existing game.

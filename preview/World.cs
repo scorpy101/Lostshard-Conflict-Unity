@@ -236,11 +236,10 @@ internal sealed partial class Preview
     private void AddMeadowDetails(Shapes model, int chunkX, int chunkZ, bool pristine, WildernessTrails trails)
     {
         var random = new Random(unchecked(chunkX * 73856093 ^ chunkZ * 19349663));
-        for (var patch = 0; patch < 36; patch++)
+        for (var patch = 0; patch < 49; patch++)
         {
             var x = (chunkX + random.NextDouble()) * ChunkSize;
             var z = (chunkZ + random.NextDouble()) * ChunkSize;
-            var flowering = random.Next(5) == 0;
             if (Math.Abs(z - River(x)) < 2.8 || TownLayout.Reserved(x, z, 0.45) ||
                 TownLayout.Paving(x, z) is not null ||
                 (z < 16 && Math.Abs(x - (2.6 + Math.Sin(z * 0.13) * 2)) < 1.25))
@@ -254,22 +253,48 @@ internal sealed partial class Preview
 
             var y = TerrainHeight(x, z);
             var ash = ChaosHighlands.AshCover(x, z);
-            for (var blade = 0; blade < 6; blade++)
+            var meadow = Math.Sin(x * 0.74 + z * 0.58) * Math.Cos(z * 0.49);
+            var density = meadow * 0.23 + 0.70;
+            if (random.NextDouble() > density || ash > 0.65 && meadow < 0.35)
+                continue;
+            var petal = meadow < 0.32 ? "#F2E7CA" : "#A98BC6";
+            var flowering = ash < 0.40 && meadow > 0.07 && random.Next(3) == 0;
+            var wind = random.NextDouble() * Math.Tau;
+            for (var blade = 0; blade < 4; blade++)
             {
-                var angle = Math.Tau * blade / 6;
-                var spread = 0.10 + random.NextDouble() * 0.16;
+                var angle = wind + Math.Tau * blade / 4;
+                var spread = 0.13 + random.NextDouble() * 0.13;
                 var dx = Math.Cos(angle) * spread;
                 var dz = Math.Sin(angle) * spread;
-                var point = new Point3D(x + dx * 0.32, y - 0.045, z + dz * 0.32);
-                var across = new Vector3D(-dz, 0, dx) * 0.13;
-                var tip = new Point3D(x + dx, y + 0.12 + random.NextDouble() * 0.24, z + dz);
-                var color = ash > 0.40 ? blade % 2 == 0 ? "#62664D" : "#868474"
-                    : blade % 2 == 0 ? "#75813D" : "#AAA453";
-                model.Triangle(point - across, point + across, tip, color);
-                model.Triangle(point + across, point - across, tip, color);
-                if (flowering && blade % 2 == 0)
-                    model.Ellipsoid(tip.X, tip.Y, tip.Z, 0.055, 0.035, 0.055, blade == 2 ? "#B498C4" : "#EEE3BD", 6);
+                var height = 0.16 + random.NextDouble() * 0.22;
+                var root = new Point3D(x + dx * 0.20, y - 0.034, z + dz * 0.20);
+                var across = new Vector3D(-dz, 0, dx) * 0.11;
+                var bend = root + new Vector3D(dx * 0.28, height * 0.57, dz * 0.28);
+                var tip = root + new Vector3D(dx * 0.92, height, dz * 0.92);
+                var color = ash > 0.40 ? "#777660" : blade % 2 == 0 ? "#7F8E43" : "#A5A455";
+                var edge = across * 0.52;
+                model.Quad(root - across, root + across, bend + edge, bend - edge, color);
+                model.Quad(bend - edge, bend + edge, root + across, root - across, color);
+                model.Triangle(bend - edge, bend + edge, tip, color);
+                model.Triangle(bend + edge, bend - edge, tip, color);
+                if (flowering && blade is 0 or 3)
+                    MeadowFlower(tip, petal, angle);
             }
+        }
+
+        void MeadowFlower(Point3D center, string petal, double turn)
+        {
+            var lift = new Vector3D(0, 0.018, 0);
+            for (var leaf = 0; leaf < 5; leaf++)
+            {
+                var angle = turn + leaf * Math.Tau / 5;
+                var stem = new Vector3D(Math.Cos(angle), 0, Math.Sin(angle));
+                var cross = new Vector3D(-stem.Z, 0, stem.X) * 0.018;
+                var edge = center + stem * 0.061 + lift;
+                var near = center + stem * 0.027;
+                model.Quad(center, near + cross, edge, near - cross, petal);
+            }
+            model.Form(center.X, center.Y + 0.007, center.Z, 0.022, 0.021, 0.022, "#CF9E45", 5);
         }
     }
 
