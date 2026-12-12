@@ -11,7 +11,8 @@ internal sealed partial class Preview
     private sealed partial class ConflictWalk
     {
         private readonly record struct ExpeditionPack(int Gold, bool IronSword,
-            float? LostPouchX = null, float? LostPouchZ = null, int LostPouchGold = 0);
+            float? LostPouchX = null, float? LostPouchZ = null, int LostPouchGold = 0,
+            bool HuntActive = false, bool HuntCompleted = false);
         private readonly ModelVisual3D hunter = new();
         private readonly ModelVisual3D danger = new() { Content = null };
         private readonly ModelVisual3D lostPouch = new();
@@ -111,6 +112,8 @@ internal sealed partial class Preview
 
         private void UpdateExpedition(double now, double dt)
         {
+            if (!expeditionPack.HuntActive)
+                return;
             if (swingPending && now >= hitAt)
             {
                 swingPending = false;
@@ -155,7 +158,7 @@ internal sealed partial class Preview
 
             var dx = x - expedition.X;
             var dz = z - expedition.Z;
-            var model = dx * dx + dz * dz > 40 * 40 ? null : expedition.Phase switch
+            var model = !expeditionPack.HuntActive || dx * dx + dz * dz > 40 * 40 ? null : expedition.Phase switch
             {
                 RuinPhase.Fallen => lootCollected ? null : wolfLoot,
                 RuinPhase.Windup => wolfWarning,
@@ -186,6 +189,10 @@ internal sealed partial class Preview
                 return $"E · Recover your lost pouch ({expeditionPack.LostPouchGold} gold)";
             if (world.Sites[0].Distance(x, z) <= 6 && !expeditionPack.IronSword && expeditionPack.Gold >= RuinExpedition.UpgradePrice)
                 return $"E · Buy iron sword for {RuinExpedition.UpgradePrice} gold";
+            if (world.Sites[0].Distance(x, z) <= 2 && !expeditionPack.HuntActive)
+                return expeditionPack.HuntCompleted ? "E · Accept another Cragwolf hunt" : "E · Accept Cragwolf hunt contract";
+            if (!expeditionPack.HuntActive && townLife?.Nearby(x, z) is null)
+                return "Return to Order to accept a hunt contract";
             if (!lootCollected && expedition.LootInReach((float)x, (float)z))
                 return "E · Recover the Cragwolf bounty";
             if (world.Sites[2].Distance(x, z) < 14 && expedition.Phase != RuinPhase.Fallen)
@@ -213,26 +220,41 @@ internal sealed partial class Preview
                     notice = $"Recovered your lost pouch: {recovered} gold.";
                 return true;
             }
+            if (world.Sites[0].Distance(x, z) <= 6 && !expeditionPack.IronSword &&
+                expeditionPack.Gold >= RuinExpedition.UpgradePrice)
+            {
+                if (SaveExpedition(expeditionPack with { Gold = expeditionPack.Gold - RuinExpedition.UpgradePrice, IronSword = true }))
+                {
+                    actor.Hold(ironSword);
+                    notice = "Iron sword equipped.";
+                }
+                return true;
+            }
+            if (!expeditionPack.HuntActive && world.Sites[0].Distance(x, z) <= 2)
+            {
+                RestartExpedition();
+                if (SaveExpedition(expeditionPack with { HuntActive = true, HuntCompleted = false }))
+                    notice = "Hunt accepted. Follow the road past the village to Wayside Ruin.";
+                return true;
+            }
             if (!lootCollected && expedition.LootInReach((float)x, (float)z))
             {
                 var gold = expeditionPack.Gold;
                 if (gold > int.MaxValue - RuinExpedition.Bounty)
                     notice = "Your gold pouch is full.";
-                else if (SaveExpedition(expeditionPack with { Gold = gold + RuinExpedition.Bounty }))
+                else if (SaveExpedition(expeditionPack with
+                {
+                    Gold = gold + RuinExpedition.Bounty,
+                    HuntActive = false,
+                    HuntCompleted = true
+                }))
                 {
                     lootCollected = true;
-                    notice = $"Recovered {RuinExpedition.Bounty} gold. Return to Order for an iron sword.";
+                    notice = $"Contract complete: recovered {RuinExpedition.Bounty} gold. Return to Order to spend it or accept another hunt.";
                 }
                 return true;
             }
-            if (world.Sites[0].Distance(x, z) > 6 || expeditionPack.IronSword || expeditionPack.Gold < RuinExpedition.UpgradePrice)
-                return false;
-            if (SaveExpedition(new ExpeditionPack(expeditionPack.Gold - RuinExpedition.UpgradePrice, true)))
-            {
-                actor.Hold(ironSword);
-                notice = "Iron sword equipped.";
-            }
-            return true;
+            return false;
         }
 
         private static Model3DGroup ExpeditionLoot()
@@ -265,8 +287,14 @@ internal sealed partial class Preview
             expeditionSave = path;
             try
             {
+                var orderSite = world.Sites[0];
+                WalkTo(orderSite.X, orderSite.Z);
+                if (!InteractExpedition() || !expeditionPack.HuntActive)
+                    throw new InvalidOperationException("The hunt contract could not be accepted at Order.");
                 var homeX = expedition.X;
                 var homeZ = expedition.Z;
+                if (!expeditionPack.HuntActive)
+                    throw new InvalidOperationException("The hunt contract was lost before reaching the ruin.");
                 WalkTo(homeX, homeZ - 1.8);
                 FillChunks(int.MaxValue);
                 yaw = 0;
@@ -298,7 +326,8 @@ internal sealed partial class Preview
                     throw new InvalidOperationException("The bounty could not be collected once.");
                 Draw(2.6, 0);
                 WriteFrame(directory, "ruin-bounty");
-                var pouch = new ExpeditionPack(0, false, expedition.X, expedition.Z, RuinExpedition.Bounty);
+                var pouch = new ExpeditionPack(0, false, expedition.X, expedition.Z, RuinExpedition.Bounty,
+                    HuntCompleted: true);
                 if (!SaveExpedition(pouch))
                     throw new InvalidOperationException("A lost expedition pouch could not be saved.");
                 WalkTo(pouch.LostPouchX!.Value, pouch.LostPouchZ!.Value + 1.0);

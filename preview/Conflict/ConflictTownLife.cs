@@ -21,8 +21,8 @@ internal sealed partial class Preview
                 Spawn("Mira", "The lamp post farther up the road marks Open Homestead.", false, -2.85, 0.2, AdventurerSpecies.Ragdoll),
                 Spawn("Tess", "The old ruin lies beyond the houses. Look for moss over the main arch.", false, 2.85, 2.3, AdventurerSpecies.Ghost),
                 Spawn("Orin", "The mill wheel tells you which way the creek runs. Take the bridge to reach the village.", false, 3.4, 4.1, AdventurerSpecies.Lizard),
-                Spawn("Order guard", "A Cragwolf is hunting around Wayside Ruin. Follow the road past the village.", true, -3.38, 0, AdventurerSpecies.Lizard),
-                Spawn("Order guard", "Bring the Cragwolf's gold back here and you can buy an iron sword.", true, 3.38, 0.8, AdventurerSpecies.FlameSkull)
+                Spawn("Order guard", "Accept a hunt contract here, then follow the road past the village to Wayside Ruin.", true, -3.38, 0, AdventurerSpecies.Lizard),
+                Spawn("Order guard", "Bring the Cragwolf bounty back to Order. You can spend it on an iron sword or take another contract.", true, 3.38, 0.8, AdventurerSpecies.FlameSkull)
             ];
             foreach (var traveler in people)
                 Visual.Children.Add(traveler.Visual);

@@ -641,7 +641,9 @@ internal sealed partial class Preview
             var nextStatus = $"Seed {world.Seed}  ·  {where}  ·  {chunks.Count} chunks";
             if (status.Text != nextStatus)
                 status.Text = nextStatus;
-            var condition = $"Lawful · {expedition.Vitality} HP · {expeditionPack.Gold} gold" +
+            var hunt = expeditionPack.HuntActive ? " · Cragwolf contract" :
+                expeditionPack.HuntCompleted ? " · Contract ready" : " · No contract";
+            var condition = $"Lawful · {expedition.Vitality} HP · {expeditionPack.Gold} gold{hunt}" +
                 (expeditionPack.IronSword ? " · Iron sword" : "");
             if (expeditionHud.Text != condition)
                 expeditionHud.Text = condition;

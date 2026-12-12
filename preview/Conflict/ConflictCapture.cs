@@ -50,6 +50,12 @@ internal sealed partial class Preview
                     test.Interact();
                     if (!test.notice.StartsWith("Order guard", StringComparison.Ordinal))
                         throw new InvalidOperationException("The gate guard could not be spoken to.");
+                    test.WalkTo(order.X, order.Z);
+                    if (!test.InteractExpedition() || !test.expeditionPack.HuntActive ||
+                        !test.notice.StartsWith("Hunt accepted", StringComparison.Ordinal))
+                        throw new InvalidOperationException("The player could not accept a Cragwolf hunt contract in Order.");
+                    test.Draw(0.3, 0);
+                    test.WriteFrame(directory, "contract-accepted");
                     test.Shot(directory, $"seed-{seedIndex + 1}-bridge", test.world.Road(bridgeZ - 8) - 0.7,
                         bridgeZ - 8, riverX, bridgeZ + 5);
                     var mill = ConflictWaterside.Mill(test.world).Axle;
