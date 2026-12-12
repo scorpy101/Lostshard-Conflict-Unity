@@ -488,6 +488,7 @@ internal sealed partial class Preview
     private void ViewPlayer()
     {
         UpdateLandscape();
+        PresentSkullLava(animationTime);
         DrawGuards();
         PresentOrderFountain();
         PresentRiverFlow();

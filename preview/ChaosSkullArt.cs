@@ -10,87 +10,124 @@ internal sealed partial class Preview
         const int width = ChaosRelics.SkullHalfWidth;
         const int depth = ChaosRelics.SkullHalfDepth;
         const int rows = ChaosRelics.SkullRows;
-        const double cell = ChaosRelics.SkullCell;
-        var origin = new Point3D(ChaosRelics.SkullX - cell / 2, ChaosRelics.SkullBase,
-            ChaosRelics.SkullZ - cell / 2);
         var volume = new SkullStone[width * 2 + 3, rows + 2, depth * 2 + 3];
         for (var y = 0; y < rows; y++)
         for (var x = -width; x <= width; x++)
         for (var z = -depth; z <= depth; z++)
             volume[x + width + 1, y + 1, z + depth + 1] = ChaosRelics.SkullMaterial(x, y, z);
 
-        var stone = new Shapes();
-        for (var y = 0; y < rows; y++)
-        for (var x = -width; x <= width; x++)
-        for (var z = -depth; z <= depth; z++)
+        return DrawRoundedSkull(volume);
+    }
+
+    private static Model3D DrawRoundedSkull(SkullStone[,,] volume)
+    {
+        var width = volume.GetLength(0);
+        var height = volume.GetLength(1);
+        var depth = volume.GetLength(2);
+        var vertices = new Point3D[width - 1, height - 1, depth - 1];
+        var stone = new Shapes(shareVertices: true);
+        var normals = new Dictionary<Point3D, Vector3D>();
+        var origin = new Point3D(ChaosRelics.SkullX - (ChaosRelics.SkullHalfWidth + 1) * ChaosRelics.SkullCell,
+            ChaosRelics.SkullBase - ChaosRelics.SkullCell / 2,
+            ChaosRelics.SkullZ - (ChaosRelics.SkullHalfDepth + 1) * ChaosRelics.SkullCell);
+        const double cell = ChaosRelics.SkullCell;
+
+        // Find one surface point per cube from the solid-to-air crossings along its edges.
+        // Use the same samples as the collision volume so the tunnel remains aligned.
+        for (var x = 0; x < width - 1; x++)
+        for (var y = 0; y < height - 1; y++)
+        for (var z = 0; z < depth - 1; z++)
         {
-            var material = volume[x + width + 1, y + 1, z + depth + 1];
-            if (material == SkullStone.Air)
-                continue;
-            foreach (var (dx, dy, dz, a, b, c, d) in landmarkFaces)
+            var sum = new Vector3D();
+            var crossings = 0;
+            for (var i = 0; i < 8; i++)
             {
-                if (volume[x + width + 1 + dx, y + 1 + dy, z + depth + 1 + dz] != SkullStone.Air)
-                    continue;
-                var color = material switch
+                var a = Corner(i);
+                var solid = volume[x + (int)a.X, y + (int)a.Y, z + (int)a.Z] != SkullStone.Air;
+                for (var axis = 1; axis <= 4; axis <<= 1)
                 {
-                    SkullStone.Tooth => "#EFE4C8",
-                    SkullStone.Socket => z < 13 ? "#39313C" : "#554956",
-                    SkullStone.Seam => "#777075",
-                    SkullStone.Weathered => dy == 1 ? "#C4AE98" : "#B59D86",
-                    _ => dy == 1 ? "#DDD3BC" : dz == 1 ? "#C9BCA6" : "#C3B29F"
-                };
-                stone.Quad(Corner(a), Corner(b), Corner(c), Corner(d), color);
+                    if ((i & axis) != 0)
+                        continue;
+                    var b = Corner(i | axis);
+                    if (solid == (volume[x + (int)b.X, y + (int)b.Y, z + (int)b.Z] != SkullStone.Air))
+                        continue;
+                    sum += a + (b - a) * (solid ? 0.46 : 0.54);
+                    crossings++;
+                }
             }
-
-            Point3D Corner(int i) => origin + new Vector3D((x + (i & 1)) * cell,
-                (y + ((i >> 1) & 1)) * cell, (z + ((i >> 2) & 1)) * cell);
+            if (crossings > 0)
+                vertices[x, y, z] = origin + (new Vector3D(x, y, z) + sum / crossings) * cell;
         }
 
-        var lava = new Shapes();
-        var hot = new Shapes();
-        foreach (var side in new[] { -1, 1 })
-        for (var segment = 0; segment < 40; segment++)
+        for (var x = 1; x < width - 1; x++)
+        for (var y = 1; y < height - 1; y++)
+        for (var z = 1; z < depth - 1; z++)
         {
-            var start = segment / 40.0;
-            var end = (segment + 1) / 40.0;
-            Layer(lava, 0, 1, 0, "#A93A20");
-            Layer(lava, 0.07, 0.95, 0.012, "#EC531D");
-            Layer(lava, 0.18, 0.80, 0.026, segment % 5 == 1 ? "#FB8A27" : "#E9671A");
-            Layer(hot, 0.33, 0.43, 0.035, "#F87922");
-            Layer(hot, 0.63, 0.74, 0.040, segment % 5 == 0 ? "#FFAB40" : "#FA831D");
-
-            void Layer(Shapes model, double left, double right, double offset, string color)
+            var material = volume[x, y, z];
+            // Process both ends of edges touching the padding. The solid samples are always interior.
+            if (material != SkullStone.Air)
             {
-                var a = Flow(side, start, left, offset);
-                var b = Flow(side, end, left, offset);
-                var c = Flow(side, end, right, offset);
-                var d = Flow(side, start, right, offset);
-                model.Quad(a, b, c, d, color);
-                model.Quad(d, c, b, a, color);
+                FaceX(x, y, z, material, volume[x + 1, y, z], positive: true);
+                FaceY(x, y, z, material, volume[x, y + 1, z], positive: true);
+                FaceZ(x, y, z, material, volume[x, y, z + 1], positive: true);
+                FaceX(x - 1, y, z, material, volume[x - 1, y, z], positive: false);
+                FaceY(x, y - 1, z, material, volume[x, y - 1, z], positive: false);
+                FaceZ(x, y, z - 1, material, volume[x, y, z - 1], positive: false);
             }
         }
 
-        Point3D Flow(int side, double progress, double across, double offset)
+        return stone.Build(normalAt: point =>
         {
-            // The banks spread away from the open center lane after the fall.
-            var fan = Math.Clamp((progress - 0.52) / 0.48, 0, 1);
-            var runout = Math.Clamp((progress - 0.64) / 0.36, 0, 1);
-            var localX = side * (2.30 + 1.52 * fan + (across - 0.5) * (1.05 + 1.75 * fan));
-            var x = ChaosRelics.SkullX + localX;
-            var height = 5.09 - 4.89 * Math.Min(1, progress / 0.66);
-            var row = (int)(height / cell);
-            var column = (int)Math.Round(localX / cell);
-            var front = depth;
-            while (front > 0 && volume[column + width + 1, row + 1, front + depth + 1] == SkullStone.Air)
-                front--;
-            var localZ = Math.Max(progress < 0.065 ? 3.69 : 4.39, (front + 0.76) * cell);
-            var z = ChaosRelics.SkullZ + localZ + 3.12 * runout + offset;
-            var y = Math.Max(ChaosRelics.SkullBase + height, GroundAt(x, z) + 0.050) + offset;
-            return new Point3D(x, y, z);
+            var normal = normals[point];
+            if (normal.LengthSquared < 0.000001)
+                return new Vector3D(0, 1, 0);
+            normal.Normalize();
+            return normal;
+        });
+
+        void FaceX(int x, int y, int z, SkullStone material, SkullStone neighbor, bool positive)
+        {
+            if (neighbor == SkullStone.Air)
+                Face(vertices[x, y - 1, z - 1], vertices[x, y, z - 1],
+                    vertices[x, y, z], vertices[x, y - 1, z], material, positive);
         }
 
-        var scene = new Model3DGroup { Children = { stone.Build(), lava.Build(), hot.Build(emissive: true) } };
-        scene.Freeze();
-        return scene;
+        void FaceY(int x, int y, int z, SkullStone material, SkullStone neighbor, bool positive)
+        {
+            if (neighbor == SkullStone.Air)
+                Face(vertices[x - 1, y, z - 1], vertices[x - 1, y, z],
+                    vertices[x, y, z], vertices[x, y, z - 1], material, positive);
+        }
+
+        void FaceZ(int x, int y, int z, SkullStone material, SkullStone neighbor, bool positive)
+        {
+            if (neighbor == SkullStone.Air)
+                Face(vertices[x - 1, y - 1, z], vertices[x, y - 1, z],
+                    vertices[x, y, z], vertices[x - 1, y, z], material, positive);
+        }
+
+        void Face(Point3D a, Point3D b, Point3D c, Point3D d, SkullStone material, bool positive)
+        {
+            if (!positive)
+                (b, d) = (d, b);
+            var color = material switch
+            {
+                SkullStone.Tooth => "#E8D8B7",
+                SkullStone.Socket => "#554752",
+                SkullStone.Seam => "#B09F91",
+                _ => "#C8B9A2"
+            };
+            stone.Quad(a, b, c, d, color);
+            var first = Vector3D.CrossProduct(b - a, c - a);
+            var second = Vector3D.CrossProduct(c - a, d - a);
+            Accumulate(a, first + second);
+            Accumulate(b, first);
+            Accumulate(c, first + second);
+            Accumulate(d, second);
+        }
+
+        void Accumulate(Point3D point, Vector3D normal) => normals[point] = normals.GetValueOrDefault(point) + normal;
+
+        static Vector3D Corner(int index) => new(index & 1, (index >> 1) & 1, (index >> 2) & 1);
     }
 }

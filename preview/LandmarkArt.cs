@@ -260,7 +260,8 @@ internal sealed partial class Preview
         var focus = new Point3D(centerX, ground + (order ? 5.6 : skull ? 4.0 : 2.7), centerZ);
         var elevation = order ? 37.0 - frame * 0.42 : skull ? 2.5 + (frame - 40) * 0.11 : 1.50;
         var eye = focus + new Vector3D(Math.Sin(orbit) * radius, elevation, Math.Cos(orbit) * radius);
-        AnimateClouds(frame * 0.125);
+        animationTime = frame * 0.125;
+        AnimateClouds(animationTime);
         ViewPlayer();
         aimMarker.Visibility = Visibility.Collapsed;
         hotbar.Visibility = Visibility.Collapsed;

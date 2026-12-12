@@ -196,6 +196,7 @@ internal sealed partial class Preview : Window
         viewport.Children.Add(distantTerrain);
         viewport.Children.Add(scenery);
         viewport.Children.Add(cavernVisual);
+        viewport.Children.Add(skullLavaVisual);
         viewport.Children.Add(guardsVisual);
         viewport.Children.Add(orderWater);
         viewport.Children.Add(riverFlow);
@@ -353,6 +354,7 @@ internal sealed partial class Preview : Window
         distantTerrain.Content = null;
         distantView = null;
         cavernVisual.Content = null;
+        skullLavaVisual.Content = null;
         guardsVisual.Children.Clear();
         nextGuardUpdate = 0;
         orderWater.Content = null;
