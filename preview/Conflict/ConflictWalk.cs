@@ -52,6 +52,7 @@ internal sealed partial class Preview
         ];
         private readonly TranslateTransform3D actorPosition = new();
         private readonly AxisAngleRotation3D actorHeading = new(new Vector3D(0, 1, 0), 0);
+        private readonly AxisAngleRotation3D actorLean = new(new Vector3D(1, 0, 0), 0);
         private readonly Dictionary<(int X, int Z), (bool Near, ModelVisual3D Model)> chunks = new();
         private readonly Dictionary<ConflictSite, Model3D> siteModels = new();
         private ConflictPortalArt[] portalEffects = [];
@@ -78,6 +79,7 @@ internal sealed partial class Preview
         private (int X, int Z) currentCell;
         private Point? dragOrigin;
         private double x, z, yaw, tilt, lastTick;
+        private double travelFacing, travelStride, travelGait;
         private bool mined, capturing, frontView, night, diagnostics, shorterView;
         private int ViewRadius => shorterView ? settings.NearRadius + 1 : settings.FarRadius;
         private string notice = "";
@@ -96,7 +98,7 @@ internal sealed partial class Preview
             activeSpecies = selected;
             var transform = new Transform3DGroup
             {
-                Children = { new RotateTransform3D(actorHeading), actorPosition }
+                Children = { new RotateTransform3D(actorLean), new RotateTransform3D(actorHeading), actorPosition }
             };
             view.Camera = camera;
             view.Children.Add(new ModelVisual3D { Content = lighting });
@@ -377,6 +379,8 @@ internal sealed partial class Preview
             z = 12;
             x = world.Road(z);
             yaw = HeadingTowardRoad();
+            travelFacing = yaw;
+            travelStride = travelGait = 0;
             tilt = 0.04;
             UpdateChunks(force: true);
             FillChunks(capturing ? 9 : 1);
@@ -423,6 +427,8 @@ internal sealed partial class Preview
                 tilt = Math.Clamp(tilt + KeyAxis(Key.Up, Key.Down) * dt, -0.41, 0.52);
             }
             var magnitude = Math.Sqrt(forwards * forwards + strafe * strafe);
+            var previousX = x;
+            var previousZ = z;
             if (magnitude > 0)
             {
                 var step = (Keyboard.IsKeyDown(Key.LeftShift) ? 10 : 5.5) * dt / magnitude;
@@ -435,10 +441,25 @@ internal sealed partial class Preview
                 if (!plot.Obstructs(candidateX, ground + 0.02, candidateZ))
                     WalkTo(candidateX, candidateZ);
             }
+            AdvanceTravelPose(previousX, previousZ, dt);
             PumpChunks();
-            Draw(now, magnitude > 0 ? 0.9 : 0);
+            Draw(now, travelGait);
 
             static int KeyAxis(Key a, Key b) => (Keyboard.IsKeyDown(a) ? 1 : 0) - (Keyboard.IsKeyDown(b) ? 1 : 0);
+        }
+
+        private void AdvanceTravelPose(double previousX, double previousZ, double dt)
+        {
+            var dx = x - previousX;
+            var dz = z - previousZ;
+            var distance = Math.Sqrt(dx * dx + dz * dz);
+            var speed = dt > 0 ? distance / dt : 0;
+            var moving = distance > 0.0001;
+            var strideLength = 2.3 + Math.Clamp((speed - 5.5) / 4.5, 0, 1) * 1.2;
+            travelStride = (travelStride + distance * Math.Tau / strideLength) % Math.Tau;
+            travelGait += (Math.Clamp(speed / 6.2, 0, 1.34) - travelGait) * (1 - Math.Exp(-dt * 13));
+            var target = moving && !frontView ? Math.Atan2(dx, dz) : yaw;
+            travelFacing += Math.IEEERemainder(target - travelFacing, Math.Tau) * (1 - Math.Exp(-dt * 16));
         }
 
         private void WalkTo(double newX, double newZ)
@@ -559,8 +580,10 @@ internal sealed partial class Preview
             skinShadow.OffsetX = x - 0.08;
             skinShadow.OffsetY = floor + 0.026;
             skinShadow.OffsetZ = z + 0.07;
-            actorHeading.Angle = yaw * 180 / Math.PI;
-            actor.Pose(now, gait, false, now * 7);
+            actorHeading.Angle = (gait > 0.04 && !frontView ? travelFacing : yaw) * 180 / Math.PI;
+            actorLean.Angle = gait * (activeSpecies == AdventurerSpecies.Ghost ? 2.1 : 5.2);
+            // The Ghost drifts over the ground while the other species take weighted steps.
+            actor.Pose(now, activeSpecies == AdventurerSpecies.Ghost ? gait * 0.42 : gait, false, travelStride);
             effects.Update(now, gait);
             handheldGlow.Position = new Point3D(x, floor + 1.94, z);
             var heat = 0.90 + Math.Sin(now * 14) * 0.10;

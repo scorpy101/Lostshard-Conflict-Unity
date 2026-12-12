@@ -103,15 +103,27 @@ internal sealed partial class Preview
                     }
                     var motion = Path.Combine(directory, $"seed-{seedIndex + 1}-walk");
                     Directory.CreateDirectory(motion);
+                    test.WalkTo(test.world.Road(village.Z - 15.56), village.Z - 15.56);
+                    test.travelStride = test.travelGait = 0;
                     for (var frame = 0; frame < 32; frame++)
                     {
                         var along = village.Z - 15 + frame * 0.56;
+                        var oldX = test.x;
+                        var oldZ = test.z;
                         test.WalkTo(test.world.Road(along), along);
                         test.yaw = test.HeadingTowardRoad();
+                        test.AdvanceTravelPose(oldX, oldZ, 0.16);
                         test.FillChunks(frame == 0 ? int.MaxValue : 3);
-                        test.Draw(frame * 0.16, 0.84);
+                        test.Draw(frame * 0.16, test.travelGait);
                         test.WriteFrame(motion, $"frame-{frame:D2}");
                     }
+                    var stoppedPhase = test.travelStride;
+                    if (test.travelGait < 0.20)
+                        throw new InvalidOperationException("Walking did not produce a locomotion pose.");
+                    for (var settle = 0; settle < 40; settle++)
+                        test.AdvanceTravelPose(test.x, test.z, 0.016);
+                    if (test.travelStride != stoppedPhase || test.travelGait > 0.02)
+                        throw new InvalidOperationException("The moving pose did not settle after movement stopped.");
                 }
                 if (previous[0] == previous[1])
                     throw new InvalidOperationException("The seeds generated the same village and quarry.");

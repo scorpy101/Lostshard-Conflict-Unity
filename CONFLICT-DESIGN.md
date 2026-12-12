@@ -16,6 +16,10 @@ Keep Ragdoll, Flame Skull, Lizard, and Ghost. Give each characteristic movement 
 
 ## Build and test in stages
 
+The current Conflict client is an exploration and construction preview. The locomotion pass ties the stride to distance traveled, turns the character into movement, blends stops, and gives the Ghost a quieter drift. The supplied meshes still need production rigs, foot placement on slopes, and readable attack, casting, and hit reactions.
+
+For the next gameplay slice, connect one generated region to the existing server rules. Start lawful, leave Order for a PvE encounter, take loot home, and spend it on a gear or plot upgrade. Then verify that a wanted player creates a meaningful PvP decision on the same route. Use the reference image to prioritize one finished outdoor scene with layered foliage, authored terrain and buildings, and lighting that holds up while the camera moves.
+
 1. Compare seed routes in the offline art and world-generation prototype. Cross the creek bridge, check the remote hamlet off the fork, find a sample, take the portal, and build a small homestead.
 2. Extend the offline homestead into server-side generation, persistent worlds, freely placed claims, and structure collision. Preserve older worlds in their original format.
 3. Place working capital services and bring the existing survival, PvE, guard, alignment, and clan systems into the new world. Give the crossing an actual guard response and keep the road open.
