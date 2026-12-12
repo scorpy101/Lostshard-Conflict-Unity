@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
 namespace Lostshard.Preview;
@@ -15,6 +16,7 @@ internal sealed partial class Preview
     private const int MaxLocalBlocks = 8000;
     private static readonly (string Name, string Color)[] materials =
         [("Wooden planks", "#B28A63"), ("Willow stone", "#98A3B4"), ("Terracotta", "#BC6959"), ("Wooden door", "#B28A63")];
+    private static readonly Material windowGlass = GlassFinish();
     private static readonly string SavePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "LostshardStandalone", "willowbank-construction.json");
@@ -585,6 +587,7 @@ internal sealed partial class Preview
     private Model3DGroup MakeConstructionChunk(IEnumerable<KeyValuePair<Cell, int>> entries)
     {
         var blocks = new Blocks();
+        var glass = new Blocks();
         var fires = new Model3DGroup();
         foreach (var (cell, material) in entries)
         {
@@ -610,17 +613,24 @@ internal sealed partial class Preview
             }
             var corner = cell.Corner;
             var faces = Blocks.Faces.All;
-            if (FullCube(cell with { Z = cell.Z - 1 })) faces &= ~Blocks.Faces.Back;
-            if (FullCube(cell with { Z = cell.Z + 1 })) faces &= ~Blocks.Faces.Front;
-            if (FullCube(cell with { X = cell.X - 1 })) faces &= ~Blocks.Faces.Left;
-            if (FullCube(cell with { X = cell.X + 1 })) faces &= ~Blocks.Faces.Right;
-            if (FullCube(cell with { Y = cell.Y + 1 })) faces &= ~Blocks.Faces.Top;
-            if (FullCube(cell with { Y = cell.Y - 1 })) faces &= ~Blocks.Faces.Bottom;
-            blocks.Box(corner.X, corner.Y, corner.Z, BlockSize, BlockSize, BlockSize, materials[material].Color, faces);
+            var transparent = material == WorldBlock.GlassMaterial;
+            if (Occludes(cell with { Z = cell.Z - 1 }, transparent)) faces &= ~Blocks.Faces.Back;
+            if (Occludes(cell with { Z = cell.Z + 1 }, transparent)) faces &= ~Blocks.Faces.Front;
+            if (Occludes(cell with { X = cell.X - 1 }, transparent)) faces &= ~Blocks.Faces.Left;
+            if (Occludes(cell with { X = cell.X + 1 }, transparent)) faces &= ~Blocks.Faces.Right;
+            if (Occludes(cell with { Y = cell.Y + 1 }, transparent)) faces &= ~Blocks.Faces.Top;
+            if (Occludes(cell with { Y = cell.Y - 1 }, transparent)) faces &= ~Blocks.Faces.Bottom;
+            var batch = transparent ? glass : blocks;
+            batch.Box(corner.X, corner.Y, corner.Z, BlockSize, BlockSize, BlockSize,
+                transparent ? "#7A9DC7D1" : materials[material].Color, faces);
         }
 
-        bool FullCube(Cell cell) => placed.TryGetValue(cell, out var material) && material is >= 0 and <= 2;
+        bool Occludes(Cell cell, bool transparent) => placed.TryGetValue(cell, out var neighbor) &&
+            (neighbor is >= 0 and <= 2 || transparent && neighbor == WorldBlock.GlassMaterial);
         fires.Children.Add(blocks.Build());
+        var glassModel = glass.Build(_ => windowGlass);
+        if (glassModel.Children.Count != 0)
+            fires.Children.Add(glassModel);
         fires.Freeze();
         return fires;
     }
@@ -629,6 +639,22 @@ internal sealed partial class Preview
     {
         [System.Text.Json.Serialization.JsonIgnore]
         public Point3D Corner => new(X * BlockSize, Y * BlockSize, Z * BlockSize);
+    }
+
+    private static Material GlassFinish()
+    {
+        var drawing = new DrawingGroup();
+        using (var paint = drawing.Open())
+        {
+            paint.DrawRectangle(Brush("#3098C3CD"), null, new Rect(0, 0, 1, 1));
+            paint.DrawRectangle(null, new Pen(Brush("#A8ABCED3"), 0.037), new Rect(0.025, 0.025, 0.95, 0.95));
+            var sheen = new Pen(Brush("#52E4FCFF"), 0.025);
+            paint.DrawLine(sheen, new Point(0.09, 0.44), new Point(0.45, 0.08));
+            paint.DrawLine(sheen, new Point(0.12, 0.65), new Point(0.35, 0.42));
+        }
+        var material = new DiffuseMaterial(new DrawingBrush(drawing));
+        material.Freeze();
+        return material;
     }
 
     private sealed record SavedBlock(Cell Cell, int Material);

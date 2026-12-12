@@ -111,17 +111,18 @@ internal sealed partial class ConstructionStore
         }) ? CombatNotice.ContractPaid : CombatNotice.TravelSaveFailed;
     }
 
-    private CombatNotice BuyBuilderBundle(TravelProfile profile)
+    private CombatNotice BuyBuilderBundle(TravelProfile profile, BuildingOffer offer)
     {
-        if (profile.CarriedGold < HuntRules.BuilderBundleGold)
+        if (profile.CarriedGold < offer.Price)
             return CombatNotice.NeedCarriedGold;
         var pack = profile.Survival ?? EmptyPack;
-        if (pack.TimberBlocks > MaterialLimit - HuntRules.BuilderBundlePieces)
+        var carried = BlockQuantity(pack, offer.Material);
+        if (carried > MaterialLimit - offer.Pieces)
             return CombatNotice.VendorNoSpace;
         return ReplaceProfile(profile with
         {
-            CarriedGold = profile.CarriedGold - HuntRules.BuilderBundleGold,
-            Survival = pack with { TimberBlocks = (byte)(pack.TimberBlocks + HuntRules.BuilderBundlePieces) }
+            CarriedGold = profile.CarriedGold - offer.Price,
+            Survival = WithBlockQuantity(pack, offer.Material, (byte)(carried + offer.Pieces))
         }) ? CombatNotice.BuilderBundleBought : CombatNotice.TravelSaveFailed;
     }
 

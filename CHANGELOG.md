@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_01-02-55.321
+
+- `+` Chuck in Order and Marvin in Chaos sell building stone and glass alongside planks. Glass blocks are solid and render as translucent windows. [LOOP-06]
+
 ## Playtest-2026-12-13_00-58-11.521
 
 - `~` Broadleaf trees now vary in height and crown shape, with flared roots and curved branch forks nearby. [ART-06]

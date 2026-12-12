@@ -231,7 +231,7 @@ internal sealed partial class Preview
                 CombatNotice.LootedCreature => "Hunt reward added to your pack.",
                 CombatNotice.ContractReady => "Briarback loot recovered. Return to Chuck in Order for payment.",
                 CombatNotice.ContractPaid => "Contract payment added to your pack.",
-                CombatNotice.BuilderBundleBought => "Building planks added to your pack.",
+                CombatNotice.BuilderBundleBought => "Building supplies added to your pack.",
                 CombatNotice.CreatureLootMissing => "No creature loot within reach.",
                 CombatNotice.CreatureHit => "Hit the creature.",
                 CombatNotice.CreatureDefeated => "Creature defeated. Approach and press E to loot.",

@@ -24,11 +24,12 @@ public readonly record struct SurvivalStatus(byte Branches, byte Stone, byte Tim
     byte Clay, byte Berries, byte TimberBlocks, byte StoneBlocks, byte TerracottaBlocks,
     ToolsOwned Tools, byte Mining, byte Woodcutting, bool NearWorkbench, uint Exhausted, byte Doors = 0, ArmorState Armor = ArmorState.None, byte Coal = 0, byte Chests = 0,
     byte Campfires = 0, byte RawMeat = 0, byte CookedMeat = 0, bool NearCampfire = false, byte Stew = 0,
-    byte Arrows = 0, byte RawFish = 0, byte CookedFish = 0)
+    byte Arrows = 0, byte RawFish = 0, byte CookedFish = 0, byte GlassBlocks = 0)
 {
     public int MaterialCount(int material) => material switch
     {
-        0 => TimberBlocks, 1 => StoneBlocks, 2 => TerracottaBlocks, DoorBlock.FirstMaterial => Doors, ChestBlock.Material => Chests, CampfireBlock.Material => Campfires, _ => 0
+        0 => TimberBlocks, 1 => StoneBlocks, 2 => TerracottaBlocks, DoorBlock.FirstMaterial => Doors,
+        ChestBlock.Material => Chests, CampfireBlock.Material => Campfires, WorldBlock.GlassMaterial => GlassBlocks, _ => 0
     };
 }
 

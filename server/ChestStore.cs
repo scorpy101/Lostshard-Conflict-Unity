@@ -109,7 +109,7 @@ internal sealed partial class ConstructionStore
         [
             pack.Timber, pack.TimberBlocks, pack.Branches, pack.Stone, pack.Copper, pack.Iron,
             pack.Coal, owner.RuneDust, owner.LightScrolls, pack.RawMeat, pack.CookedMeat, owner.ScreechScrolls, pack.Stew,
-            pack.Arrows, pack.RawFish, pack.CookedFish, owner.GateScrolls
+            pack.Arrows, pack.RawFish, pack.CookedFish, owner.GateScrolls, pack.StoneBlocks, pack.GlassBlocks
         ];
     }
 
@@ -151,6 +151,8 @@ internal sealed partial class ConstructionStore
             ChestItem.RawFish => owner with { Survival = pack with { RawFish = balance } },
             ChestItem.CookedFish => owner with { Survival = pack with { CookedFish = balance } },
             ChestItem.GateScroll => owner with { GateScrolls = balance },
+            ChestItem.StoneBlock => owner with { Survival = pack with { StoneBlocks = balance } },
+            ChestItem.GlassBlock => owner with { Survival = pack with { GlassBlocks = balance } },
             _ => owner with { Survival = pack with { CookedMeat = balance } }
         };
         return true;

@@ -18,8 +18,9 @@ public static class PlayerIdentity
 public readonly record struct WorldBlock(int X, int Y, int Z, int Material)
 {
     public const float CellSize = 0.75f;
+    public const int GlassMaterial = 13;
     public bool ValidLocation => X is >= -191 and <= 191 && Z is >= -191 and <= 191 && Y is >= TerrainCell.MinimumY and <= TerrainCell.MaximumY;
-    public bool ValidMaterial => Material is >= 0 and <= 2 or ChestBlock.Material or CampfireBlock.Material || DoorBlock.IsDoor(Material);
+    public bool ValidMaterial => Material is >= 0 and <= 2 or ChestBlock.Material or CampfireBlock.Material or GlassMaterial || DoorBlock.IsDoor(Material);
 }
 
 public readonly record struct LandPlot(int X, int Z, Guid Owner, Guid TrustedBuilder)

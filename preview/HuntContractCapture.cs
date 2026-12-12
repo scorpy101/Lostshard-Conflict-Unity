@@ -103,6 +103,13 @@ internal sealed partial class Preview
                     if (purchased.Survival.TimberBlocks != HuntRules.BuilderBundlePieces ||
                         purchased.Bank.CarriedGold != 8 + HuntRules.BriarbackContractGold - HuntRules.BuilderBundleGold)
                         throw new InvalidOperationException("The builder's bundle did not trade carried gold for planks.");
+                    PressCaptureButton("Buy 12 stone blocks");
+                    if (ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat.Survival.StoneBlocks != 12)
+                        throw new InvalidOperationException("The Order vendor did not deliver stone blocks.");
+                    PressCaptureButton("Buy 8 glass blocks");
+                    var glassPurchase = ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat;
+                    if (glassPurchase.Survival.GlassBlocks != 8 || glassPurchase.Bank.CarriedGold != 0)
+                        throw new InvalidOperationException("The Order vendor did not deliver glass or charge the right carried gold.");
                     PressCaptureButton("Accept hunt");
                     ExchangeCaptureAction(CombatNotice.ContractAccepted);
                 }
@@ -114,10 +121,17 @@ internal sealed partial class Preview
                     ExchangeCaptureAction();
                     var foundation = CellAt(GroundPoint(-10.875, 3.375));
                     var plank = new WorldBlock(foundation.X, foundation.Y, foundation.Z, 0);
+                    var window = plank with { Y = plank.Y + 1, Material = WorldBlock.GlassMaterial };
                     if (ReadFromCapture(BuildAction.Claim, default).Notice != BuildNotice.Changed ||
-                        ReadFromCapture(BuildAction.Place, plank).Notice != BuildNotice.Changed ||
-                        ExchangeCaptureAction().Combat.Survival.TimberBlocks != HuntRules.BuilderBundlePieces - 1)
-                        throw new InvalidOperationException("The purchased planks could not be used on a claimed plot.");
+                        ReadFromCapture(BuildAction.Place, plank).Notice != BuildNotice.Changed)
+                        throw new InvalidOperationException("The purchased planks could not be placed on a claimed plot.");
+                    var installed = ReadFromCapture(BuildAction.Place, window);
+                    AcceptSnapshot(installed);
+                    if (installed.Notice != BuildNotice.Changed ||
+                        !SolidPlacedBlock(new Cell(window.X, window.Y, window.Z)) ||
+                        ExchangeCaptureAction().Combat.Survival is not { TimberBlocks: HuntRules.BuilderBundlePieces - 1, GlassBlocks: 7 })
+                        throw new InvalidOperationException("The purchased planks and glass could not be placed on a claimed plot.");
+                    yaw = Math.PI;
                 }
                 animationTime += 0.125;
                 AnimateWildlife(0.125);

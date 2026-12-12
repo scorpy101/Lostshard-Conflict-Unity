@@ -5,7 +5,7 @@ namespace Lostshard.Protocol;
 public enum EquipmentLook : byte
 {
     Empty, WoodenSword, StoneSword, WoodenAxe, StoneAxe, WoodenPick, StonePick, CopperPick,
-    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod
+    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod, GlassBlock
 }
 
 public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, float Yaw, byte Flags,
@@ -35,7 +35,7 @@ public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, flo
         float.IsFinite(Z) && Math.Abs(Z) <= 144 &&
         float.IsFinite(Yaw) && Math.Abs(Yaw) <= 4 &&
         float.IsFinite(Pitch) && Math.Abs(Pitch) <= 1.4f &&
-        Gear is EquipmentLook.Empty or EquipmentLook.Bow or EquipmentLook.FishingRod &&
+        Gear is EquipmentLook.Empty or EquipmentLook.Bow or EquipmentLook.FishingRod or EquipmentLook.GlassBlock &&
         Outfit is >= 0 and < 25_312_500 && Dyes is >= 0 and < (1 << 21);
 }
 
@@ -47,7 +47,8 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftStoneSword, Punch, LowerBrawling, CraftDoor, ToolStrike, Operator, UseChaosStair, CraftBrigandine, ToggleArmor, LearnLight, Light, CraftChest, CraftCampfire, CookMeat, EatCookedMeat, LearnScreech, Screech, CallGuards, BuyRuneDust, BuyEmber, BuyCoal, BuyPetal, BuyFeather, BuyTownSword, BuyTownArmor, BuyStew, EatStew, RegisterName,
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
     VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
-    Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle }
+    Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle,
+    BuyStoneBundle, BuyGlassBundle }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -93,7 +94,8 @@ public static class PresenceWire
     private const int PoseBytes = 47;
     private const int ShelfOffset = 234;
     private const int GateOffset = ShelfOffset + VendorShelf.WireSize;
-    private const int HeaderBytes = GateOffset + 14;
+    private const int GlassOffset = GateOffset + 14;
+    private const int HeaderBytes = GlassOffset + 1;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -176,7 +178,7 @@ public static class PresenceWire
                 header[48], header[49], header[50], header[51], (ToolsOwned)(header[52] | header[216] << 8), header[53],
                 header[54], (header[55] & 1) != 0, BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(56)),
                 (byte)(header[199] & 127), (ArmorState)((header[55] >> 1) & 3), header[200], header[203], header[204], header[205], header[206], header[207] != 0, header[209],
-                header[217], header[218], header[219]),
+                header[217], header[218], header[219], header[GlassOffset]),
             new BankStatus((header[60] & 1) != 0, BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(61)),
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(65)),
                 header[69] == 0 ? null : new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(70)),
@@ -293,6 +295,7 @@ public static class PresenceWire
         response[49] = survival.TimberBlocks;
         response[50] = survival.StoneBlocks;
         response[51] = survival.TerracottaBlocks;
+        response[GlassOffset] = survival.GlassBlocks;
         response[52] = (byte)survival.Tools;
         response[53] = survival.Mining;
         response[54] = survival.Woodcutting;

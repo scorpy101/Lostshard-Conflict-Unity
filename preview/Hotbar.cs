@@ -14,7 +14,7 @@ internal sealed partial class Preview
         Empty, Sword, Stick, Pick, Axe, TimberBlock, StoneBlock, Terracotta, Berries,
         Stone, Timber, Copper, Iron, Clay, RuneDust, Feathers, Embers, MendScroll,
         WoodenAxe, WoodenPick, WoodenSword, CopperPick, Door, Coal, LightScroll, Chest, Campfire, RawMeat, CookedMeat, ScreechScroll, Stew, Petal,
-        Bow, Arrows, FishingRod, RawFish, CookedFish, GateScroll
+        Bow, Arrows, FishingRod, RawFish, CookedFish, GateScroll, GlassBlock
     }
 
     private readonly record struct Slot(Item Item, string? Spell = null);
@@ -404,6 +404,7 @@ internal sealed partial class Preview
         Item.Door => DoorBlock.FirstMaterial,
         Item.Chest => ChestBlock.Material,
         Item.Campfire => CampfireBlock.Material,
+        Item.GlassBlock => WorldBlock.GlassMaterial,
         _ => -1
     };
 
@@ -423,6 +424,7 @@ internal sealed partial class Preview
         Item.Axe => (survivalStatus.Tools & ToolsOwned.StoneAxe) != 0 ? 1 : 0,
         Item.TimberBlock or Item.StoneBlock or Item.Terracotta => networked
             ? survivalStatus.MaterialCount((int)item - (int)Item.TimberBlock) : 1,
+        Item.GlassBlock => survivalStatus.GlassBlocks,
         Item.Door => survivalStatus.Doors,
         Item.Chest => survivalStatus.Chests,
         Item.Campfire => survivalStatus.Campfires, Item.RawMeat => survivalStatus.RawMeat,
@@ -444,7 +446,7 @@ internal sealed partial class Preview
 
     private static string ItemName(Item item) => item switch
     {
-        Item.Empty => "—", Item.StoneBlock => "Stone block", Item.TimberBlock => "Wooden plank",
+        Item.Empty => "—", Item.StoneBlock => "Stone block", Item.TimberBlock => "Wooden plank", Item.GlassBlock => "Glass block",
         Item.Door => "Wooden door", Item.Sword => "Stone sword", Item.WoodenSword => "Wooden sword", Item.WoodenAxe => "Wooden axe",
         Item.WoodenPick => "Wooden pickaxe", Item.Axe => "Stone axe",
         Item.Pick => "Stone pickaxe", Item.CopperPick => "Copper pickaxe", Item.RuneDust => "Rune dust", Item.MendScroll => "Mend scroll", Item.LightScroll => "Light scroll", Item.ScreechScroll => "Screech scroll", Item.Chest => "Storage chest", Item.RawMeat => "Raw meat",

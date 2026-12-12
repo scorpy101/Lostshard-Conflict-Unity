@@ -64,7 +64,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [LOOP-03] Run a clean named account through species selection, Order welcome, empty inventory, first encounter, gold, a basic home and saved reopen without operator help or fixtures.
 - [ ] [LOOP-04] Balance useful starter weapons and rewards so a player can afford a small shelter after an early outing without an obligatory mining grind.
 - [ ] [LOOP-05] Expand hunts, ruins, bounties and milestone contracts with readable difficulty, loot and repeatability. Include optional rewards for exploring farther out.
-- [ ] [LOOP-06] Sell common materials, including stone and glass, through both hubs and add themed finishes with balanced prices.
+- [ ] [LOOP-06] Sell common materials, including stone and glass, through both hubs and add themed finishes with balanced prices. Common stock is implemented in both towns. The Order hunt check verified buying all three bundles and placing glass. Verify Chaos purchases in play and finish themed stock and price balance.
 - [ ] [LOOP-07] Complete the resource loop for chopping, surface veins, quarrying, cooking and fishing. Validate tool tiers, timed cuts, visible yields, and recharge rules.
 - [ ] [LOOP-08] Give higher Mining skill useful specialty materials for builders and smiths. Benchmark prices and repeat income against adventuring.
 - [ ] [LOOP-09] Audit the item roster, loot tables and shop stock. Fit meaningful progression into gear upgrades, food and reagents, material purchases, and player trade.

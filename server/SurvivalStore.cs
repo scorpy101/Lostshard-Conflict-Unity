@@ -49,7 +49,7 @@ internal sealed partial class ConstructionStore
             return new SurvivalStatus(pack.Branches, pack.Stone, pack.Timber, pack.Copper, pack.Iron, pack.Clay,
                 pack.Berries, pack.TimberBlocks, pack.StoneBlocks, pack.TerracottaBlocks, pack.Tools, pack.Mining,
                 pack.Woodcutting, NearWorkbench(position), exhausted, pack.Doors, pack.Armor, pack.Coal, pack.Chests, pack.Campfires,
-                pack.RawMeat, pack.CookedMeat, NearCampfire(position), pack.Stew, pack.Arrows, pack.RawFish, pack.CookedFish);
+                pack.RawMeat, pack.CookedMeat, NearCampfire(position), pack.Stew, pack.Arrows, pack.RawFish, pack.CookedFish, pack.GlassBlocks);
         }
     }
 
@@ -266,7 +266,7 @@ internal sealed partial class ConstructionStore
     private static byte BlockQuantity(SurvivalPack pack, int material) => material switch
     {
         0 => pack.TimberBlocks, 1 => pack.StoneBlocks, ChestBlock.Material => pack.Chests,
-        CampfireBlock.Material => pack.Campfires, _ => pack.TerracottaBlocks
+        CampfireBlock.Material => pack.Campfires, WorldBlock.GlassMaterial => pack.GlassBlocks, _ => pack.TerracottaBlocks
     };
 
     private static SurvivalPack WithBlockQuantity(SurvivalPack pack, int material, byte quantity) => material switch
@@ -274,6 +274,7 @@ internal sealed partial class ConstructionStore
         0 => pack with { TimberBlocks = quantity }, 1 => pack with { StoneBlocks = quantity },
         ChestBlock.Material => pack with { Chests = quantity },
         CampfireBlock.Material => pack with { Campfires = quantity },
+        WorldBlock.GlassMaterial => pack with { GlassBlocks = quantity },
         _ => pack with { TerracottaBlocks = quantity }
     };
 
@@ -282,5 +283,5 @@ internal sealed partial class ConstructionStore
         byte TerracottaBlocks = 0, ToolsOwned Tools = ToolsOwned.None, byte Mining = 0, byte Woodcutting = 0, byte Doors = 0,
         ArmorState Armor = ArmorState.None, byte Coal = 0, byte Chests = 0,
         byte Campfires = 0, byte RawMeat = 0, byte CookedMeat = 0, byte Stew = 0,
-        byte Arrows = 0, byte RawFish = 0, byte CookedFish = 0);
+        byte Arrows = 0, byte RawFish = 0, byte CookedFish = 0, byte GlassBlocks = 0);
 }

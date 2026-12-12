@@ -7,12 +7,12 @@ public static class ChestBlock
     public const int Material = 11;
     public const int PlankCost = 8;
     public const byte CapacityPerItem = 100;
-    public const int ItemCount = (int)ChestItem.GateScroll + 1;
+    public const int ItemCount = (int)ChestItem.GlassBlock + 1;
     public static readonly WorldBlock BankVault = new(int.MinValue, 0, 0, Material);
 }
 
 public enum ChestItem : byte { Timber, Planks, Sticks, Stone, Copper, Iron, Coal, RuneDust, LightScroll, RawMeat, CookedMeat, ScreechScroll, Stew,
-    Arrows, RawFish, CookedFish, GateScroll }
+    Arrows, RawFish, CookedFish, GateScroll, StoneBlock, GlassBlock }
 public enum ChestAction : byte { Read, Store, Take, ToggleLock }
 public enum ChestNotice : byte { None, Changed, TooFar, Missing, Locked, CannotLock, NothingToMove, SaveFailed }
 

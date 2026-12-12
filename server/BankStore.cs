@@ -159,6 +159,7 @@ internal sealed partial class ConstructionStore
             current.Iron + drop.Iron > MaterialLimit || current.Clay + drop.Clay > MaterialLimit ||
             current.Berries + drop.Berries > MaterialLimit || current.TimberBlocks + drop.TimberBlocks > MaterialLimit ||
             current.StoneBlocks + drop.StoneBlocks > MaterialLimit || current.TerracottaBlocks + drop.TerracottaBlocks > MaterialLimit ||
+            current.GlassBlocks + drop.GlassBlocks > MaterialLimit ||
             current.Doors + drop.Doors > MaterialLimit || current.Coal + drop.Coal > MaterialLimit ||
             current.Chests + drop.Chests > MaterialLimit ||
             current.Campfires + drop.Campfires > MaterialLimit || current.RawMeat + drop.RawMeat > MaterialLimit ||
@@ -173,6 +174,7 @@ internal sealed partial class ConstructionStore
             Iron = (byte)(current.Iron + drop.Iron), Clay = (byte)(current.Clay + drop.Clay),
             Berries = (byte)(current.Berries + drop.Berries), TimberBlocks = (byte)(current.TimberBlocks + drop.TimberBlocks),
             StoneBlocks = (byte)(current.StoneBlocks + drop.StoneBlocks), TerracottaBlocks = (byte)(current.TerracottaBlocks + drop.TerracottaBlocks),
+            GlassBlocks = (byte)(current.GlassBlocks + drop.GlassBlocks),
             Tools = current.Tools | drop.Tools, Doors = (byte)(current.Doors + drop.Doors),
             Armor = current.Armor != ArmorState.None ? current.Armor : drop.Armor, Coal = (byte)(current.Coal + drop.Coal),
             Chests = (byte)(current.Chests + drop.Chests), Campfires = (byte)(current.Campfires + drop.Campfires),

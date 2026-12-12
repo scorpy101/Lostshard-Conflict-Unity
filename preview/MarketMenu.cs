@@ -108,8 +108,9 @@ internal sealed partial class Preview
         }
 
         if (builders)
-            AddInventoryAction(controls, $"Buy {HuntRules.BuilderBundlePieces} planks · {HuntRules.BuilderBundleGold} carried gold",
-                () => MarketAction(CombatIntent.BuyBuilderBundle));
+            foreach (var offer in BuilderMarket.Offers)
+                AddInventoryAction(controls, $"Buy {offer.Pieces} {offer.Item} · {offer.Price} carried gold",
+                    () => MarketAction(offer.Intent));
         if (vendor?.Trade == OrderTrade.Equipment)
         {
             controls.Children.Add(Label("Briarback contract", 16, "#F2E2B4"));
@@ -253,7 +254,7 @@ internal sealed partial class Preview
             CombatNotice.ContractPaid => "Contract paid. The gold is in your pack.",
             CombatNotice.ContractAlreadyActive => "You already have this contract.",
             CombatNotice.ContractNeedsLoot => "Recover a Briarback’s loot before turning this in.",
-            CombatNotice.BuilderBundleBought => "Building planks added to your pack.",
+            CombatNotice.BuilderBundleBought => "Building supplies added to your pack.",
             CombatNotice.NeedCarriedGold => "This bundle requires carried gold.",
             CombatNotice.VendorBought => "Purchase complete. Rune dust added to your pack.",
             CombatNotice.VendorGoodsBought => "Purchase complete. The item is in your pack.",

@@ -15,6 +15,7 @@ internal sealed partial class Preview
     private readonly Model3D heldTimber = SmallBlock(0.36, 0.36, "#B28A63", -0.22);
     private readonly Model3D heldStone = SmallBlock(0.36, 0.36, "#98A3B4", -0.22);
     private readonly Model3D heldClay = SmallBlock(0.36, 0.36, "#BC6959", -0.22);
+    private readonly Model3D heldGlass = SmallBlock(0.36, 0.36, "#7A9DC7D1", -0.22);
     private readonly Model3D placedCampfire = CampfireModel(BlockSize);
     private readonly Model3D heldCampfire = CampfireModel(0.35);
     private readonly Model3D heldChest = HeldChest();
@@ -56,6 +57,7 @@ internal sealed partial class Preview
             Item.TimberBlock => EquipmentLook.Planks,
             Item.StoneBlock => EquipmentLook.StoneBlock,
             Item.Terracotta => EquipmentLook.Terracotta,
+            Item.GlassBlock => EquipmentLook.GlassBlock,
             Item.Berries or Item.CookedMeat or Item.Stew or Item.CookedFish => EquipmentLook.Berries,
             Item.Campfire => EquipmentLook.Campfire,
             Item.Door => EquipmentLook.Door,
@@ -79,6 +81,7 @@ internal sealed partial class Preview
         EquipmentLook.Planks => heldTimber,
         EquipmentLook.StoneBlock => heldStone,
         EquipmentLook.Terracotta => heldClay,
+        EquipmentLook.GlassBlock => heldGlass,
         EquipmentLook.Berries => heldBerries,
         EquipmentLook.Campfire => heldCampfire,
         EquipmentLook.Door => heldDoor,

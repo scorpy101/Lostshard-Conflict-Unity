@@ -133,6 +133,7 @@ internal sealed partial class ConstructionStore
                 case "planks": pack = pack with { TimberBlocks = Add(pack.TimberBlocks) }; break;
                 case "stoneblocks": pack = pack with { StoneBlocks = Add(pack.StoneBlocks) }; break;
                 case "terracotta": pack = pack with { TerracottaBlocks = Add(pack.TerracottaBlocks) }; break;
+                case "glassblock": case "glassblocks": case "glass": pack = pack with { GlassBlocks = Add(pack.GlassBlocks) }; break;
                 case "campfire": pack = pack with { Campfires = Add(pack.Campfires) }; break;
                 case "rawmeat": pack = pack with { RawMeat = Add(pack.RawMeat) }; break;
                 case "cookedmeat": pack = pack with { CookedMeat = Add(pack.CookedMeat) }; break;

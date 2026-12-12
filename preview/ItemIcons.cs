@@ -75,6 +75,8 @@ internal sealed partial class Preview
             "#B78B63", "#6E5345"),
         Item.Stone or Item.StoneBlock => ("M3,7 L12,2 L21,7 L21,17 L12,22 L3,17 Z M4,8 L12,12 L20,8 M12,12 L12,21",
             "#A3ADB2", "#53636B"),
+        Item.GlassBlock => ("M3,7 L12,2 L21,7 L21,17 L12,22 L3,17 Z M4,8 L12,12 L20,8 M12,12 L12,21",
+            "#A4CDD5", "#568090"),
         Item.Terracotta or Item.Clay => ("M3,7 L12,2 L21,7 L21,17 L12,22 L3,17 Z M4,8 L12,12 L20,8 M12,12 L12,21",
             "#BC6959", "#784542"),
         Item.Feathers => ("M3,21 Q3,6 20,2 Q24,14 8,19 L5,23 Z M7,18 L19,6", "#F0E5C8", "#A19076"),
