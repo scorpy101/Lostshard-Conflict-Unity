@@ -104,6 +104,11 @@ internal sealed partial class Preview : Window
             preview.CaptureQuarry(quarryDirectory);
             return;
         }
+        if (args is ["--capture-moon-jump", var moonJumpDirectory])
+        {
+            preview.CaptureMoonJump(moonJumpDirectory);
+            return;
+        }
         if (args is ["--capture-first-shelter", var shelterDirectory])
         {
             preview.CaptureHuntContract(shelterDirectory, firstShelter: true);

@@ -14,7 +14,8 @@ internal sealed partial class Preview
         ("Light", "5 mana and 1 coal. Light follows you for ten seconds."),
         ("Mend", "23 mana and 1 petal. Restore up to 34 health."),
         ("Screech", "20 mana, 1 ember and 1 rune dust. Nearby mobs retreat for ten seconds."),
-        ("Gate Travel", "Magery level 40. Spend 25 mana, 1 rune dust, and 1 stick to open a two-way gate to a saved mark for ten seconds.")
+        ("Gate Travel", "Magery level 40. Spend 25 mana, 1 rune dust, and 1 stick to open a two-way gate to a saved mark for ten seconds."),
+        ("Moon Jump", $"Magery level {SkillTiers.Level(MoonJumpRules.MageryRequired)}. Spend {MoonJumpRules.Mana} mana, 1 feather and 1 rune dust to jump higher for ten seconds. Two-second cooldown.")
     ];
     private int spellbookSelection;
 
@@ -80,6 +81,7 @@ internal sealed partial class Preview
                 CombatIntent.Mend => $"Petals {huntStatus.Petals}",
                 CombatIntent.Screech => $"Embers {currentEmbers}  |  Rune dust {travelStatus.RuneDust}",
                 CombatIntent.Teleport => $"Feathers {huntStatus.Feathers}",
+                CombatIntent.MoonJump => $"Feathers {huntStatus.Feathers}  |  Rune dust {travelStatus.RuneDust}",
                 CombatIntent.Gate1 => $"Rune dust {travelStatus.RuneDust}  |  Sticks {survivalStatus.Branches}",
                 _ => $"Embers {currentEmbers}"
             };

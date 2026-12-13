@@ -49,7 +49,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
     VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
     Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle,
-    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic, BuyFirstShelter, UsePublicCrossing }
+    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic, BuyFirstShelter, UsePublicCrossing, MoonJump }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -68,10 +68,11 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     GateCooldown, GateBlocked, GateTraversed, GateMissing, ContractAccepted, ContractReady, ContractPaid,
     ContractAlreadyActive, ContractNeedsLoot, BuilderBundleBought, NeedCarriedGold,
     RuinRelicRecovered, RuinRelicUnreachable, RuinRelicGuarded, RuinRelicAlreadyRecovered,
-    FirstShelterBought, FirstShelterAlreadyBought, PublicCrossingUsed, PublicCrossingMissing, PublicCrossingBlocked }
+    FirstShelterBought, FirstShelterAlreadyBought, PublicCrossingUsed, PublicCrossingMissing, PublicCrossingBlocked,
+    MoonJumpCast, MoonJumpNeedsMagery, MoonJumpNeedsReagents, MoonJumpCooldown }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
-    OutdoorStatus Outdoors = default, string SkillReply = "");
+    OutdoorStatus Outdoors = default, string SkillReply = "", bool HasMoonJump = false);
 public readonly record struct TravelPoint(float X, float Y, float Z)
 {
     public bool IsValid => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) &&
@@ -220,7 +221,8 @@ public static class PresenceWire
                 new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(222)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(226)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(230))),
-                header[221] == 0 ? null : (CreatureKind)(header[221] - 1)));
+                header[221] == 0 ? null : (CreatureKind)(header[221] - 1)),
+            HasMoonJump: (header[202] & 128) != 0);
         var creatures = new CreaturePose[creatureCount];
         var creatureStart = players.Length * PoseBytes;
         for (var i = 0; i < creatures.Length; i++)
@@ -336,7 +338,7 @@ public static class PresenceWire
         response[201] = status.Hunt.LightScrolls;
         response[202] = (byte)((status.Hunt.KnowsLight ? 1 : 0) | (status.HasLight ? 2 : 0) |
             (status.Hunt.KnowsScreech ? 4 : 0) | (status.HasScreech ? 8 : 0) | (status.Hunt.KnowsGate ? 16 : 0) |
-            (int)status.Hunt.Contract << 5);
+            (int)status.Hunt.Contract << 5 | (status.HasMoonJump ? 128 : 0));
         response[208] = status.Hunt.ScreechScrolls;
         response[209] = survival.Stew;
         response[55] = (byte)((survival.NearWorkbench ? 1 : 0) | (byte)survival.Armor << 1);

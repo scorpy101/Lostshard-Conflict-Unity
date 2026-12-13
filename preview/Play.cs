@@ -278,7 +278,7 @@ internal sealed partial class Preview
         if (grounded && !crouching && !swimming)
         {
             PlayCue(AudioCue.Jump);
-            verticalSpeed = 5.2;
+            verticalSpeed = hasMoonJump ? MoonJumpRules.JumpSpeed : 5.2;
             grounded = false;
         }
     }

@@ -270,6 +270,7 @@ internal sealed partial class Preview
             "light" => ("Light", CombatIntent.Light),
             "screech" => ("Screech", CombatIntent.Screech),
             "teleport" => ("Teleport", CombatIntent.Teleport),
+            "moon jump" or "moonjump" or "jump" or "leapius soarius" => ("Moon Jump", CombatIntent.MoonJump),
             "gate travel" or "gate" or "gate 1" or "gate travel 1" => ("Gate 1", CombatIntent.Gate1),
             "gate 2" or "gate travel 2" => ("Gate 2", CombatIntent.Gate2),
             "gate 3" or "gate travel 3" => ("Gate 3", CombatIntent.Gate3),

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-46-43.442
+
+- `~` The Moon Jump playtest shows the jump height from a clear meadow viewpoint. [MAGIC-02]
+
+## Playtest-2026-12-13_14-45-34.253
+
+- `+` Moon Jump lets players at Magery 20 jump higher for ten seconds. Cast with chat or a bound stick for 20 mana, one feather, and one rune dust. It has a two-second cooldown. [MAGIC-01] [MAGIC-02]
+
 ## Playtest-2026-12-13_14-40-39.830
 
 - `~` Shortened the Flame Skull tongues and ember trails and reduced the baked flame opacity so the flame stays closer to the skull. [CHAR-02]

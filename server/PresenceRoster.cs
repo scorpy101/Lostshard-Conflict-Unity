@@ -105,7 +105,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
                 IsOperator(fighter), fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
                 now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now),
-                fighter.SkillReply);
+                fighter.SkillReply, HasMoonJump: now < fighter.MoonJumpUntil);
             fighter.Notice = CombatNotice.None;
             if (fighter.OperatorReply.Length == 0)
                 fighter.SkillReply = "";
@@ -356,6 +356,9 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             case CombatIntent.Teleport when fighter.CastAt == 0:
                 CastTeleport(fighter, now);
                 break;
+            case CombatIntent.MoonJump when fighter.CastAt == 0:
+                CastMoonJump(fighter, now);
+                break;
             case CombatIntent.Sword when fighter.CastAt == 0 && fighter.Stamina >= 12:
                 var held = SurvivalRules.ReadTool(text);
                 if ((held is not (ToolsOwned.WoodenSword or ToolsOwned.StoneSword)) ||
@@ -497,7 +500,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         fighter.Health = 0;
         fighter.BleedTicks = 0;
         fighter.StunnedUntil = 0;
-        fighter.LightUntil = fighter.ScreechUntil = 0;
+        fighter.LightUntil = fighter.ScreechUntil = fighter.MoonJumpUntil = 0;
         fighter.Recall = null;
         fighter.Rally = null;
         fighter.Relocation = null;
@@ -562,6 +565,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public float CompanionYaw;
         public bool CompanionMoving;
         public bool Sparring, Mending;
+        public long MoonJumpUntil, NextMoonJump;
         public long ReadyAt, CastAt, DodgingUntil;
         public int BleedTicks;
         public byte ImpactSequence;

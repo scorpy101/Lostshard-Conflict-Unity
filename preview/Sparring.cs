@@ -23,6 +23,7 @@ internal sealed partial class Preview
     private double sparringSwing;
     private int strikeSequence;
     private double sparringGlow;
+    private bool hasMoonJump;
     private CombatIntent pendingCombatIntent;
     private string sparringNotice = "";
 
@@ -38,7 +39,7 @@ internal sealed partial class Preview
             strikeSequence = (strikeSequence + 1) % 16;
             PlayCue(AudioCue.Strike);
         }
-        else if (intent is CombatIntent.Teleport or CombatIntent.Firebolt or CombatIntent.Mend or CombatIntent.Light or
+        else if (intent is CombatIntent.Teleport or CombatIntent.Firebolt or CombatIntent.Mend or CombatIntent.Light or CombatIntent.MoonJump or
             CombatIntent.Screech or >= CombatIntent.Gate1 and <= CombatIntent.Gate3)
             PlayCue(AudioCue.Spell);
         pendingCombatText = text;
@@ -53,6 +54,7 @@ internal sealed partial class Preview
         arrowVisual.Content = null;
         ClearCombatFeedback();
         hasSpellLight = false;
+        hasMoonJump = false;
         SetScreech(false);
         spellLight.Content = null;
         spellLight.Children.Clear();
@@ -92,6 +94,7 @@ internal sealed partial class Preview
                 DrawSpellbook();
         }
         hasSpellLight = status.HasLight;
+        hasMoonJump = status.HasMoonJump;
         SetScreech(status.HasScreech);
         PresentTravel(status.Travel);
         PresentBank(status.Bank, status.Notice);
@@ -202,6 +205,10 @@ internal sealed partial class Preview
                 CombatNotice.VendorNeedGold => "You need more bank gold.",
                 CombatNotice.VendorNoSpace => "Inventory or vendor stock is full.",
                 CombatNotice.Gathered => craftNotice,
+                CombatNotice.MoonJumpCast => "Moon Jump active for ten seconds.",
+                CombatNotice.MoonJumpNeedsMagery => $"Moon Jump requires Magery {SkillTiers.Level(MoonJumpRules.MageryRequired)}.",
+                CombatNotice.MoonJumpNeedsReagents => "Moon Jump needs one feather and one rune dust.",
+                CombatNotice.MoonJumpCooldown => "Moon Jump is still recovering.",
                 CombatNotice.TreeChopped => "The axe cut into the trunk.",
                 CombatNotice.TreeTopFell => "The crown fell. Press E near its timber.",
                 CombatNotice.TreeFelled => "The tree fell. Press E near its timber.",
