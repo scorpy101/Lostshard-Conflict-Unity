@@ -93,7 +93,7 @@ internal sealed partial class Preview
         blocks.Box(house.X - 0.145, lanternY - 0.05, front + 0.095, 0.29, 0.075, 0.21, iron);
         lights.Ellipsoid(lantern.X, lantern.Y, lantern.Z, 0.112, 0.125, 0.088, "#FFE0A1", 10);
         DrawWillowbankBeds(blocks, carving);
-        DressWillowbankRoadside(house, blocks);
+        DressWillowbankRoadside(house, blocks, carving);
 
         return new Model3DGroup
         {
@@ -124,12 +124,45 @@ internal sealed partial class Preview
         }
     }
 
-    private static void DressWillowbankRoadside(TownBuilding house, Blocks blocks)
+    private static void DressWillowbankRoadside(TownBuilding house, Blocks blocks, Shapes carving)
     {
         var back = house.DoorZ - house.Depth;
         var floor = house.Floor;
         var left = house.X - house.Width / 2;
         const string oak = "#AB7448", darkOak = "#785034";
+        const int stones = 12;
+        var stoneWidth = house.Width / stones;
+        for (var course = 0; course < 3; course++)
+        for (var stone = 0; stone <= stones; stone++)
+        {
+            var start = Math.Max(0, (stone - course % 2 * 0.5) * stoneWidth);
+            var end = Math.Min(house.Width, (stone + 1 - course % 2 * 0.5) * stoneWidth);
+            if (end - start > 0.02)
+                blocks.Box(left + start, floor - 0.13 + course * 0.272, back - 0.126,
+                    end - start - 0.014, 0.254, 0.148, (stone + course) % 3 == 0 ? "#C4AF92" : "#AD9C84");
+        }
+
+        var sill = floor + house.WallHeight + 0.13;
+        var panelZ = back - 0.236;
+        const double panelWidth = 0.76, spring = 0.35;
+        for (var segment = 0; segment < 18; segment++)
+        {
+            var a = -panelWidth + 2 * panelWidth * segment / 18;
+            var b = -panelWidth + 2 * panelWidth * (segment + 1) / 18;
+            var topA = sill + spring + 0.60 * Math.Sqrt(Math.Max(0, 1 - a * a / (panelWidth * panelWidth)));
+            var topB = sill + spring + 0.60 * Math.Sqrt(Math.Max(0, 1 - b * b / (panelWidth * panelWidth)));
+            var lowA = new Point3D(house.X + a, sill, panelZ);
+            var lowB = new Point3D(house.X + b, sill, panelZ);
+            var highB = new Point3D(house.X + b, topB, panelZ);
+            var highA = new Point3D(house.X + a, topA, panelZ);
+            var trim = new Vector3D(0, 0, -0.022);
+            var lintel = new Vector3D(0, 0.105, 0);
+            carving.Quad(lowB, lowA, highA, highB, segment < 9 ? "#997044" : "#B18556");
+            carving.Quad(highB + trim, highA + trim, highA + trim + lintel, highB + trim + lintel, oak);
+        }
+        blocks.Box(house.X - 0.83, sill - 0.085, panelZ - 0.053, 1.66, 0.11, 0.17, oak);
+        blocks.Box(house.X - 0.043, sill, panelZ - 0.053, 0.086, 0.94, 0.067, darkOak);
+        blocks.Box(house.X - panelWidth, sill + 0.29, panelZ - 0.051, 2 * panelWidth, 0.074, 0.063, darkOak);
         foreach (var offset in new[] { -1.08, 0.0, 1.08 })
             blocks.Box(house.X + offset - 0.063, floor + 0.20, back - 0.12, 0.126, house.WallHeight - 0.20, 0.13, darkOak);
         foreach (var height in new[] { 0.70, 2.58, 3.73 })
@@ -171,6 +204,12 @@ internal sealed partial class Preview
                 new(right, rightTop + 0.04, trim), new(left, leftTop + 0.04, trim), "#AB7448");
             shapes.Quad(new(left, leftTop + 0.04, trim), new(right, rightTop + 0.04, trim),
                 new(right, rightTop + 0.04, front - 0.16), new(left, leftTop + 0.04, front - 0.16), "#785034");
+
+            var rearTrim = back - 0.018;
+            shapes.Quad(new(right, rightTop - 0.16, rearTrim), new(left, leftTop - 0.16, rearTrim),
+                new(left, leftTop + 0.04, rearTrim), new(right, rightTop + 0.04, rearTrim), "#AB7448");
+            shapes.Quad(new(left, leftTop + 0.04, back + 0.16), new(right, rightTop + 0.04, back + 0.16),
+                new(right, rightTop + 0.04, rearTrim), new(left, leftTop + 0.04, rearTrim), "#785034");
 
             void Gable(double z, string color)
             {

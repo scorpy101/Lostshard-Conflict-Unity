@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_15-10-42.953
+
+- `+` The Willowbank cottage now has a stone base, arched attic panel, and curved timber fascia on the road-facing gable. [ART-05] [ART-08]
+
 ## Playtest-2026-12-13_15-07-58.428
 
 - `+` Added clusters of wildflowers along the Willowbank road shoulders. The cleared path stays readable, and excavation removes the plants with the rest of the terrain dressing. [ART-05] [ART-07]
