@@ -507,6 +507,9 @@ internal sealed partial class Preview : Window
 
     private void SetCamera(Point3D eye, Vector3D look, double fov)
     {
+        var cameraUp = PlayerViewUp(look);
+        if (gameCamera.UpDirection != cameraUp)
+            gameCamera.UpDirection = cameraUp;
         if (gameCamera.Position != eye)
             gameCamera.Position = eye;
         if (gameCamera.LookDirection != look)

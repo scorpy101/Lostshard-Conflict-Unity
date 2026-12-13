@@ -540,7 +540,7 @@ internal sealed partial class Preview
             if (held == EquipmentLook.Bow)
                 swing *= 0.13;
             playerRig?.Pose(animationTime, gait, !grounded, stridePhase, swing, swimming,
-                strike, strideDirection, crouching, LocalFootSupport);
+                strike, strideDirection, crouching, LocalFootSupport, HurtFlinch);
         }
 
         if (thirdPerson)

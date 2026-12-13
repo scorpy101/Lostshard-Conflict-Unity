@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
 
 namespace Lostshard.Preview;
 
@@ -37,6 +38,26 @@ internal sealed partial class Preview
     };
     private double hitFeedback, hurtFeedback;
     private byte? lastPresenceHealth;
+
+    private double HurtFlinch
+    {
+        get
+        {
+            var phase = 1 - hurtFeedback / HurtDuration;
+            return hurtFeedback > 0 ? Math.Sin(phase * Math.PI) * Math.Pow(1 - phase, 1.7) : 0;
+        }
+    }
+
+    private Vector3D PlayerViewUp(Vector3D look)
+    {
+        var up = new Vector3D(0, 1, 0);
+        if (!playing || thirdPerson || HurtFlinch == 0 || look.LengthSquared < 0.001)
+            return up;
+        look.Normalize();
+        var roll = Matrix3D.Identity;
+        roll.Rotate(new Quaternion(look, HurtFlinch * 6));
+        return roll.Transform(up);
+    }
 
     private void ClearCombatFeedback()
     {

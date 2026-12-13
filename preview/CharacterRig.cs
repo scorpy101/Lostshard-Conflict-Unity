@@ -157,7 +157,7 @@ internal sealed class CharacterRig
 
     public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0,
         bool swimming = false, StrikePose? strike = null, Vector3D? travel = null, bool crouching = false,
-        Func<Vector3D, double>? footSupport = null)
+        Func<Vector3D, double>? footSupport = null, double hurt = 0)
     {
         var stride = Math.Sin(stridePhase);
         effects?.Update(time, gait);
@@ -179,7 +179,7 @@ internal sealed class CharacterRig
         headTilt.Angle = stride * gait * 3.2 + Math.Sin(time * 1.41) * 2.4;
         headNod.Angle = swimming ? -12 : airborne ? -5 : Math.Sin(time * 2.6 + stride) * 2.2;
         strikeTurn.Angle = strike?.Turn ?? 0;
-        strikeLean.Angle = strike?.Lean ?? 0;
+        strikeLean.Angle = (strike?.Lean ?? 0) - hurt * 26;
         var rightArm = strike?.Arm ?? new ArmPose(ArmAngle(-1) - swing * 94);
         var leftArm = new ArmPose(ArmAngle(1) + strikeLean.Angle * 1.55, -strikeTurn.Angle * 0.42);
         foreach (var (transform, pivot, side) in hands)

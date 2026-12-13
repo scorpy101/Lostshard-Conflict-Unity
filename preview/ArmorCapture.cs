@@ -43,6 +43,7 @@ internal sealed partial class Preview
             var sawAttack = false;
             Capture(directory, frame =>
             {
+                var hitThisFrame = false;
                 if (frame == 4)
                 {
                     recipeSearch = "iron brigandine";
@@ -73,6 +74,7 @@ internal sealed partial class Preview
                     position = new Point3D(huntX, GroundAt(huntX, huntZ), huntZ);
                     if (ExchangeCaptureAction().Combat.Survival.Armor != ArmorState.Worn)
                         throw new InvalidOperationException("Equipped armor did not survive the restart.");
+                    thirdPerson = false;
                     yaw = Math.PI;
                     pitch = -0.16;
                 }
@@ -84,6 +86,7 @@ internal sealed partial class Preview
                     if (encounter.Combat.Health < 100)
                     {
                         sawAttack = true;
+                        hitThisFrame = true;
                         if (encounter.Combat.Health != 81 || encounter.Combat.Notice != CombatNotice.CreatureAttack)
                             throw new InvalidOperationException($"Armored Briarback hit left health {encounter.Combat.Health}.");
                     }
@@ -100,6 +103,10 @@ internal sealed partial class Preview
                 AnimateWildlife(0.125);
                 AnimateCombatFeedback(0.125);
                 ViewPlayer();
+                if (hitThisFrame && (Math.Abs(gameCamera.UpDirection.X) < 0.005 ||
+                    (gameCamera.LookDirection - LookDirection()).Length > 0.001 ||
+                    hurtOverlay.Visibility != System.Windows.Visibility.Visible))
+                    throw new InvalidOperationException("The incoming hit must roll the view and flash damage feedback without moving aim.");
                 if (frame < 39 && frame > 22)
                 {
                     var orbit = (frame - 22) * 0.13;

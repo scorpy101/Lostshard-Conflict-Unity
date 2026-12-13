@@ -32,6 +32,7 @@ internal sealed partial class Preview
             var chuck = OrderVendors.All.ToArray().Single(vendor => vendor.Trade == OrderTrade.Equipment);
             var target = default(CreaturePose);
             var swingAt = 0L;
+            var sawFall = false;
 
             Capture(directory, frame =>
             {
@@ -80,8 +81,9 @@ internal sealed partial class Preview
                 }
                 if (frame == 53)
                 {
-                    if (target.Mode != CreatureMode.Dropped)
-                        throw new InvalidOperationException($"The Briarback survived the hunt with {target.Health} health.");
+                    if (target.Mode != CreatureMode.Dropped || !sawFall ||
+                        !wildActors.TryGetValue(target.Id, out var fallen) || !fallen.ShowingLoot)
+                        throw new InvalidOperationException("The Briarback did not visibly fall and leave a loot pile.");
                     QueueCombat(CombatIntent.LootCreature);
                     var pickup = ExchangeCaptureAction(CombatNotice.ContractReady);
                     SetWildlife(pickup.Creatures);
@@ -141,6 +143,8 @@ internal sealed partial class Preview
                 }
                 animationTime += 0.125;
                 AnimateWildlife(0.125);
+                if (wildActors.TryGetValue(target.Id, out var animal))
+                    sawFall |= animal.Falling;
                 ViewPlayer();
             });
 

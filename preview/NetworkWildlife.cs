@@ -217,15 +217,20 @@ internal sealed partial class Preview
         private readonly TranslateTransform3D offset;
         private readonly AxisAngleRotation3D turn = new(new Vector3D(0, 1, 0), 0);
         private readonly AxisAngleRotation3D tilt = new(new Vector3D(1, 0, 0), 0);
+        private readonly AxisAngleRotation3D tumble = new(new Vector3D(0, 0, 1), 0);
         private readonly ModelVisual3D impact = new();
         private Point3D feet;
         private double time;
         private double recoil;
+        private double fallRemaining;
+        private const double FallDuration = 0.34;
         private readonly ScaleTransform3D bodyScale = new();
         private readonly Model3DGroup body = new();
         private LootPileVisual? loot;
         public CreaturePose State { get; private set; }
         public ModelVisual3D Visual { get; }
+        internal bool Falling => State.Mode == CreatureMode.Dropped && fallRemaining > 0;
+        internal bool ShowingLoot => loot is not null && body.Children.Count > 0 && ReferenceEquals(body.Children[0], loot.Model);
 
         public WildVisual(CreaturePose first)
         {
@@ -234,6 +239,7 @@ internal sealed partial class Preview
             offset = new TranslateTransform3D(first.X, first.Y, first.Z);
             var transform = new Transform3DGroup();
             transform.Children.Add(new RotateTransform3D(tilt));
+            transform.Children.Add(new RotateTransform3D(tumble));
             transform.Children.Add(new RotateTransform3D(turn));
             transform.Children.Add(offset);
             body.Transform = bodyScale;
@@ -244,9 +250,15 @@ internal sealed partial class Preview
         public void Present(CreaturePose pose)
         {
             if (pose.Mode == CreatureMode.Dropped && State.Mode != CreatureMode.Dropped)
+            {
                 loot = new LootPileVisual(pose, scatter: true);
+                fallRemaining = State.Health > 0 ? FallDuration : 0;
+            }
             else if (pose.Mode != CreatureMode.Dropped)
+            {
                 loot = null;
+                fallRemaining = 0;
+            }
             if (pose.Health < State.Health && State.Health > 0)
                 recoil = 0.34;
             State = pose;
@@ -256,7 +268,11 @@ internal sealed partial class Preview
         {
             if (State.Mode == CreatureMode.Dropped)
             {
-                PresentLoot(dt);
+                fallRemaining = Math.Max(0, fallRemaining - dt);
+                if (Falling)
+                    PresentFall(mesh);
+                else
+                    PresentLoot(dt);
                 return;
             }
             time += dt;
@@ -274,6 +290,7 @@ internal sealed partial class Preview
             recoil = Math.Max(0, recoil - dt);
             var jolt = Math.Sin(recoil / 0.34 * Math.PI);
             tilt.Angle -= jolt * 23;
+            tumble.Angle = jolt * ((State.Id & 1) == 0 ? -12 : 12);
             impact.Content = recoil > 0 ? impactShards : null;
             if (recoil > 0)
             {
@@ -287,6 +304,11 @@ internal sealed partial class Preview
             offset.OffsetX = feet.X;
             offset.OffsetY = feet.Y + vertical + jolt * 0.17;
             offset.OffsetZ = feet.Z;
+            PresentCreature(mesh);
+        }
+
+        private void PresentCreature(Model3D mesh)
+        {
             if (body.Children.Count == 0 || body.Children[0] != mesh)
             {
                 body.Children.Clear();
@@ -295,6 +317,25 @@ internal sealed partial class Preview
             const double size = HuntRules.CreatureScale;
             if (bodyScale.ScaleX != size)
                 bodyScale.ScaleX = bodyScale.ScaleY = bodyScale.ScaleZ = size;
+        }
+
+        private void PresentFall(Model3D mesh)
+        {
+            PresentCreature(mesh);
+            var progress = 1 - fallRemaining / FallDuration;
+            var fall = progress * progress * (3 - 2 * progress);
+            var side = (State.Id & 1) == 0 ? -1 : 1;
+            var orbit = State.Yaw;
+            var drift = fall * 0.20 * side;
+            offset.OffsetX = State.X + Math.Cos(orbit) * drift;
+            offset.OffsetY = State.Y + Math.Sin(progress * Math.PI) * 0.13;
+            offset.OffsetZ = State.Z - Math.Sin(orbit) * drift;
+            tilt.Angle = -17 * Math.Sin(progress * Math.PI);
+            tumble.Angle = side * 84 * fall;
+            turn.Angle = orbit * 180 / Math.PI;
+            impact.Content = progress < 0.44 ? impactShards : null;
+            if (impact.Content is not null)
+                impact.Transform = new TranslateTransform3D(0, HuntRules.AimHeight(State.Kind), 0);
         }
 
         private void PresentLoot(double dt)
@@ -309,7 +350,7 @@ internal sealed partial class Preview
             offset.OffsetX = feet.X;
             offset.OffsetY = feet.Y;
             offset.OffsetZ = feet.Z;
-            tilt.Angle = turn.Angle = 0;
+            tilt.Angle = tumble.Angle = turn.Angle = 0;
             bodyScale.ScaleX = bodyScale.ScaleY = bodyScale.ScaleZ = 1;
             impact.Content = null;
             recoil = 0;

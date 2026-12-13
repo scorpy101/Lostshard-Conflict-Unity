@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_10-01-18.800
+
+- `~` The armor playtest now checks incoming damage with the normal first-person camera after inspecting the equipped character in third person. [CHAR-08]
+
+## Playtest-2026-12-13_10-00-42.190
+
+- `+` Incoming hits briefly roll the first-person camera or flinch the local third-person character. Defeated creatures tumble before the loot pile settles at their server position. [CHAR-08] [LAW-03]
+
 ## Playtest-2026-12-13_09-58-01.735
 
 - `~` The Chaos audit captures the route markers from above the floor and opens the matching map at the cavern bank. [HUB-04]
