@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-53-00.299
+
+- `+` A cratered moon appears beyond the terrain at night and disappears underground and in daylight. The Skull Gate capture checks both sky states. [ART-11] [HUB-05]
+
 ## Playtest-2026-12-13_14-50-36.483
 
 - `+` Steep cliffs around the Skull Gate show weathered stone beds and dark grooves. Ground texture tests now cover the adjoining Chaos ridge chunks as well as the meadows. [ART-07] [HUB-05]

@@ -531,7 +531,12 @@ internal sealed partial class Preview : Window
         if (gameCamera.UpDirection != cameraUp)
             gameCamera.UpDirection = cameraUp;
         if (gameCamera.Position != eye)
+        {
             gameCamera.Position = eye;
+            moonMotion.OffsetX = eye.X;
+            moonMotion.OffsetY = eye.Y;
+            moonMotion.OffsetZ = eye.Z;
+        }
         if (gameCamera.LookDirection != look)
         {
             gameCamera.LookDirection = look;

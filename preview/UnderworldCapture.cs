@@ -105,13 +105,17 @@ internal sealed partial class Preview
 
                 animationTime += 0.125;
                 AnimateClouds(animationTime);
+                skyPhase = frame is >= 42 and < 46 ? (byte)192 : Daylight.Noon;
                 nextLightUpdate = 0;
                 ViewPlayer();
                 if (frame is >= 35 and < 46)
                 {
+                    var nightVista = frame >= 42;
+                    if ((moon.Content is not null) != nightVista)
+                        throw new InvalidOperationException("The surface moon did not follow the day and night cycle.");
                     var orbit = new Point3D(ChaosRelics.SkullX + (frame - 39) * 0.93,
-                        ChaosRelics.SkullBase + 3.0 + (frame - 35) * 0.22, ChaosRelics.SkullZ + 17.7);
-                    var target = new Point3D(ChaosRelics.SkullX, ChaosRelics.SkullBase + 4.2, ChaosRelics.SkullZ);
+                        ChaosRelics.SkullBase + 3.0 + (frame - 35) * 0.22, ChaosRelics.SkullZ + (nightVista ? 28.5 : 17.7));
+                    var target = new Point3D(ChaosRelics.SkullX, ChaosRelics.SkullBase + (nightVista ? 8.4 : 4.2), ChaosRelics.SkullZ);
                     avatar.Content = null;
                     SetCamera(orbit, target - orbit, 58);
                 }

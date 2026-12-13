@@ -8,6 +8,9 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private readonly ModelVisual3D skyClouds = new();
+    private readonly ModelVisual3D moon = new();
+    private readonly TranslateTransform3D moonMotion = new();
+    private Model3D? moonDisc;
     private readonly AmbientLight worldFill = new(Color.FromRgb(111, 125, 151));
     private readonly DirectionalLight sunlight = new(Color.FromRgb(255, 216, 171), new Vector3D(-2, -2.6, -2));
     private bool underworldLighting;
@@ -53,6 +56,8 @@ internal sealed partial class Preview
     {
         skyClouds.Content = clouds.Day;
         skyClouds.Transform = cloudMotion;
+        moon.Transform = moonMotion;
+        viewport.Children.Add(moon);
         viewport.Children.Add(skyClouds);
         viewport.Children.Add(nearbyLamp);
         viewport.Children.Add(adventurerLamp);
@@ -95,6 +100,7 @@ internal sealed partial class Preview
         townGlow.LinearAttenuation = underground ? 0.19 : 0.27;
         root.Background = underground ? Brush("#191321") : SkyBackground(brightness, ash);
         skyClouds.Content = underground ? null : brightness < 0.32 ? clouds.Night : clouds.Day;
+        moon.Content = !underground && brightness < 0.22 ? moonDisc ??= MakeMoon() : null;
     }
 
     private void UpdateTownLighting()

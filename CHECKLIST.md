@@ -20,7 +20,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [ART-09] Refine directional shadows, ambient lighting, contact shadows, distance haze, exposure, sky gradients, and day/night transitions. Verify the result in movement and rain or fog if present. Willowbank has directional ground shading and a checked night lantern. Wider lighting and weather review remain open.
 - [ ] [ART-10] Refine water, rivers, waterfalls, shoreline transitions, and reflections or approximations. Keep swimming, bridges and surface collision consistent.
   - The playable river has silt-colored shallows, animated bank ripples, and world-space normals for specular highlights. The swim check covers two chunk edges meeting at the same water level, both bank crossings, and the bridge deck. Waterfalls and a wider lighting review remain open.
-- [ ] [ART-11] Match the companion concept's warm Order approach and cooler Chaos approach with identifiable silhouettes in both daylight and moonlight.
+- [ ] [ART-11] Match the companion concept's warm Order approach and cooler Chaos approach with identifiable silhouettes in both daylight and moonlight. A cratered night moon now renders in the playable sky. Verify the reference composition and the wider Chaos forest independently.
 - [ ] [ART-12] Define side-by-side comparison shots from actual client gameplay. Review foreground materials, midground landmarks, skyline composition, all four species, and movement against the reference before calling visual fidelity complete.
   - The Willowbank vista capture uses the playable terrain, cottage, crossing and player rigs at four meadow viewpoints. Continue refining the sightline, lighting, and visual match against both references.
 
@@ -50,7 +50,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [HUB-03] Verify the bank faces the plaza and has the intended interior, services, and clear approach. Verify the Welcome Hall and spawn tutorial route.
 - [ ] [HUB-04] Audit Chaos's connected cavern, both exits, skull stair, vendors, banker, forge, shrine and cake tree. Test all support and collision transitions on foot and after teleport.
   - Both exit paths have distinct floor chevrons and matching map lines. The underworld capture follows each from spawn, checks both physical stairs and passage arrivals, and checks the routes to both merchants, the bank and the shrine. A complete cake-tree approach and all spell teleport landings remain open.
-- [ ] [HUB-05] Dress the authored Chaos approach with detailed cliff strata, conifer forest, lighting transitions, rocks, and strong navigation cues. Steep ash slopes at the Skull Gate have exposed strata. The companion reference's forest depth and moonlit lighting still need work.
+- [ ] [HUB-05] Dress the authored Chaos approach with detailed cliff strata, conifer forest, lighting transitions, rocks, and strong navigation cues. Steep ash slopes at the Skull Gate have exposed strata. The surface night sky now includes a moon. Forest depth and the full approach lighting composition remain open.
 - [ ] [HUB-06] Add and test the seeded world's small remote settlements and distinct ruin and hunt types. Place landmarks around reliable paths and trade routes.
 - [x] [HUB-07] The public crossing links the Willowbank approach and Chaos in both directions. The playtest verified protected landings, the warning and guard call on a wanted arrival, and an overland walk to a Chaos entrance.
 
