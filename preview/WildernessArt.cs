@@ -1,4 +1,5 @@
 using System.Windows.Media.Media3D;
+using System.Windows;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -179,7 +180,13 @@ internal sealed partial class Preview
         }
         var group = new Model3DGroup
         {
-            Children = { stone.Build(), arch.Build(), flora.Build() },
+            Children =
+            {
+                stone.Build(ArchitectureMaterials.Stone, tileBySize: true),
+                arch.Build(surfaceMaterial: ArchitectureMaterials.Stone,
+                    project: point => new Point(point.X + 0.6 * point.Z, -point.Y)),
+                flora.Build()
+            },
             Transform = new Transform3DGroup
             {
                 Children =

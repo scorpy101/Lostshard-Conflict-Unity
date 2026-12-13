@@ -6,7 +6,7 @@ namespace Lostshard.Preview;
 
 internal sealed partial class Preview
 {
-    private static Model3D DrawImportedLandmark(TownLandmark landmark, (int X, int Z)? chunk = null)
+    private static Model3D DrawImportedLandmark(TownLandmark landmark, (int X, int Z)? chunk = null, bool distant = false)
     {
         var planes = new Dictionary<(int Face, int Plane, byte Material), HashSet<(int U, int V)>>();
         foreach (var voxel in landmark.Voxels)
@@ -26,7 +26,8 @@ internal sealed partial class Preview
                 var plane = (axis == 0 ? voxel.X : axis == 1 ? voxel.Y : voxel.Z) + i % 2;
                 var u = axis == 0 ? voxel.Y : voxel.X;
                 var v = axis == 2 ? voxel.Y : voxel.Z;
-                var key = (i, plane, voxel.Material);
+                var material = distant ? DistantLandmarkMaterial(voxel.Material) : voxel.Material;
+                var key = (i, plane, material);
                 if (!planes.TryGetValue(key, out var tiles))
                     planes.Add(key, tiles = []);
                 tiles.Add((u, v));
@@ -44,7 +45,7 @@ internal sealed partial class Preview
             var (_, _, _, a, b, c, d) = landmarkFaces[face];
             var axis = face / 2;
             var window = material == 44 || material == 11 && axis != 1;
-            var color = material switch
+            var color = distant ? DistantLandmarkColor(material) : material switch
             {
                 11 when !window => "#63848D",
                 20 when landmark == TownLandmarks.OrderPerimeter => "#3163AA",
@@ -54,7 +55,7 @@ internal sealed partial class Preview
             hasGlazing |= window;
             hasLamps |= lamp;
             var stone = material is >= 12 and <= 18 or 21 or 24 or 33 or 46;
-            var destination = lamp ? lamps : window ? glazing : stone ? masonry[axis] : model;
+            var destination = distant ? model : lamp ? lamps : window ? glazing : stone ? masonry[axis] : model;
             foreach (var (u, v) in tiles.OrderBy(tile => tile.V).ThenBy(tile => tile.U).ToArray())
             {
                 if (!tiles.Contains((u, v)))
@@ -88,9 +89,9 @@ internal sealed partial class Preview
         AddMasonry(0, point => new Point(point.Z / 3.6, -point.Y / 1.8));
         AddMasonry(1, point => new Point(point.X / 3.6, point.Z / 1.8));
         AddMasonry(2, point => new Point(point.X / 3.6, -point.Y / 1.8));
-        if (hasLamps)
+        if (!distant && hasLamps)
             result.Children.Add(lamps.Build(emissive: true));
-        if (hasGlazing)
+        if (!distant && hasGlazing)
             result.Children.Add(glazing.Build());
         result.Freeze();
         return result;
@@ -102,6 +103,25 @@ internal sealed partial class Preview
                 result.Children.Add(surface);
         }
     }
+
+    private static byte DistantLandmarkMaterial(byte material) => material switch
+    {
+        9 or 10 or 36 or 37 or 40 => 9,
+        19 or 32 or 38 or 42 => 19,
+        20 or 34 => 20,
+        1 or 2 or 3 or 4 or 11 or 44 => 14,
+        46 => 46,
+        _ => 16
+    };
+
+    private static string DistantLandmarkColor(byte material) => material switch
+    {
+        9 => "#9B746D",
+        19 => "#78846F",
+        20 => "#6785A4",
+        14 => "#7B7F89",
+        _ => "#BFB5A9"
+    };
 
     private static bool FullRow(HashSet<(int U, int V)> tiles, int left, int right, int row)
     {

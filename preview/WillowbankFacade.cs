@@ -1,4 +1,5 @@
 using System.Windows.Media.Media3D;
+using System.Windows;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -92,7 +93,16 @@ internal sealed partial class Preview
         blocks.Box(house.X - 0.145, lanternY - 0.05, front + 0.095, 0.29, 0.075, 0.21, iron);
         lights.Ellipsoid(lantern.X, lantern.Y, lantern.Z, 0.112, 0.125, 0.088, "#FFE0A1", 10);
 
-        return new Model3DGroup { Children = { blocks.Build(), carving.Build(), lights.Build(emissive: true) } };
+        return new Model3DGroup
+        {
+            Children =
+            {
+                blocks.Build(ArchitectureMaterials.Willowbank, tileBySize: true),
+                carving.Build(surfaceMaterial: ArchitectureMaterials.Willowbank,
+                    project: point => new Point(point.X, -point.Y)),
+                lights.Build(emissive: true)
+            }
+        };
 
         void Arch(double spring, double inner, double outer, double depth, string color, double rise = 1)
         {

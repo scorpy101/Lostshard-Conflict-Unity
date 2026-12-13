@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_04-37-51.935
+
+- `+` The walls, roofs and elevated garden of Order remain visible from the wilderness when only distant terrain is loaded. Nearby chunks replace the silhouettes with the playable buildings. [ART-05] [WORLD-06]
+
+## Playtest-2026-12-13_04-35-40.570
+
+- Rebuilt the existing game.
+
 ## Playtest-2026-12-13_04-32-14.720
 
 - `~` The player can step onto low built floors at a doorway without snagging on the slab edge. [PLOT-01] [LOOP-04]

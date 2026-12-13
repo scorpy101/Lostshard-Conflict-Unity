@@ -1,4 +1,5 @@
 using System.Windows.Media.Media3D;
+using System.Windows;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -177,7 +178,15 @@ internal sealed partial class Preview
                 shapes.Form(face + 0.04, floor + 1.31 + i * 0.23, z + (i % 2 == 0 ? 0.16 : -0.09), 0.09,
                     0.19, 0.11, "#E6C479", 5);
         }
-        var result = new Model3DGroup { Children = { blocks.Build(), shapes.Build() } };
+        var result = new Model3DGroup
+        {
+            Children =
+            {
+                blocks.Build(cabin ? ArchitectureMaterials.Willowbank : null, tileBySize: cabin),
+                shapes.Build(surfaceMaterial: cabin ? ArchitectureMaterials.Willowbank : null,
+                    project: point => new Point(point.X, point.Y + 0.7 * point.Z))
+            }
+        };
         if (cabin)
             result.Children.Add(DrawWillowbankFacade(house));
         if (northFacing)

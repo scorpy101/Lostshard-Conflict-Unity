@@ -542,6 +542,7 @@ internal sealed partial class Preview : Window
             "--capture-character-tour" => CaptureCharacterTourFrame,
             "--capture-landmarks" => CaptureLandmarkFrame,
             "--capture-order-crown" => CaptureCrownFrame,
+            "--capture-order-skyline" => CaptureOrderSkylineFrame,
             "--capture-bank-interiors" => CaptureBankInteriorFrame,
             "--capture-swimming" => CaptureSwimmingFrame,
             "--capture-willowbank" => CaptureWillowbankFrame,
@@ -689,23 +690,25 @@ internal sealed class Blocks
         mesh.TriangleIndices.Add(start + 3);
     }
 
-    public Model3DGroup Build(Func<string, Material>? finish = null)
+    public Model3DGroup Build(Func<string, Material?>? finish = null, bool tileBySize = false)
     {
         var models = new Model3DGroup();
         foreach (var (color, mesh) in meshes)
         {
-            var material = finish?.Invoke(color) ?? TerrainPalette.Material(color);
-            if (finish is not null && mesh.TextureCoordinates.Count == 0)
+            var material = finish?.Invoke(color);
+            if (material is not null && mesh.TextureCoordinates.Count == 0)
             {
                 for (var face = 0; face < mesh.Positions.Count; face += 4)
                 {
-                    mesh.TextureCoordinates.Add(new Point(0, 1));
-                    mesh.TextureCoordinates.Add(new Point(1, 1));
-                    mesh.TextureCoordinates.Add(new Point(1, 0));
+                    var width = tileBySize ? (mesh.Positions[face + 1] - mesh.Positions[face]).Length : 1;
+                    var height = tileBySize ? (mesh.Positions[face + 3] - mesh.Positions[face]).Length : 1;
+                    mesh.TextureCoordinates.Add(new Point(0, height));
+                    mesh.TextureCoordinates.Add(new Point(width, height));
+                    mesh.TextureCoordinates.Add(new Point(width, 0));
                     mesh.TextureCoordinates.Add(new Point(0, 0));
                 }
             }
-            models.Children.Add(new GeometryModel3D(mesh, material));
+            models.Children.Add(new GeometryModel3D(mesh, material ?? TerrainPalette.Material(color)));
         }
 
         models.Freeze();

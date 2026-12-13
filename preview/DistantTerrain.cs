@@ -44,6 +44,8 @@ internal sealed partial class Preview
             if (!distantMeshes.TryGetValue(key, out var mesh))
                 distantMeshes[key] = mesh = MakeDistantTerrain(x, z, night);
             shown.Children.Add(mesh);
+            if (DistantOrderSector(x, z) is { } skyline)
+                shown.Children.Add(skyline);
             retained.Add(key);
         }
         shown.Freeze();

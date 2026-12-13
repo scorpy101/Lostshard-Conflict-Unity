@@ -1,0 +1,120 @@
+using System.Collections.Concurrent;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
+
+namespace Lostshard.Preview;
+
+internal static class ArchitectureMaterials
+{
+    private enum Surface { Oak, Plaster, Stone, Ceramic, Glass }
+    private static readonly ConcurrentDictionary<(Surface Surface, string Color), Material> finishes = new();
+
+    internal static Material? Willowbank(string color) => color switch
+    {
+        "#AB7448" or "#785034" or "#6F513D" => Get(Surface.Oak, color),
+        "#CBB18A" => Get(Surface.Plaster, color),
+        "#8E999C" or "#B4A28B" or "#C7B69D" or "#A59783" or "#C0AB90" => Stone(color),
+        "#965D5B" or "#B27165" => Get(Surface.Ceramic, color),
+        "#9B6D46" or "#987356" or "#AB8563" => Get(Surface.Glass, color),
+        _ => null
+    };
+
+    internal static Material Stone(string color) => Get(Surface.Stone, color);
+
+    private static Material Get(Surface surface, string color) =>
+        finishes.GetOrAdd((surface, color), static key => Make(key.Surface, key.Color));
+
+    private static Material Make(Surface surface, string color)
+    {
+        var tint = (Color)ColorConverter.ConvertFromString(color);
+        if (surface == Surface.Glass)
+        {
+            var reflective = new MaterialGroup
+            {
+                Children =
+                {
+                    TerrainPalette.Material(color),
+                    new SpecularMaterial(new SolidColorBrush(Color.FromRgb(151, 126, 102)) { Opacity = 0.25 }, 42)
+                }
+            };
+            reflective.Freeze();
+            return reflective;
+        }
+
+        const int size = 128;
+        var pixels = new byte[size * size * 4];
+        var random = new Random(7693);
+        var cloud = NoiseGrid(8, random);
+        var grain = NoiseGrid(32, random);
+        for (var y = 0; y < size; y++)
+        for (var x = 0; x < size; x++)
+        {
+            var u = (double)x / size;
+            var v = (double)y / size;
+            var large = Noise(cloud, u, v) - 0.5;
+            var small = Noise(grain, u, v) - 0.5;
+            var grit = random.NextDouble() - 0.5;
+            var shade = surface switch
+            {
+                Surface.Oak => Oak(u, v) + large * 0.10 + grit * 0.08,
+                Surface.Plaster => 1 + large * 0.19 + small * 0.16 + grit * 0.09,
+                Surface.Stone => 0.99 + large * 0.31 + small * 0.20 + grit * 0.11,
+                _ => 1 + large * 0.24 + small * 0.14 + grit * 0.08
+            };
+            var pixel = (y * size + x) * 4;
+            pixels[pixel] = Channel(tint.B, shade - large * 0.041);
+            pixels[pixel + 1] = Channel(tint.G, shade);
+            pixels[pixel + 2] = Channel(tint.R, shade + large * 0.026);
+            pixels[pixel + 3] = 255;
+        }
+
+        var texture = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
+        texture.Freeze();
+        var brush = new ImageBrush(texture)
+        {
+            TileMode = TileMode.Tile,
+            ViewportUnits = BrushMappingMode.Absolute,
+            Viewport = new Rect(0, 0, 1, 1)
+        };
+        var diffuse = new DiffuseMaterial(brush);
+        diffuse.Freeze();
+        return diffuse;
+    }
+
+    private static double Oak(double u, double v)
+    {
+        var bend = 0.036 * Math.Sin(v * Math.Tau) + 0.012 * Math.Sin((u + v) * Math.Tau * 2);
+        var broad = Math.Sin((u + bend) * Math.Tau * 10);
+        var fibers = Math.Cos((u + bend * 0.85 + broad * 0.003) * Math.Tau * 35);
+        return 1 + broad * 0.064 + fibers * 0.049 - Math.Max(0, fibers - 0.84) * 0.34;
+    }
+
+    private static double[,] NoiseGrid(int width, Random random)
+    {
+        var samples = new double[width, width];
+        for (var row = 0; row < width; row++)
+        for (var column = 0; column < width; column++)
+            samples[column, row] = random.NextDouble();
+        return samples;
+    }
+
+    private static double Noise(double[,] samples, double u, double v)
+    {
+        var width = samples.GetLength(0);
+        var x = (int)(u * width);
+        var y = (int)(v * width);
+        var nextX = (x + 1) % width;
+        var nextY = (y + 1) % width;
+        var horizontal = Smooth(u * width - x);
+        var vertical = Smooth(v * width - y);
+        return Mix(Mix(samples[x, y], samples[nextX, y], horizontal),
+            Mix(samples[x, nextY], samples[nextX, nextY], horizontal), vertical);
+
+        static double Smooth(double t) => t * t * (3 - 2 * t);
+        static double Mix(double a, double b, double t) => a + (b - a) * t;
+    }
+
+    private static byte Channel(byte channel, double shade) => (byte)Math.Clamp(channel * shade, 0, 255);
+}
