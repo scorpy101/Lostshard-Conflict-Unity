@@ -77,10 +77,7 @@ internal sealed partial class Preview
             }
             if (!redraw)
                 continue;
-            forestCache.Remove((chunk, false));
-            forestCache.Remove((chunk, true));
-            forestChunks.Children.Remove(renderedForest[chunk].Model);
-            DrawForestChunk(chunk, ForestDetail(chunk));
+            InvalidateForestChunk(chunk);
         }
         // A retained chunk can change while its forest is out of view.
         foreach (var chunk in forestCache.Keys.Select(key => key.Chunk).Distinct().ToArray())
@@ -99,6 +96,17 @@ internal sealed partial class Preview
                 break;
             }
         }
+    }
+
+    private void InvalidateForestChunk((int X, int Z) chunk, bool shadowsOnly = false)
+    {
+        if (!shadowsOnly)
+            forestCache.Remove((chunk, false));
+        forestCache.Remove((chunk, true));
+        if (!renderedForest.TryGetValue(chunk, out var old) || shadowsOnly && !old.Detailed)
+            return;
+        forestChunks.Children.Remove(old.Model);
+        DrawForestChunk(chunk, ForestDetail(chunk));
     }
 
     private bool ForestDetail((int X, int Z) chunk)
@@ -138,7 +146,11 @@ internal sealed partial class Preview
             if (state.UpperDrop)
                 DrawTimberBundle(shapes, tree, upper: true);
         }
-        return shapes.Build();
+        if (!detailed)
+            return shapes.Build();
+        var group = new Model3DGroup { Children = { BuildDetailedForest(shapes), DrawForestShadows(chunk) } };
+        group.Freeze();
+        return group;
     }
 
     private static void DrawTreeSection(Shapes shapes, ForestTree tree, bool upper, bool hasCrown, bool detailed = true)
@@ -221,7 +233,7 @@ internal sealed partial class Preview
     {
         var shapes = new Shapes();
         DrawTreeSection(shapes, tree, upper, hasCrown);
-        var animated = new Model3DGroup { Children = { shapes.Build() } };
+        var animated = new Model3DGroup { Children = { BuildDetailedForest(shapes) } };
         forestChunks.Children.Add(animated);
         var landing = ForestRules.DropPosition(tree, upper);
         var pivot = new Point3D(tree.X, tree.Y + (upper ? tree.UpperCut : 0.18), tree.Z);

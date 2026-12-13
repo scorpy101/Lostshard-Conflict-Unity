@@ -8,7 +8,7 @@ namespace Lostshard.Preview;
 
 internal static class ArchitectureMaterials
 {
-    private enum Surface { Oak, Plaster, Stone, Ceramic, Glass }
+    private enum Surface { Oak, Plaster, Stone, Ceramic, Glass, Bark, Leaves }
     private static readonly ConcurrentDictionary<(Surface Surface, string Color), Material> finishes = new();
 
     internal static Material? Willowbank(string color) => color switch
@@ -22,6 +22,15 @@ internal static class ArchitectureMaterials
     };
 
     internal static Material Stone(string color) => Get(Surface.Stone, color);
+
+    internal static Material? Forest(string color) => color switch
+    {
+        "#453C41" or "#574B47" or "#796047" or "#765A43" or "#826454" or "#855F48" or "#4B4244" or "#53484A" =>
+            Get(Surface.Bark, color),
+        "#879C56" or "#687E48" or "#788D51" or "#94A55D" or "#A3AD64" or "#414F49" or "#56675B" =>
+            Get(Surface.Leaves, color),
+        _ => null
+    };
 
     private static Material Get(Surface surface, string color) =>
         finishes.GetOrAdd((surface, color), static key => Make(key.Surface, key.Color));
@@ -59,6 +68,8 @@ internal static class ArchitectureMaterials
             var shade = surface switch
             {
                 Surface.Oak => Oak(u, v) + large * 0.10 + grit * 0.08,
+                Surface.Bark => Bark(u, v) + large * 0.18 + small * 0.18,
+                Surface.Leaves => 1 + large * 0.23 + small * 0.35 + grit * 0.085,
                 Surface.Plaster => 1 + large * 0.19 + small * 0.16 + grit * 0.09,
                 Surface.Stone => 0.99 + large * 0.31 + small * 0.20 + grit * 0.11,
                 _ => 1 + large * 0.24 + small * 0.14 + grit * 0.08
@@ -89,6 +100,14 @@ internal static class ArchitectureMaterials
         var broad = Math.Sin((u + bend) * Math.Tau * 10);
         var fibers = Math.Cos((u + bend * 0.85 + broad * 0.003) * Math.Tau * 35);
         return 1 + broad * 0.064 + fibers * 0.049 - Math.Max(0, fibers - 0.84) * 0.34;
+    }
+
+    private static double Bark(double u, double v)
+    {
+        var bend = 0.034 * Math.Sin(v * Math.Tau) + 0.019 * Math.Sin((v * 2 + u) * Math.Tau);
+        var broad = Math.Sin((u + bend) * Math.Tau * 8);
+        var cracks = Math.Cos((u + bend * 0.77 + broad * 0.01) * Math.Tau * 21);
+        return 0.98 + broad * 0.095 - Math.Max(0, cracks - 0.72) * 0.54;
     }
 
     private static double[,] NoiseGrid(int width, Random random)

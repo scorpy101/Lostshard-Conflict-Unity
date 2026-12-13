@@ -131,11 +131,19 @@ internal sealed partial class Preview
         position = new Point3D(-5.7, GroundAt(-5.7, 16.72), 16.72);
         LookAtResource(3);
         ExchangeCaptureAction();
+        var tree = AimTree()?.Tree ?? throw new InvalidOperationException("No tree was in reach for the timber check.");
+        var chunk = ForestRules.ChunkAt(tree.X, tree.Z);
+        var before = CanopyShadowVertices();
         for (byte swing = 1; swing <= 6; swing++)
             TryCaptureChop(swing == 6 ? CombatNotice.TreeFelled : CombatNotice.TreeChopped,
                 swing == 6 ? TreeState.Felled : swing);
+        if (CanopyShadowVertices() >= before)
+            throw new InvalidOperationException("The felled canopy still cast its standing shadow.");
         QueueCombat(CombatIntent.LootTree);
         ExchangeCaptureAction(CombatNotice.TimberCollected);
+
+        int CanopyShadowVertices() =>
+            ((MeshGeometry3D)((GeometryModel3D)DrawForestShadows(chunk).Children[0]).Geometry).Positions.Count;
     }
 
     private void CraftCaptureWoodenSword()

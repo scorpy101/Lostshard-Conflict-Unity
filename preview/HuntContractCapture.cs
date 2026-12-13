@@ -31,6 +31,7 @@ internal sealed partial class Preview
             EnterNetwork(ReadFromCapture(BuildAction.Read, default));
             var chuck = OrderVendors.All.ToArray().Single(vendor => vendor.Trade == OrderTrade.Equipment);
             var target = default(CreaturePose);
+            var swingAt = 0L;
 
             Capture(directory, frame =>
             {
@@ -72,23 +73,15 @@ internal sealed partial class Preview
                 }
                 if (frame is > 8 and <= 52)
                 {
-                    var x = position.X + Math.Clamp(target.X - position.X, -0.75, 0.75);
-                    var distance = target.Health == 0 ? 1.20 : 1.75;
-                    var z = position.Z + Math.Clamp(target.Z + distance - position.Z, -0.75, 0.75);
-                    TryWalk(x, z);
-                    position.Y = GroundAt(position.X, position.Z);
-                    CaptureAim(target);
-                    if (target.Health > 0 && frame >= 13 && (frame - 13) % 5 == 0)
-                    {
-                        Thread.Sleep(465);
-                        QueueCombat(CombatIntent.Sword, SelectedTool.ToString());
-                    }
-                    ObserveWildlife();
+                    for (var tick = 0; tick < 3 && target.Health > 0; tick++)
+                        Fight();
+                    if (target.Health == 0)
+                        MoveTowardBriarback();
                 }
                 if (frame == 53)
                 {
                     if (target.Mode != CreatureMode.Dropped)
-                        throw new InvalidOperationException("The equipment vendor's sword could not defeat the Briarback.");
+                        throw new InvalidOperationException($"The Briarback survived the hunt with {target.Health} health.");
                     QueueCombat(CombatIntent.LootCreature);
                     var pickup = ExchangeCaptureAction(CombatNotice.ContractReady);
                     SetWildlife(pickup.Creatures);
@@ -156,6 +149,48 @@ internal sealed partial class Preview
                 var update = ExchangeCaptureAction();
                 SetWildlife(update.Creatures);
                 target = update.Creatures.Single(creature => creature.Id == 0);
+            }
+
+            void Fight()
+            {
+                Thread.Sleep(85);
+                ObserveWildlife();
+                if (target.Health == 0)
+                    return;
+                if (target.Mode is CreatureMode.Windup or CreatureMode.Strike)
+                {
+                    var side = new Vector3D(-Math.Cos(target.Yaw), 0, Math.Sin(target.Yaw));
+                    var offset = position - new Point3D(target.X, position.Y, target.Z);
+                    if (Vector3D.DotProduct(side, offset) < -0.02)
+                        side = -side;
+                    MoveBy(side * 0.39);
+                }
+                else
+                    MoveTowardBriarback();
+                CaptureAim(target);
+                var now = Environment.TickCount64;
+                if (now >= swingAt && DistanceToCreature(target) <= 2.37)
+                {
+                    QueueCombat(CombatIntent.Sword, SelectedTool.ToString());
+                    swingAt = now + 485;
+                }
+                ObserveWildlife();
+            }
+
+            void MoveTowardBriarback()
+            {
+                var toward = new Vector3D(target.X - position.X, 0, target.Z - position.Z);
+                var distance = toward.Length;
+                var desired = target.Health == 0 ? 1.17 : 1.82;
+                if (distance > 0.01)
+                    MoveBy(toward / distance * Math.Clamp(distance - desired, -0.30, 0.38));
+            }
+
+            void MoveBy(Vector3D movement)
+            {
+                TryWalk(position.X + movement.X, position.Z);
+                TryWalk(position.X, position.Z + movement.Z);
+                position.Y = GroundAt(position.X, position.Z);
             }
 
             void BuyCommonMaterials()

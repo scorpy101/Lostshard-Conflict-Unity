@@ -32,6 +32,7 @@ internal sealed partial class Preview
         }
 
         var affected = new HashSet<(int X, int Z)>();
+        var shadows = new HashSet<(int X, int Z)>();
         foreach (var cell in changes)
         {
             affected.Add(ChunkAt(cell.X, cell.Z));
@@ -39,6 +40,12 @@ internal sealed partial class Preview
             affected.Add(ChunkAt(cell.X + 1, cell.Z));
             affected.Add(ChunkAt(cell.X, cell.Z - 1));
             affected.Add(ChunkAt(cell.X, cell.Z + 1));
+            const int shadowMargin = 10;
+            var (left, near) = ChunkAt(cell.X - shadowMargin, cell.Z - shadowMargin);
+            var (right, far) = ChunkAt(cell.X + shadowMargin, cell.Z + shadowMargin);
+            for (var x = left; x <= right; x++)
+            for (var z = near; z <= far; z++)
+                shadows.Add((x, z));
         }
         retainedTerrain.RemoveAll(entry => affected.Contains(entry.Key));
         foreach (var key in affected)
@@ -52,6 +59,8 @@ internal sealed partial class Preview
             landscape.Children.Add(replacement);
             visibleTerrain[key] = replacement;
         }
+        foreach (var key in shadows)
+            InvalidateForestChunk(key, shadowsOnly: true);
     }
 
     private static (int X, int Z) ChunkAt(int x, int z) =>

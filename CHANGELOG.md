@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_05-00-17.130
+
+- `~` Verified that felling removes the canopy shadow and that the first hunt and shelter remain playable. [ART-06] [LOOP-04]
+
+## Playtest-2026-12-13_04-57-21.077
+
+- `+` Nearby woodland has bark grain, canopy flecks and soft shadows that conform to the terrain. Felling removes the canopy shadow, and excavation clears shadows from the hole. [ART-06] [ART-09]
+
 ## Playtest-2026-12-13_04-53-30.631
 
 - `+` The world map and terrain show an overland route from the Willowbank approach to a Chaos entrance. [HUB-07] [WORLD-04]
