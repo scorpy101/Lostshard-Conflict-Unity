@@ -34,6 +34,7 @@ internal sealed partial class Preview
         wilderness = new WildernessLayout(generation);
         wildernessView = null;
         wildernessMeshes.Clear();
+        groundMaterials.Clear();
         wildernessVisual.Content = null;
         foreach (var mesh in visibleTerrain.Values)
             landscape.Children.Remove(mesh);

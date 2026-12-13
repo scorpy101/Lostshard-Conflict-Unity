@@ -39,6 +39,8 @@ internal sealed partial class Preview
                 throw new InvalidOperationException("The two hosted seeds did not produce distinct ruin sites.");
             ValidateTrails(firstLayout);
             ValidateTrails(secondLayout);
+            VerifyGroundTextureBorders(firstLayout.Trails);
+            VerifyGroundTextureBorders(secondLayout.Trails);
             if (firstLayout.Trails.Routes[0].Points.SequenceEqual(secondLayout.Trails.Routes[0].Points))
                 throw new InvalidOperationException("The two seeds led to the same wilderness route.");
 

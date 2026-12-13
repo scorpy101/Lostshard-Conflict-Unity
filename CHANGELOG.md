@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_04-44-36.729
+
+- `~` Terrain edits reuse the blended chunk materials, including along chunk borders. [WORLD-05] [ART-07]
+
+## Playtest-2026-12-13_04-43-10.647
+
+- `~` Ground materials blend between grass, trail dirt, river silt and Chaos ash with shadows and grain sampled across chunk borders. [ART-07] [ART-09] [WORLD-05]
+
 ## Playtest-2026-12-13_04-37-51.935
 
 - `+` The walls, roofs and elevated garden of Order remain visible from the wilderness when only distant terrain is loaded. Nearby chunks replace the silhouettes with the playable buildings. [ART-05] [WORLD-06]

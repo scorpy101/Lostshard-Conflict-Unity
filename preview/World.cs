@@ -126,23 +126,18 @@ internal sealed partial class Preview
     {
         // Excavation faces use hard edges at the cut, and pristine ground shares its smooth corners.
         var model = new Shapes(shareVertices: pristine || !digsByChunk.ContainsKey((chunkX, chunkZ)));
+        var ground = new Shapes(shareVertices: true);
         var startX = chunkX * ChunkSize;
         var startZ = chunkZ * ChunkSize;
-        var trails = (layout ?? wilderness).Trails;
+        var terrainLayout = layout ?? wilderness;
+        var trails = terrainLayout.Trails;
         const double spacing = TerrainCell.Size;
         const int cells = (int)(ChunkSize / spacing);
         var grid = new Point3D[cells + 1, cells + 1];
-        var flatTiles = new (string? Color, double Height)[cells, cells];
-        Span<double> riverByColumn = stackalloc double[cells];
-        Span<double> roadByRow = stackalloc double[cells];
+        var flatTiles = new (string? Color, double Height, bool Natural)[cells, cells];
         for (var ix = 0; ix <= cells; ix++)
         {
             var x = startX + ix * spacing;
-            if (ix < cells)
-            {
-                riverByColumn[ix] = River(x);
-                roadByRow[ix] = 2.6 + Math.Sin((startZ + ix * spacing) * 0.13) * 2;
-            }
             for (var iz = 0; iz <= cells; iz++)
             {
                 var z = startZ + iz * spacing;
@@ -163,30 +158,22 @@ internal sealed partial class Preview
             var z = a.Z;
             if (ChaosStairs.CutsSurface(x + spacing / 2, z + spacing / 2, (a.Y + c.Y) / 2))
                 continue;
-            var river = Math.Abs(z - riverByColumn[ix]);
-            var road = Math.Abs(x - roadByRow[iz]);
-            var warmMeadow = Math.Sin(x * 0.28 + z * 0.16) + Math.Cos(z * 0.32 - x * 0.20) > 0.42;
-            var ash = ChaosHighlands.AshCover(x + spacing / 2, z + spacing / 2);
-            var slope = Math.Max(Math.Abs(a.Y - c.Y), Math.Abs(b.Y - d.Y)) / spacing;
             var cellX = terrainX + ix;
             var cellZ = terrainZ + iz;
-            var color = TownLayout.Paving(x, z) ?? (river < 2.1 ? "#ACAA7A"
-                : road < 0.86 && z < 16 ? "#BD936D"
-                : trails.Covers(cellX, cellZ) ? (ash > 0.4 ? "#9B8374" : "#B29975")
-                : ash > (warmMeadow ? 0.51 : 0.62) ? AshGround(slope, z, ash)
-                : ash > 0.25 ? "#777A57"
-                : warmMeadow ? "#9EA257" : "#819355");
-            if (lighting is not null)
-                color = ShadeTerrain(color, lighting[ix * cells + iz]);
+            var pavement = TownLayout.Paving(x, z);
+            var natural = pavement is null;
+            var surface = natural ? ground : model;
+            var color = natural ? "#FFFFFF" : ShadeTerrain(pavement!,
+                (byte)Math.Round(2 * SampleGroundShadow(lighting, (ix + 0.5) / cells, (iz + 0.5) / cells)));
             if (!pristine && dugColumns.ContainsKey((cellX, cellZ)))
             {
-                DigSurface(model, a, c, b, color, cellX, cellZ);
-                DigSurface(model, a, d, c, color, cellX, cellZ);
+                DigSurface(surface, a, c, b, color, cellX, cellZ);
+                DigSurface(surface, a, d, c, color, cellX, cellZ);
             }
             else if (a.Y == b.Y && a.Y == c.Y && a.Y == d.Y)
-                flatTiles[ix, iz] = (color, a.Y);
+                flatTiles[ix, iz] = (color, a.Y, natural);
             else
-                model.Quad(a, d, c, b, color);
+                surface.Quad(a, d, c, b, color);
         }
 
         for (var x = 0; x < cells; x++)
@@ -201,7 +188,8 @@ internal sealed partial class Preview
             var far = z + 1;
             while (far < cells && MatchingRun(far))
                 far++;
-            model.Quad(grid[x, z], grid[x, far], grid[right, far], grid[right, z], color);
+            var surface = tile.Natural ? ground : model;
+            surface.Quad(grid[x, z], grid[x, far], grid[right, far], grid[right, z], color);
             for (var ix = x; ix < right; ix++)
             for (var iz = z; iz < far; iz++)
                 flatTiles[ix, iz] = default;
@@ -218,13 +206,14 @@ internal sealed partial class Preview
         if (!pristine)
             DrawDigVoids(model, chunkX, chunkZ);
         AddMeadowDetails(model, chunkX, chunkZ, pristine, trails);
-        var rocks = model.Build(surfaceMaterial: MeadowMaterials.Find,
-            project: point => new System.Windows.Point(point.X / 4.5, point.Z / 4.5));
+        var rocks = model.Build();
+        var floorMaterial = groundMaterials.GetOrAdd((terrainLayout.Generation, startX, startZ),
+            static (key, data) => MakeGroundBlend(key.X, key.Z, data.Lighting, data.Trails), (Lighting: lighting, Trails: trails));
+        var floor = ground.Build(surfaceMaterial: _ => floorMaterial,
+            project: point => GroundTextureCoordinate(point, startX, startZ));
         var sites = BuildDistricts(chunkX, chunkZ);
         var riverbed = DrawRiver(startX, startZ);
-        if (sites is null && riverbed is null)
-            return rocks;
-        var district = new Model3DGroup { Children = { rocks } };
+        var district = new Model3DGroup { Children = { floor, rocks } };
         if (riverbed is not null)
             district.Children.Add(riverbed);
         if (sites is not null)
@@ -296,14 +285,5 @@ internal sealed partial class Preview
             }
             model.Form(center.X, center.Y + 0.007, center.Z, 0.022, 0.021, 0.022, "#CF9E45", 5);
         }
-    }
-
-    private static string AshGround(double slope, double z, double ash)
-    {
-        if (slope > 1.12)
-            return "#676474";
-        if (slope > 0.66 || ash > 0.86 && z < ChaosRelics.SkullZ - 1.5)
-            return "#777180";
-        return "#877B6D";
     }
 }

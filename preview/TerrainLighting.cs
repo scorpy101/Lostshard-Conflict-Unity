@@ -7,14 +7,12 @@ internal sealed partial class Preview
 {
     private static readonly ConcurrentDictionary<(string Color, byte Shade), string> terrainTints = new();
 
-    private static byte[]? BakeTownShadows(int chunkX, int chunkZ, int cells, double spacing)
+    private static float[]? BakeTownShadows(int chunkX, int chunkZ, int cells, double spacing)
     {
-        if (chunkX is < -2 or > 2 || chunkZ is < -2 or > 2)
-            return null;
-
         var left = chunkX * ChunkSize;
         var near = chunkZ * ChunkSize;
-        var map = new byte[cells * cells];
+        var stride = cells + 1;
+        var map = new float[stride * stride];
         var any = false;
         foreach (var (x, z, size) in OrderGarden.Trees)
         {
@@ -36,20 +34,21 @@ internal sealed partial class Preview
         void Stamp(double x, double z, double rx, double rz)
         {
             var minX = Math.Max(0, (int)Math.Floor((x - rx - left) / spacing));
-            var maxX = Math.Min(cells - 1, (int)Math.Ceiling((x + rx - left) / spacing));
+            var maxX = Math.Min(cells, (int)Math.Ceiling((x + rx - left) / spacing));
             var minZ = Math.Max(0, (int)Math.Floor((z - rz - near) / spacing));
-            var maxZ = Math.Min(cells - 1, (int)Math.Ceiling((z + rz - near) / spacing));
+            var maxZ = Math.Min(cells, (int)Math.Ceiling((z + rz - near) / spacing));
             for (var ix = minX; ix <= maxX; ix++)
             for (var iz = minZ; iz <= maxZ; iz++)
             {
-                var dx = (left + (ix + 0.5) * spacing - x) / rx;
-                var dz = (near + (iz + 0.5) * spacing - z) / rz;
+                var dx = (left + ix * spacing - x) / rx;
+                var dz = (near + iz * spacing - z) / rz;
                 var distance = dx * dx + dz * dz;
                 if (distance < 1)
                 {
                     any = true;
-                    var index = ix * cells + iz;
-                    map[index] = Math.Max(map[index], (byte)(distance < 0.54 ? 2 : 1));
+                    var index = ix * stride + iz;
+                    var weight = 1 - Math.Clamp((distance - 0.18) / 0.82, 0, 1);
+                    map[index] = Math.Max(map[index], (float)(weight * weight));
                 }
             }
         }
