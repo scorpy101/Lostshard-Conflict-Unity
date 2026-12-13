@@ -6,7 +6,8 @@ Everything that belongs under Unity's **Assets/Lostshard/Scripts** is in this fo
 | --- | --- |
 | Character | Player movement, crouch clearance, jump, mouse look, and the three F5 views. |
 | World | Original terrain height formulas ported from Conflict, chunk meshes and colliders, finite world bounds, and seed-driven placeholder prop positions. |
-| Networking | A read-only local server call based on the existing construction snapshot protocol. It reads the world seed and revision plus counts of blocks, claims and excavations. |
+| Networking | A construction snapshot reader and a local bridge that uses the current server protocol for player actions, construction, clans, and chests. |
+| Gameplay | Unity-facing methods for name registration, supported spell aliases, plot actions and clan actions. |
 | Editor | Creates a self-contained editable World Dev scene with a player, materials, lighting, and town anchors. |
 
 ## First run
@@ -17,6 +18,6 @@ Everything that belongs under Unity's **Assets/Lostshard/Scripts** is in this fo
 4. Select **World** in the Hierarchy to see seed, radius, build budget, ground material, and the optional wilderness prop prefab. Change those outside Play Mode and run again. The seed currently changes local decorative prop positions. The heightmap is the port of the original fixed terrain formulas.
 5. Drag your town prefab under **Order Anchor** or **Chaos Surface Anchor** in the Hierarchy. Those anchors give you the original surface coordinates to design around. Use local colliders to test your current art. When switching to a server session, town geometry and collision need an agreed set of shared layout data.
 
-The World Dev scene is an offline terrain and controls foundation. It does not join or simulate a character on the existing game server. The original .NET and WPF projects still live in the fork alongside Unity. Keep the server running as its own executable when wiring multiplayer or authentic solo gameplay. Spells, inventory, combat, and claims still need Unity input, UI and session integration.
+The World Dev scene is an offline terrain and controls foundation. The bridge can call the game server separately. WorldDev does not yet start and drive a full game session. The original .NET and WPF projects still live in the fork alongside Unity. Keep the server running as its own executable when wiring multiplayer or authentic solo gameplay. Spells, inventory, combat, and claims still need Unity input, UI and session integration.
 
-[Full manual](../../../../UNITY-BUILD-MANUAL.md)
+[Full manual](../../../../UNITY-BUILD-MANUAL.md) · [Gameplay integration guide](../../../../UNITY-INTEGRATION.md)
