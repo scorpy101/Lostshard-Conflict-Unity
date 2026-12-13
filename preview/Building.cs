@@ -17,6 +17,8 @@ internal sealed partial class Preview
     private static readonly (string Name, string Color)[] materials =
         [("Wooden planks", "#B28A63"), ("Willow stone", "#98A3B4"), ("Terracotta", "#BC6959"), ("Wooden door", "#B28A63")];
     private static readonly Material windowGlass = GlassFinish();
+    private static readonly string[][] installedBlockTints =
+        [["#B28A63", "#AE855D", "#BD936A"], ["#98A3B4", "#9FA8B5", "#8E9AAA"], ["#BC6959", "#B46355", "#C36E5C"]];
     private static readonly string SavePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "LostshardStandalone", "willowbank-construction.json");
@@ -622,13 +624,14 @@ internal sealed partial class Preview
             if (Occludes(cell with { Y = cell.Y + 1 }, transparent)) faces &= ~Blocks.Faces.Top;
             if (Occludes(cell with { Y = cell.Y - 1 }, transparent)) faces &= ~Blocks.Faces.Bottom;
             var batch = transparent ? glass : blocks;
+            var variation = (int)(unchecked((uint)(cell.X * 73856093 ^ cell.Y * 19349663 ^ cell.Z * 83492791)) % 3);
             batch.Box(corner.X, corner.Y, corner.Z, BlockSize, BlockSize, BlockSize,
-                transparent ? "#7A9DC7D1" : materials[material].Color, faces);
+                transparent ? "#7A9DC7D1" : installedBlockTints[material][variation], faces);
         }
 
         bool Occludes(Cell cell, bool transparent) => placed.TryGetValue(cell, out var neighbor) &&
             (neighbor is >= 0 and <= 2 || transparent && neighbor == WorldBlock.GlassMaterial);
-        fires.Children.Add(blocks.Build());
+        fires.Children.Add(blocks.Build(ArchitectureMaterials.Construction));
         var glassModel = glass.Build(_ => windowGlass);
         if (glassModel.Children.Count != 0)
             fires.Children.Add(glassModel);

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_10-12-07.751
+
+- `+` Player-built planks have wood grain and board seams. Stone and terracotta have textured joints, and doors and chests have wood grain. The first shelter reopens with the new material treatment on existing blocks. [ART-08] [PLOT-01]
+
 ## Playtest-2026-12-13_10-09-18.373
 
 - `~` The named solo playtest captures the completed shelter from outside after reopening and walking inside it. [LOOP-03]

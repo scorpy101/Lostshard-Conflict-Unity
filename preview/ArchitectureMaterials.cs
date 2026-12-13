@@ -8,7 +8,7 @@ namespace Lostshard.Preview;
 
 internal static class ArchitectureMaterials
 {
-    private enum Surface { Oak, Plaster, Stone, Ceramic, Glass, Bark, Leaves }
+    private enum Surface { Oak, Planks, Plaster, Stone, Masonry, Ceramic, Tile, Glass, Bark, Leaves }
     private static readonly ConcurrentDictionary<(Surface Surface, string Color), Material> finishes = new();
 
     internal static Material? Willowbank(string color) => color switch
@@ -22,6 +22,15 @@ internal static class ArchitectureMaterials
     };
 
     internal static Material Stone(string color) => Get(Surface.Stone, color);
+
+    internal static Material? Construction(string color) => color switch
+    {
+        "#B28A63" or "#AE855D" or "#BD936A" => Get(Surface.Planks, color),
+        "#98A3B4" or "#9FA8B5" or "#8E9AAA" => Get(Surface.Masonry, color),
+        "#BC6959" or "#B46355" or "#C36E5C" => Get(Surface.Tile, color),
+        "#A87952" or "#80573E" or "#906544" or "#8D603F" or "#B38352" or "#A4734A" => Get(Surface.Oak, color),
+        _ => null
+    };
 
     internal static Material? Forest(string color) => color switch
     {
@@ -54,7 +63,8 @@ internal static class ArchitectureMaterials
 
         const int size = 128;
         var pixels = new byte[size * size * 4];
-        var random = new Random(7693);
+        var random = new Random(surface is Surface.Planks or Surface.Masonry or Surface.Tile
+            ? 7693 + tint.R * 11 + tint.G * 17 + tint.B * 23 : 7693);
         var cloud = NoiseGrid(8, random);
         var grain = NoiseGrid(32, random);
         for (var y = 0; y < size; y++)
@@ -68,10 +78,14 @@ internal static class ArchitectureMaterials
             var shade = surface switch
             {
                 Surface.Oak => Oak(u, v) + large * 0.10 + grit * 0.08,
+                Surface.Planks => Plank(u, v, large, grit),
                 Surface.Bark => Bark(u, v) + large * 0.18 + small * 0.18,
                 Surface.Leaves => 1 + large * 0.23 + small * 0.35 + grit * 0.085,
                 Surface.Plaster => 1 + large * 0.19 + small * 0.16 + grit * 0.09,
                 Surface.Stone => 0.99 + large * 0.31 + small * 0.20 + grit * 0.11,
+                Surface.Masonry => 1 + large * 0.36 + small * 0.24 + grit * 0.13 + Masonry(u, v),
+                Surface.Tile => 1 + large * 0.19 + small * 0.13 + grit * 0.12 +
+                    Edge(Math.Min(Border(u), Border(v)), 0.04, 0.17, 0.10),
                 _ => 1 + large * 0.24 + small * 0.14 + grit * 0.08
             };
             var pixel = (y * size + x) * 4;
@@ -100,6 +114,35 @@ internal static class ArchitectureMaterials
         var broad = Math.Sin((u + bend) * Math.Tau * 10);
         var fibers = Math.Cos((u + bend * 0.85 + broad * 0.003) * Math.Tau * 35);
         return 1 + broad * 0.064 + fibers * 0.049 - Math.Max(0, fibers - 0.84) * 0.34;
+    }
+
+    private static double Plank(double u, double v, double cloud, double grit)
+    {
+        var course = (int)(v * 3);
+        var row = v * 3 - course;
+        var joint = u + (course % 2 == 0 ? 0.0 : 0.43);
+        joint -= Math.Floor(joint);
+        var seam = Edge(Border(row), 0.075, 0.35, 0.11) + Edge(Border(joint), 0.026, 0.24, 0.05);
+        return Oak(row, u + course * 0.11) + seam + cloud * 0.18 + grit * 0.095 + (course - 1) * 0.045;
+    }
+
+    private static double Masonry(double u, double v)
+    {
+        var course = (int)(v * 2);
+        var mortar = v * 2 - course;
+        var joint = u + course * 0.48;
+        joint -= Math.Floor(joint);
+        return Edge(Border(mortar), 0.065, 0.35, 0.17) + Edge(Border(joint), 0.034, 0.34, 0.12)
+            + (course == 0 ? 0.06 : -0.035);
+    }
+
+    private static double Border(double coordinate) => Math.Min(coordinate, 1 - coordinate);
+
+    private static double Edge(double distance, double width, double dark, double bevel)
+    {
+        var groove = Math.Clamp(1 - distance / (width * 0.55), 0, 1);
+        var highlight = Math.Clamp(1 - Math.Abs(distance - width) / (width * 0.47), 0, 1);
+        return -groove * dark + highlight * bevel;
     }
 
     private static double Bark(double u, double v)

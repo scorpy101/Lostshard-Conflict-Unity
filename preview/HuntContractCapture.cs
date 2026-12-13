@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using Lostshard.Protocol;
@@ -180,7 +181,7 @@ internal sealed partial class Preview
                 ViewPlayer();
                 if (shelterView is { } focus)
                 {
-                    var eye = focus + new Vector3D(-4.1, 1.3, 6.6);
+                    var eye = focus + (frame < 75 ? new Vector3D(2.5, 1.4, 6.9) : new Vector3D(-3.1, 1.76, 5.8));
                     SetCamera(eye, focus - eye, 60);
                 }
             });
@@ -419,6 +420,12 @@ internal sealed partial class Preview
             reopened.Plots?.SingleOrDefault().Owner != PlayerIdentity.PublicId(localPlayerId) ||
             !SolidPlacedBlock(entry))
             throw new InvalidOperationException("The shelter, claim or closed door did not survive restarting the world.");
+        if (!constructionChunks.TryGetValue(ChunkAt(entry.X, entry.Z), out var chunk) ||
+            !chunk.Children.OfType<Model3DGroup>().SelectMany(group => group.Children.OfType<GeometryModel3D>())
+                .Any(face => face.Material is DiffuseMaterial { Brush: ImageBrush } &&
+                    face.Geometry is MeshGeometry3D mesh && mesh.Positions.Count > 0 &&
+                    mesh.TextureCoordinates.Count == mesh.Positions.Count))
+            throw new InvalidOperationException("The saved shelter reopened without its world material and texture coordinates.");
         ExchangeCaptureAction();
         if (ReadFromCapture(BuildAction.ToggleDoor, door) is not { Notice: BuildNotice.Changed } opened)
             throw new InvalidOperationException("The saved shelter door did not open.");
