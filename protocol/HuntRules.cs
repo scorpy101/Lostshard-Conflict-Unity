@@ -9,7 +9,8 @@ public readonly record struct CreaturePose(byte Id, CreatureKind Kind, CreatureM
 
 public readonly record struct HuntStatus(byte MendScrolls, byte Petals, bool KnowsMend, bool LootInReach,
     byte Feathers, byte LightScrolls = 0, bool KnowsLight = false, byte ScreechScrolls = 0, bool KnowsScreech = false,
-    byte GateScrolls = 0, bool KnowsGate = false, HuntContractStage Contract = HuntContractStage.Available);
+    byte GateScrolls = 0, bool KnowsGate = false, HuntContractStage Contract = HuntContractStage.Available,
+    byte RecoveredRelics = 0, byte ClearedRuins = 0);
 
 public static class HuntRules
 {

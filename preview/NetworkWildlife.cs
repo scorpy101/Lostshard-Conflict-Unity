@@ -128,7 +128,8 @@ internal sealed partial class Preview
             .OrderBy(pair => pair.Distance).FirstOrDefault();
         var spell = huntStatus.KnowsMend ? $"Mend petals {huntStatus.Petals} • /spells" : "Firebolt • /cast or bind to a stick";
         var service = CanOfferBerries() ? "E  Offer berries" : ChaosPrompt() ??
-            (bankStatus.AtBank ? "E  Open bank" : marketStatus.Kind == MarketKind.Hub ? "E  Browse market" : null);
+            (bankStatus.AtBank ? "E  Open bank" : marketStatus.Kind == MarketKind.Hub ? "E  Browse market" : null) ??
+            (!huntStatus.LootInReach && !TimberInReach && bankStatus.Purse is null ? RuinRelicPrompt() : null);
         var interaction = service ?? (huntStatus.LootInReach ? "E Loot creature" :
             target.State.Health == 0 ? spell :
             $"{CreatureName(target.State.Kind)}  {target.State.Health}/{HuntRules.MaxHealth(target.State.Kind)}" +

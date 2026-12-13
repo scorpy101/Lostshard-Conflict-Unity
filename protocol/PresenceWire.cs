@@ -48,7 +48,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
     VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
     Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle,
-    BuyStoneBundle, BuyGlassBundle }
+    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -65,7 +65,8 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     VendorGoodsMissing, VendorShelvesFull, BleedStarted, Bleeding, FistStun, Stunned, ArrowPierced, ArrowPushed,
     GateLearned, GateLocked, GateNeedsMagery, GateNeedsReagents, GateCasting, GateOpened,
     GateCooldown, GateBlocked, GateTraversed, GateMissing, ContractAccepted, ContractReady, ContractPaid,
-    ContractAlreadyActive, ContractNeedsLoot, BuilderBundleBought, NeedCarriedGold }
+    ContractAlreadyActive, ContractNeedsLoot, BuilderBundleBought, NeedCarriedGold,
+    RuinRelicRecovered, RuinRelicUnreachable, RuinRelicGuarded, RuinRelicAlreadyRecovered }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default, string SkillReply = "");
@@ -101,7 +102,8 @@ public static class PresenceWire
     private const int ShelfOffset = 234;
     private const int GateOffset = ShelfOffset + VendorShelf.WireSize;
     private const int GlassOffset = GateOffset + 14;
-    private const int HeaderBytes = GlassOffset + 1;
+    private const int RelicsOffset = GlassOffset + 1;
+    private const int HeaderBytes = RelicsOffset + 1;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -193,7 +195,8 @@ public static class PresenceWire
                 (LootKind)(header[60] & 0x7C)),
             new HuntStatus(header[83], header[84], header[85] != 0, header[86] != 0, header[120], header[201],
                 (header[202] & 1) != 0, header[208], (header[202] & 4) != 0, header[GateOffset], (header[202] & 16) != 0,
-                (HuntContractStage)((header[202] >> 5) & 3)),
+                (HuntContractStage)((header[202] >> 5) & 3), (byte)(header[RelicsOffset] & 15),
+                (byte)(header[RelicsOffset] >> 4)),
             new ClanStatus((ClanRole)header[87], ClanRules.ReadName(header.AsSpan(88, 16)),
                 ClanRules.ReadName(header.AsSpan(104, 16)), new Guid(header.AsSpan(180, 16)), header[121],
                 BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(122))),
@@ -303,6 +306,7 @@ public static class PresenceWire
         response[50] = survival.StoneBlocks;
         response[51] = survival.TerracottaBlocks;
         response[GlassOffset] = survival.GlassBlocks;
+        response[RelicsOffset] = (byte)((status.Hunt.RecoveredRelics & 15) | status.Hunt.ClearedRuins << 4);
         response[52] = (byte)survival.Tools;
         response[53] = survival.Mining;
         response[54] = survival.Woodcutting;

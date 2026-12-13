@@ -98,7 +98,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadMarket(fighter.PublicId, Location(fighter.Pose)),
                 construction.ReadSurvival(fighter.PublicId, Location(fighter.Pose), now),
                 construction.ReadBank(fighter.PublicId, Location(fighter.Pose)),
-                construction.ReadHunt(fighter.PublicId, NearbyLoot(fighter) is not null),
+                construction.ReadHunt(fighter.PublicId, NearbyLoot(fighter) is not null, ClearedRuins()),
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
                 IsOperator(fighter), fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
                 now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now),
@@ -220,7 +220,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             ApplyClanIntent(fighter, intent, text, now);
             return;
         }
-        if (intent is CombatIntent.LootCreature or CombatIntent.LearnMend or CombatIntent.Mend)
+        if (intent is CombatIntent.LootCreature or CombatIntent.LearnMend or CombatIntent.Mend or CombatIntent.RecoverRuinRelic)
         {
             if (fighter.CastAt == 0 && fighter.Recall is null && now >= fighter.DodgingUntil)
                 ApplyHuntIntent(fighter, intent, now);

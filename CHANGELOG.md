@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_04-18-23.175
+
+- `+` Seeded ruins offer guarded relics on stone altars. Defeat the guardian and recover the relic for carried gold. Each character can recover each site once per world. [LOOP-05] [HUB-06]
+
 ## Playtest-2026-12-13_01-21-21.759
 
 - `~` Verified Marvin sells planks, stone and glass at the listed carried-gold prices and rejects purchases without enough gold. [LOOP-06]

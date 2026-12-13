@@ -8,7 +8,23 @@ internal sealed partial class Preview
     private readonly ModelVisual3D wildernessVisual = new();
     private WildernessLayout wilderness = new(default);
     private readonly Dictionary<int, Model3D> wildernessMeshes = [];
-    private ((int X, int Z) Chunk, int VisibleMask)? wildernessView;
+    private static readonly Model3D guardedRelic = DrawRuinRelic(ready: false);
+    private static readonly Model3D readyRelic = DrawRuinRelic(ready: true);
+    private ((int X, int Z) Chunk, int VisibleMask, int Claimed, int Cleared)? wildernessView;
+
+    private WildernessRuin? NearbyRuinRelic => wilderness.RelicWithinReach(HallPosition());
+
+    private string? RuinRelicPrompt()
+    {
+        if (NearbyRuinRelic is not { } ruin)
+            return null;
+        var flag = 1 << ruin.Id;
+        if ((huntStatus.RecoveredRelics & flag) != 0)
+            return "Relic already recovered";
+        return (huntStatus.ClearedRuins & flag) != 0
+            ? $"E  Recover relic · {ruin.RewardGold} gold"
+            : $"Defeat the {HuntRules.Name(ruin.Id % 2 == 0 ? CreatureKind.Cragwolf : CreatureKind.Emberwisp)} guarding this relic";
+    }
 
     private void SetWilderness(WorldGeneration generation)
     {
@@ -41,7 +57,9 @@ internal sealed partial class Preview
         foreach (var ruin in wilderness.Ruins)
             if (visibleTerrain.ContainsKey(ForestRules.ChunkAt(ruin.X, ruin.Z)))
                 mask |= 1 << ruin.Id;
-        var view = (chunk, mask);
+        var claimed = huntStatus.RecoveredRelics & mask;
+        var cleared = huntStatus.ClearedRuins & mask & ~claimed;
+        var view = (chunk, mask, claimed, cleared);
         if (view == wildernessView)
             return;
         wildernessView = view;
@@ -53,9 +71,41 @@ internal sealed partial class Preview
             if (!wildernessMeshes.TryGetValue(ruin.Id, out var model))
                 wildernessMeshes[ruin.Id] = model = DrawWildernessRuin(ruin);
             visible.Children.Add(model);
+            if ((claimed & (1 << ruin.Id)) != 0)
+                continue;
+            var relic = ruin.Relic;
+            visible.Children.Add(new Model3DGroup
+            {
+                Children = { (cleared & (1 << ruin.Id)) != 0 ? readyRelic : guardedRelic },
+                Transform = new TranslateTransform3D(relic.X, relic.Y, relic.Z)
+            });
         }
         visible.Freeze();
         wildernessVisual.Content = visible;
+    }
+
+    private static Model3D DrawRuinRelic(bool ready)
+    {
+        var stones = new Shapes(8, shareVertices: false);
+        var light = new Shapes(8);
+        var purple = ready ? "#AC94CF" : "#795D92";
+        var violet = ready ? "#D6B4F3" : "#A37CB7";
+        var basePoint = new Point3D(0, -0.24, 0);
+        var tip = new Point3D(0.05, 0.29, 0.02);
+        for (var facet = 0; facet < 6; facet++)
+        {
+            var a = Math.Tau * facet / 6;
+            var b = Math.Tau * (facet + 1) / 6;
+            var left = new Point3D(0.14 * Math.Cos(a), 0.015, 0.14 * Math.Sin(a));
+            var right = new Point3D(0.14 * Math.Cos(b), 0.015, 0.14 * Math.Sin(b));
+            stones.Triangle(left, tip, right, facet % 2 == 0 ? violet : purple);
+            stones.Triangle(left, right, basePoint, purple);
+        }
+        if (ready)
+            light.Ellipsoid(-0.027, 0.17, -0.035, 0.038, 0.063, 0.025, "#C29BE2", 8);
+        var group = new Model3DGroup { Children = { stones.Build(), light.Build(emissive: true) } };
+        group.Freeze();
+        return group;
     }
 
     private static Model3D DrawWildernessRuin(WildernessRuin ruin)

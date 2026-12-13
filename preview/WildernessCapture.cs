@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using System.Windows.Media.Media3D;
 using Lostshard.Protocol;
 
@@ -16,7 +17,17 @@ internal sealed partial class Preview
         {
             const int firstSeed = 317;
             const int secondSeed = 842;
-            using var first = new IsolatedPlaytestHost(firstSave, firstSeed);
+            File.WriteAllText(firstSave, JsonSerializer.Serialize(new
+            {
+                Blocks = Array.Empty<WorldBlock>(), Plots = Array.Empty<LandPlot>(),
+                Generation = new WorldGeneration(firstSeed, WorldGeneration.CurrentVersion),
+                Travel = new[]
+                {
+                    new { Player = PlayerIdentity.PublicId(localPlayerId), Marks = new TravelPoint?[3],
+                        Survival = new { Tools = ToolsOwned.StoneSword } }
+                }
+            }));
+            using var first = new IsolatedPlaytestHost(firstSave);
             using var second = new IsolatedPlaytestHost(secondSave, secondSeed);
             var firstSnapshot = Read(first.Target);
             var secondSnapshot = Read(second.Target);
@@ -61,7 +72,7 @@ internal sealed partial class Preview
                     yaw = Math.Atan2(ruin.X - x, ruin.Z - z);
                     pitch = -0.06;
                     var update = ExchangeCaptureAction();
-                    if (!update.Creatures.Any(creature => creature.Id == 180 + ruin.Id) ||
+                    if (!update.Creatures.Any(creature => creature.Id == ruin.GuardianId) ||
                         !AtlasLandmarks(AtlasRegion.World).Any(marker => marker.Name == ruin.Name && marker.X == ruin.X))
                         throw new InvalidOperationException("The generated ruins had no resident creature or map waypoint.");
                     if (ReadFromCapture(BuildAction.Claim, default).Notice != BuildNotice.Reserved)
@@ -72,6 +83,8 @@ internal sealed partial class Preview
                         Math.Abs(WalkingSurface(wallX, wallZ, ruin.Ground + 4) - (ruin.Ground + wall.Height)) > 0.02)
                         throw new InvalidOperationException("Ruin walls did not provide collision and support.");
                 }
+                if (index == 0 && take == 30)
+                    VerifyRelic(first, ruin);
                 if (take == 21)
                     ToggleWorldMap();
                 if (take == 29)
@@ -133,6 +146,56 @@ internal sealed partial class Preview
                 if (Math.Abs(point.X - position.X) + Math.Abs(point.Z - position.Z) > 0.3)
                     throw new InvalidOperationException($"The player could not walk to a trail point at {point} from {position}.");
             }
+        }
+
+        void VerifyRelic(IsolatedPlaytestHost host, WildernessRuin ruin)
+        {
+            var exterior = position;
+            QueueCombat(CombatIntent.RecoverRuinRelic);
+            ExchangeCaptureAction(CombatNotice.RuinRelicUnreachable);
+            var (altarX, altarZ) = ruin.LocalToWorld(0, 0.52);
+            Thread.Sleep(2600);
+            position = GroundPoint(altarX, altarZ);
+            QueueCombat(CombatIntent.RecoverRuinRelic);
+            var update = ExchangeCaptureAction(CombatNotice.RuinRelicGuarded);
+            var enemy = update.Creatures.Single(creature => creature.Id == ruin.GuardianId);
+            var direction = ruin.FacesEast ? new Vector3D(1, 0, 0) : new Vector3D(0, 0, 1);
+            for (var attempt = 0; attempt < 22 && enemy.Health > 0; attempt++)
+            {
+                var approach = new Point3D(enemy.X, enemy.Y, enemy.Z) + direction * 1.53;
+                var movement = approach - position;
+                TryWalk(position.X + Math.Clamp(movement.X, -0.72, 0.72),
+                    position.Z + Math.Clamp(movement.Z, -0.72, 0.72));
+                position.Y = GroundAt(position.X, position.Z);
+                CaptureAim(enemy);
+                Thread.Sleep(470);
+                QueueCombat(CombatIntent.Sword, ToolsOwned.StoneSword.ToString());
+                update = ExchangeCaptureAction();
+                enemy = update.Creatures.Single(creature => creature.Id == ruin.GuardianId);
+            }
+            if (enemy.Mode != CreatureMode.Dropped)
+                throw new InvalidOperationException($"The ruin guardian survived the test fight at {position}.");
+
+            Thread.Sleep(2600);
+            position = GroundPoint(altarX, altarZ);
+            var before = ExchangeCaptureAction().Combat;
+            if ((before.Hunt.ClearedRuins & (1 << ruin.Id)) == 0 || RuinRelicPrompt() is not { } prompt ||
+                !prompt.Contains("Recover relic", StringComparison.Ordinal))
+                throw new InvalidOperationException("The relic did not unlock when the guardian fell.");
+            QueueCombat(CombatIntent.RecoverRuinRelic);
+            var rewarded = ExchangeCaptureAction(CombatNotice.RuinRelicRecovered).Combat;
+            if ((rewarded.Hunt.RecoveredRelics & (1 << ruin.Id)) == 0 ||
+                rewarded.Bank.CarriedGold != before.Bank.CarriedGold + ruin.RewardGold)
+                throw new InvalidOperationException("Relic recovery did not credit carried gold.");
+
+            host.Restart();
+            sessionServer = host.Target;
+            QueueCombat(CombatIntent.RecoverRuinRelic);
+            var reopened = ExchangeCaptureAction(CombatNotice.RuinRelicAlreadyRecovered).Combat;
+            if (reopened.Bank.CarriedGold != rewarded.Bank.CarriedGold ||
+                reopened.Hunt.RecoveredRelics != rewarded.Hunt.RecoveredRelics)
+                throw new InvalidOperationException("Reopening the world lost or duplicated the ruin reward.");
+            position = exterior;
         }
     }
 }

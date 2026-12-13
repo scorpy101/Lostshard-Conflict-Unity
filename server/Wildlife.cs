@@ -29,7 +29,7 @@ internal sealed partial class PresenceRoster
         foreach (var ruin in layout.Ruins.ToArray())
         {
             var (x, z) = ruin.LocalToWorld(0, 2.65);
-            yield return new Wildlife((byte)(180 + ruin.Id), ruin.Id % 2 == 0 ? CreatureKind.Cragwolf : CreatureKind.Emberwisp,
+            yield return new Wildlife(ruin.GuardianId, ruin.Id % 2 == 0 ? CreatureKind.Cragwolf : CreatureKind.Emberwisp,
                 (float)x, (float)z);
         }
         for (var z = -121; z <= 121; z += 34)
@@ -64,6 +64,11 @@ internal sealed partial class PresenceRoster
 
     private void ApplyHuntIntent(Fighter fighter, CombatIntent intent, long now)
     {
+        if (intent == CombatIntent.RecoverRuinRelic)
+        {
+            fighter.Notice = RecoverRuinRelic(fighter);
+            return;
+        }
         if (intent == CombatIntent.LootCreature)
         {
             var fallen = NearbyLoot(fighter);
@@ -100,6 +105,28 @@ internal sealed partial class PresenceRoster
             fighter.CastAt = now + 610;
             fighter.Notice = CombatNotice.MendCast;
         }
+    }
+
+    private byte ClearedRuins()
+    {
+        byte mask = 0;
+        foreach (var mob in wildlife)
+            if (mob.Id is >= 180 and <= 183 && mob.Health == 0)
+                mask |= (byte)(1 << (mob.Id - 180));
+        return mask;
+    }
+
+    private CombatNotice RecoverRuinRelic(Fighter fighter)
+    {
+        if (construction.Wilderness.RelicWithinReach(Location(fighter.Pose)) is not { } ruin)
+            return CombatNotice.RuinRelicUnreachable;
+        var relic = ruin.Relic;
+        var eye = CombatAim.Eye(fighter.Pose);
+        var delta = new Vector3(relic.X, relic.Y, relic.Z) - eye;
+        var distance = delta.Length();
+        if (distance > 0.06f && construction.BlocksSight(eye, delta / distance, distance - 0.03f))
+            return CombatNotice.RuinRelicUnreachable;
+        return construction.RewardRuin(fighter.PublicId, ruin, (ClearedRuins() & (1 << ruin.Id)) == 0);
     }
 
     private CreaturePose[] VisibleWildlife(Fighter fighter) => wildlife

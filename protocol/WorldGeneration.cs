@@ -13,17 +13,31 @@ public readonly record struct WildernessRuin(int Id, string Name, float X, float
     public const float ClaimRadius = 5.0f;
     public const double ArchNear = 1.66, ArchFar = 2.35, ArchSpring = 1.94;
     public const double ArchInner = 1.42, ArchOuter = 1.97;
+    public const double AltarZ = -0.84;
+    public const float AltarHeight = 0.52f;
+    public const float RelicReach = 1.75f;
     private static readonly RuinWall[] walls =
     [
         new(-3.2f, -2.4f, -2.65f, 1.65f, 1.8f),
         new(-3.2f, -2.4f, 0.8f, -1.85f, 2.45f),
         new(0.8f, -2.4f, 2.65f, -1.85f, 1.47f),
         new(2.10f, -2.4f, 2.65f, 0.15f, 2.2f),
-        new(2.10f, 0.15f, 2.65f, 1.45f, 1.22f)
+        new(2.10f, 0.15f, 2.65f, 1.45f, 1.22f),
+        new(-0.42f, -1.18f, 0.42f, -0.50f, AltarHeight)
     ];
     public ReadOnlySpan<RuinWall> Walls => walls;
 
     public (double X, double Z) LocalToWorld(double x, double z) => FacesEast ? (X + z, Z - x) : (X + x, Z + z);
+    public byte GuardianId => (byte)(180 + Id);
+    public int RewardGold => Id % 2 == 0 ? 10 : 13;
+    public TravelPoint Relic
+    {
+        get
+        {
+            var (x, z) = LocalToWorld(0, AltarZ);
+            return new((float)x, Ground + AltarHeight + 0.29f, (float)z);
+        }
+    }
 
     public bool Solid(double x, double y, double z, double margin = 0)
     {
@@ -93,6 +107,18 @@ public sealed class WildernessLayout
                 Math.Abs(z - ruin.Z) <= WildernessRuin.ClaimRadius + margin)
                 return true;
         return false;
+    }
+
+    public WildernessRuin? RelicWithinReach(TravelPoint player)
+    {
+        foreach (var ruin in ruins)
+        {
+            var relic = ruin.Relic;
+            if (Math.Abs(relic.Y - player.Y) <= 1.8f &&
+                WorldSites.Within(player.X, player.Z, relic.X, relic.Z, WildernessRuin.RelicReach))
+                return ruin;
+        }
+        return null;
     }
 
     public bool Solid(double x, double y, double z, double margin = 0)

@@ -22,14 +22,34 @@ internal sealed partial class ConstructionStore
         }
     }
 
-    public HuntStatus ReadHunt(Guid player, bool lootInReach)
+    public HuntStatus ReadHunt(Guid player, bool lootInReach, byte clearedRuins = 0)
     {
         lock (gate)
         {
             var profile = Profile(player);
             return new HuntStatus(profile.MendScrolls, profile.Petals, profile.KnowsMend, lootInReach, profile.Feathers,
                 profile.LightScrolls, profile.KnowsLight, profile.ScreechScrolls, profile.KnowsScreech,
-                profile.GateScrolls, profile.KnowsGate, profile.BriarbackContract);
+                profile.GateScrolls, profile.KnowsGate, profile.BriarbackContract, profile.RecoveredRelics, clearedRuins);
+        }
+    }
+
+    public CombatNotice RewardRuin(Guid player, WildernessRuin ruin, bool guarded)
+    {
+        lock (gate)
+        {
+            var profile = Profile(player);
+            var flag = 1 << ruin.Id;
+            if ((profile.RecoveredRelics & flag) != 0)
+                return CombatNotice.RuinRelicAlreadyRecovered;
+            if (guarded)
+                return CombatNotice.RuinRelicGuarded;
+            if (profile.CarriedGold > int.MaxValue - ruin.RewardGold)
+                return CombatNotice.PackFull;
+            return ReplaceProfile(profile with
+            {
+                RecoveredRelics = (byte)(profile.RecoveredRelics | flag),
+                CarriedGold = profile.CarriedGold + ruin.RewardGold
+            }) ? CombatNotice.RuinRelicRecovered : CombatNotice.TravelSaveFailed;
         }
     }
 

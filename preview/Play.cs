@@ -240,7 +240,9 @@ internal sealed partial class Preview
                 QueueCombat(TownLayout.Near(position.X, position.Y, position.Z,
                     TownLayout.ShrineX, TownLayout.ShrineZ, 3.05)
                     ? CombatIntent.Atone : huntStatus.LootInReach ? CombatIntent.LootCreature
-                    : TimberInReach ? CombatIntent.LootTree : CombatIntent.RecoverGold);
+                    : TimberInReach ? CombatIntent.LootTree
+                    : bankStatus.Purse is null && NearbyRuinRelic.HasValue ? CombatIntent.RecoverRuinRelic
+                    : CombatIntent.RecoverGold);
                 break;
             case Key.E when !inventoryOpen && CombatEnabled:
                 InteractEncounter();
