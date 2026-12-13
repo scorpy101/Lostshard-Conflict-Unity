@@ -18,6 +18,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [ART-08] Give architecture shaped timber, slate or ceramic tiles, beveled stone, glass, lanterns and coherent interior/exterior material scale. Willowbank and seeded ruins now use tiled material finishes in the playable client. Check both hubs against the references.
 - [ ] [ART-09] Refine directional shadows, ambient lighting, contact shadows, distance haze, exposure, sky gradients, and day/night transitions. Verify the result in movement and rain or fog if present. Willowbank has directional ground shading and a checked night lantern. Wider lighting and weather review remain open.
 - [ ] [ART-10] Refine water, rivers, waterfalls, shoreline transitions, and reflections or approximations. Keep swimming, bridges and surface collision consistent.
+  - The playable river has silt-colored shallows, animated bank ripples, and world-space normals for specular highlights. The swim check covers two chunk edges meeting at the same water level, both bank crossings, and the bridge deck. Waterfalls and a wider lighting review remain open.
 - [ ] [ART-11] Match the companion concept's warm Order approach and cooler Chaos approach with identifiable silhouettes in both daylight and moonlight.
 - [ ] [ART-12] Define side-by-side comparison shots from actual client gameplay. Review foreground materials, midground landmarks, skyline composition, all four species, and movement against the reference before calling visual fidelity complete.
 

@@ -15,6 +15,7 @@ internal sealed partial class Preview
         if (frame == 0)
         {
             StartPlay(false);
+            VerifyRiverMeshSeam();
             VerifyBridgeFooting();
             position = new Point3D(x, GroundAt(x, river - 3.4), river - 3.4);
             yaw = 0;
@@ -50,6 +51,25 @@ internal sealed partial class Preview
         var focus = position + new Vector3D(0, 0.60, 0.35);
         var eye = focus + new Vector3D(-3.70, 2.60, -1.10);
         SetCamera(eye, focus - eye, 65);
+    }
+
+    private static void VerifyRiverMeshSeam()
+    {
+        var west = (MeshGeometry3D)DrawRiver(-ChunkSize, 0)!.Geometry;
+        var east = (MeshGeometry3D)DrawRiver(0, 0)!.Geometry;
+        var westEdge = west.Positions.Select((point, index) => (point, normal: west.Normals[index]))
+            .Where(vertex => vertex.point.X == 0);
+        var eastEdge = east.Positions.Select((point, index) => (point, normal: east.Normals[index]))
+            .Where(vertex => vertex.point.X == 0).ToArray();
+        if (eastEdge.Length < 3 || !westEdge.SequenceEqual(eastEdge) ||
+            eastEdge.Any(vertex => vertex.point.Y != WorldTerrain.WaterLevel))
+            throw new InvalidOperationException("Adjacent river chunks disagree on shoreline or reflection normals.");
+        var indices = east.TriangleIndices;
+        var a = east.Positions[indices[0]];
+        var b = east.Positions[indices[1]];
+        var c = east.Positions[indices[2]];
+        if (Vector3D.CrossProduct(b - a, c - a).Y <= 0)
+            throw new InvalidOperationException("The river's reflective surface faces below the swim line.");
     }
 
     private void VerifyBridgeFooting()

@@ -30,40 +30,49 @@ internal sealed partial class Preview
     {
         var mesh = new MeshGeometry3D();
         const double step = 0.75;
-        for (var x = startX; x < startX + ChunkSize; x += step)
+        ReadOnlySpan<double> lanes = [0, 0.055, 0.18, 0.35, 0.50, 0.65, 0.82, 0.945, 1];
+        var previous = -1;
+        for (var x = startX; x <= startX + ChunkSize; x += step)
         {
             var center = River(x);
             if (center < startZ || center >= startZ + ChunkSize)
+            {
+                previous = -1;
                 continue;
-            var nextX = x + step;
-            var next = River(nextX);
-            var a = RiverShore(x, center, -1);
-            var b = RiverShore(x, center, 1);
-            var c = RiverShore(nextX, next, -1);
-            var d = RiverShore(nextX, next, 1);
-            var index = mesh.Positions.Count;
-            Vertex(x, a, 0);
-            Vertex(nextX, c, 0);
-            Vertex(nextX, d, 1);
-            Vertex(x, b, 1);
-            mesh.TriangleIndices.Add(index);
-            mesh.TriangleIndices.Add(index + 2);
-            mesh.TriangleIndices.Add(index + 1);
-            mesh.TriangleIndices.Add(index);
-            mesh.TriangleIndices.Add(index + 3);
-            mesh.TriangleIndices.Add(index + 2);
+            }
+            var near = RiverShore(x, center, -1);
+            var far = RiverShore(x, center, 1);
+            var row = mesh.Positions.Count;
+            foreach (var lane in lanes)
+            {
+                var z = near + (far - near) * lane;
+                // Keep the surface at the swim line. Wave normals bend the reflected light.
+                var normal = new Vector3D(0.08 * Math.Sin(x * 1.72 + lane * 12), 1,
+                    0.13 * Math.Cos(x * 0.84 - z * 2.4) + 0.05 * Math.Sin(z * 6.1));
+                normal.Normalize();
+                mesh.Positions.Add(new Point3D(x, WorldTerrain.WaterLevel, z));
+                mesh.Normals.Add(normal);
+                mesh.TextureCoordinates.Add(new Point((x - startX) / ChunkSize, lane));
+            }
+            if (previous >= 0)
+                for (var lane = 0; lane < lanes.Length - 1; lane++)
+                {
+                    var a = previous + lane;
+                    var b = row + lane;
+                    mesh.TriangleIndices.Add(a);
+                    mesh.TriangleIndices.Add(b + 1);
+                    mesh.TriangleIndices.Add(b);
+                    mesh.TriangleIndices.Add(a);
+                    mesh.TriangleIndices.Add(a + 1);
+                    mesh.TriangleIndices.Add(b + 1);
+                }
+            previous = row;
         }
-        if (mesh.Positions.Count == 0)
+        if (mesh.TriangleIndices.Count == 0)
             return null;
         var model = new GeometryModel3D(mesh, riverWater) { BackMaterial = submergedWater };
         model.Freeze();
         return model;
-
-        void Vertex(double x, double z, double lane)
-        {
-            mesh.Positions.Add(new Point3D(x, WorldTerrain.WaterLevel, z));
-            mesh.TextureCoordinates.Add(new Point((x - startX) / ChunkSize, lane));
-        }
     }
 
     private static double RiverShore(double x, double center, int side)
@@ -112,16 +121,19 @@ internal sealed partial class Preview
             for (var i = 0; i < 12; i++)
             {
                 var seed = random.NextDouble();
-                var lane = 0.18 + random.NextDouble() * 0.64;
+                var channel = random.NextDouble();
+                var shallows = i % 4 == 0;
+                var lane = shallows ? (i % 8 == 0 ? 0.035 + channel * 0.045 : 0.965 - channel * 0.045)
+                    : 0.18 + channel * 0.64;
                 var drift = Math.Sin(Math.Tau * (time + seed)) * (0.08 + i % 3 * 0.035);
                 var tail = 0.24 + random.NextDouble() * 0.55;
                 var x = tile * FlowReach + 0.25 + seed * (FlowReach - 1.1) + drift;
                 if (x < -WorldEdge || x + tail > WorldEdge)
                     continue;
                 var a = RiverPoint(x, lane);
-                var b = RiverPoint(x + tail * 0.55, lane + 0.018);
+                var b = RiverPoint(x + tail * 0.55, lane + (shallows ? 0.007 : 0.018));
                 var c = RiverPoint(x + tail, lane);
-                var ripple = i % 5 == 0 ? "#B5E3DA" : "#93C9C4";
+                var ripple = shallows || i % 5 == 0 ? "#B5E3DA" : "#93C9C4";
                 var width = new Vector3D(0, 0, 0.018);
                 ripples.Quad(a, a + width, b + width, b, ripple);
                 ripples.Quad(b, b + width, c + width, c, ripple);
@@ -144,11 +156,13 @@ internal sealed partial class Preview
         using (var draw = surface.Open())
         {
             var colors = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-            colors.GradientStops.Add(new GradientStop(Color.FromRgb(157, 208, 198), 0));
-            colors.GradientStops.Add(new GradientStop(Color.FromRgb(94, 167, 177), 0.11));
-            colors.GradientStops.Add(new GradientStop(Color.FromRgb(64, 122, 153), 0.46));
-            colors.GradientStops.Add(new GradientStop(Color.FromRgb(85, 153, 163), 0.77));
-            colors.GradientStops.Add(new GradientStop(Color.FromRgb(154, 200, 187), 1));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(145, 159, 120), 0));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(126, 182, 157), 0.07));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(76, 149, 155), 0.21));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(45, 104, 144), 0.48));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(73, 143, 151), 0.78));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(125, 178, 151), 0.93));
+            colors.GradientStops.Add(new GradientStop(Color.FromRgb(145, 157, 116), 1));
             draw.DrawRectangle(colors, null, new Rect(0, 0, 1, 1));
 
             var random = new Random(74);
@@ -172,7 +186,7 @@ internal sealed partial class Preview
             ViewboxUnits = BrushMappingMode.Absolute };
         var material = new MaterialGroup
         {
-            Children = { new DiffuseMaterial(brush), new SpecularMaterial(Brush("#3BB9E4D9"), 28) }
+            Children = { new DiffuseMaterial(brush), new SpecularMaterial(Brush("#78D8F4F5"), 39) }
         };
         material.Freeze();
         return material;
