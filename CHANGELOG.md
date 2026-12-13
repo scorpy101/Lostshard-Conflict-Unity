@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_15-04-46.661
+
+- `+` Torn cloth standards with faded sun emblems mark the playable ruin arches. They dress the entrance pillars while leaving the arch open. [ART-04] [ART-05]
+
 ## Playtest-2026-12-13_15-02-10.592
 
 - `+` Restored legacy spell names and incantations for the implemented Fireball, Heal Self, Light, Screech, Teleport, Mark, Recall, and Gate Travel equivalents. Chat and bound sticks use the same spell rules, including numbered mark slots. [MAGIC-01] [MAGIC-02]

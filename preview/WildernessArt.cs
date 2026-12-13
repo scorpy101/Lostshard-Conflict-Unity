@@ -146,6 +146,7 @@ internal sealed partial class Preview
         var random = new Random(4011 + ruin.Id);
         var arch = new Shapes(shareVertices: false);
         DrawRuinArch(stone, arch, flora);
+        DrawRuinStandards(flora);
         for (var stem = 0; stem < 7; stem++)
         {
             var wall = walls[stem % 2 + 1];
@@ -198,6 +199,48 @@ internal sealed partial class Preview
         };
         group.Freeze();
         return group;
+    }
+
+    private static void DrawRuinStandards(Shapes shapes)
+    {
+        const double halfWidth = 0.26;
+        const double top = 2.10;
+        const double front = WildernessRuin.ArchFar;
+        ReadOnlySpan<double> hem = [0.86, 0.83, 0.79, 0.68, 0.78, 0.80, 0.93];
+        string[] cloth = ["#6E3E42", "#86504F", "#754349", "#975852", "#824947", "#683D43"];
+        foreach (var side in new[] { -1, 1 })
+        {
+            var center = side * (WildernessRuin.ArchInner + WildernessRuin.ArchOuter) / 2;
+            var left = new Point3D(center - 0.33, top + 0.061, front + 0.092);
+            var right = new Point3D(center + 0.33, top + 0.061, front + 0.092);
+            ConflictScenery.Branch(shapes, left, right, 0.042, 0.042, "#544038");
+
+            for (var strip = 0; strip < cloth.Length; strip++)
+            {
+                var u = -halfWidth + 2 * halfWidth * strip / cloth.Length;
+                var v = -halfWidth + 2 * halfWidth * (strip + 1) / cloth.Length;
+                shapes.Quad(Point(u, hem[strip]), Point(v, hem[strip + 1]), Point(v, top), Point(u, top), cloth[strip]);
+            }
+            foreach (var edge in new[] { -halfWidth + 0.027, halfWidth - 0.027 })
+                shapes.Quad(Point(edge - 0.008, 0.96, 0.004), Point(edge + 0.008, 0.96, 0.004),
+                    Point(edge + 0.008, top - 0.04, 0.004), Point(edge - 0.008, top - 0.04, 0.004), "#A47453");
+
+            var emblem = Point(0, 1.54, 0.018);
+            for (var ray = 0; ray < 8; ray++)
+            {
+                var angle = ray * Math.Tau / 8;
+                var tip = EmblemPoint(angle, ray % 2 == 0 ? 0.13 : 0.098);
+                shapes.Triangle(EmblemPoint(angle - 0.19, 0.042), tip, EmblemPoint(angle + 0.19, 0.042), "#C4A275");
+                shapes.Triangle(emblem, EmblemPoint(angle, 0.049), EmblemPoint(angle + Math.Tau / 8, 0.049), "#C4A275");
+            }
+
+            Point3D Point(double x, double y, double offset = 0) =>
+                new(center + x, y, front + 0.084 + 0.013 * Math.Cos(x * 25) +
+                    0.014 * (top - y) + offset);
+
+            Point3D EmblemPoint(double angle, double radius) =>
+                Point(Math.Cos(angle) * radius, 1.54 + Math.Sin(angle) * radius, 0.018);
+        }
     }
 
     private static void DrawRuinArch(Blocks columns, Shapes arch, Shapes plants)
