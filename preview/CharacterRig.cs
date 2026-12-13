@@ -1,13 +1,19 @@
 using System.Windows.Media.Media3D;
+using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
 
+internal readonly record struct FootPose(Vector3D Offset, double Pitch);
+
 internal sealed class CharacterRig
 {
+    internal const double StrideRadiansPerMeter = 7.2;
+    internal static double StrideRate(bool crouching) => StrideRadiansPerMeter / (crouching ? 0.75 : 1);
     private readonly Model3DGroup body = new();
     private readonly List<(AxisAngleRotation3D Rotation, int Side)> hands = [];
     private readonly List<(TranslateTransform3D Offset, int Side)> feet = [];
     private readonly TranslateTransform3D bob = new();
+    private readonly ScaleTransform3D landing = new(1, 1, 1);
     private readonly AxisAngleRotation3D swimTilt = new(new Vector3D(1, 0, 0), 0);
     private readonly AxisAngleRotation3D headTilt = new(new Vector3D(0, 0, 1), 0);
     private readonly AxisAngleRotation3D headNod = new(new Vector3D(1, 0, 0), 0);
@@ -26,6 +32,8 @@ internal sealed class CharacterRig
         }
     };
     private Model3D? heldMesh;
+    private bool previouslyAirborne;
+    private double landedAt = double.NegativeInfinity;
 
     public void Hold(Model3D? mesh)
     {
@@ -49,7 +57,7 @@ internal sealed class CharacterRig
         Model.Children.Add(body);
         body.Transform = new Transform3DGroup
         {
-            Children = { new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
+            Children = { landing, new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
                 preserveProportions ? Transform3D.Identity : new ScaleTransform3D(1.12, 0.86, 1.10), bob }
         };
         var headPivot = new Point3D(0, 1.03, 0);
@@ -95,13 +103,22 @@ internal sealed class CharacterRig
         feet.Add((offset, side));
     }
 
-    public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0, bool swimming = false, double? directedStroke = null)
+    public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0,
+        bool swimming = false, double? directedStroke = null, Vector3D? travel = null, bool crouching = false,
+        Func<Vector3D, double>? footSupport = null)
     {
         var stride = Math.Sin(stridePhase);
         effects?.Update(time, gait);
         swimTilt.Angle = swimming ? 30 + Math.Sin(time * 6) * 5 : 0;
+        if (previouslyAirborne && !airborne && !swimming && !floating)
+            landedAt = time;
+        previouslyAirborne = airborne && !swimming;
+        var settle = time - landedAt;
+        var rebound = settle is >= 0 and < 0.22 ? Math.Sin(Math.PI * settle / 0.22) : 0;
+        landing.ScaleY = 1 - rebound * 0.075;
+        landing.ScaleX = landing.ScaleZ = 1 + rebound * 0.027;
         bob.OffsetY = floating ? 0.22 + Math.Sin(time * 2.6) * 0.045 :
-            airborne ? 0 : Math.Abs(stride) * gait * 0.052 + Math.Sin(time * 3) * 0.014;
+            airborne || swimming ? 0 : Math.Abs(stride) * (crouching ? 0.021 : 0.039) * Math.Min(gait, 1.4);
         if (flaming)
         {
             flameMotion.ScaleY = 0.75 + Math.Sin(time * 11) * 0.045 + Math.Sin(time * 6.3) * 0.030;
@@ -113,18 +130,34 @@ internal sealed class CharacterRig
         var leftArm = ArmAngle(1);
         foreach (var (rotation, side) in hands)
             rotation.Angle = side == -1 ? rightArm : leftArm;
-        var legSwing = swimming ? Math.Sin(time * 12) * 22 : stride * gait * 23;
-        importedMotion?.Pose(time, headNod.Angle, headTilt.Angle, rightArm, leftArm,
-            airborne ? -18 : -legSwing, airborne ? 14 : legSwing);
+        var rightFoot = Foot(-1);
+        var leftFoot = Foot(1);
+        importedMotion?.Pose(time, headNod.Angle, headTilt.Angle, rightArm, leftArm, rightFoot, leftFoot);
         foreach (var (offset, side) in feet)
         {
-            offset.OffsetZ = airborne ? side * 0.12 : side * stride * gait * 0.23;
-            offset.OffsetY = airborne ? (side < 0 ? 0.14 : 0.06) : Math.Max(0, side * stride) * gait * 0.13;
+            var foot = (side < 0 ? rightFoot : leftFoot).Offset;
+            offset.OffsetX = foot.X;
+            offset.OffsetY = foot.Y;
+            offset.OffsetZ = foot.Z;
+        }
+
+        FootPose Foot(int side)
+        {
+            if (floating)
+                return default;
             if (swimming)
             {
-                offset.OffsetZ = -0.10;
-                offset.OffsetY = Math.Sin(time * 12 + side * Math.PI / 2) * 0.09;
+                var kick = Math.Sin(time * 9.5 + (side < 0 ? 0 : Math.PI));
+                return new(new Vector3D(0, kick * 0.09, -0.11 + kick * 0.13), kick * 27);
             }
+            if (airborne)
+                return new(new Vector3D(0, side < 0 ? 0.12 : 0.21, -side * 0.10), side < 0 ? -17 : 20);
+            var grounded = GroundedFoot(stridePhase + (side < 0 ? 0 : Math.PI), gait, crouching,
+                travel ?? new Vector3D(0, 0, 1), bob.OffsetY);
+            if (footSupport is null)
+                return grounded;
+            var ankle = grounded.Offset + new Vector3D(side * 0.20, 0, 0.066);
+            return grounded with { Offset = grounded.Offset + new Vector3D(0, footSupport(ankle), 0) };
         }
 
         double ArmAngle(int side)
@@ -135,5 +168,28 @@ internal sealed class CharacterRig
                 angle = -25 + Math.Sin(time * 8 + side * Math.PI / 2) * 54;
             return side == -1 ? angle + (directedStroke is { } stroke ? stroke * 74 : -swing * 112) : angle;
         }
+    }
+
+    internal static FootPose GroundedFoot(double phase, double gait, bool crouching, Vector3D travel, double bob)
+    {
+        var stance = 0.57 - Math.Clamp(gait - 1, 0, 0.6) * 0.14;
+        var cycle = phase / Math.Tau - Math.Floor(phase / Math.Tau);
+        var motion = Math.Clamp(gait * 2, 0, 1);
+        var stride = Math.Tau * stance / (2 * StrideRate(crouching) * PlayerPose.AvatarScale) * motion;
+        double forward, lift, pitch;
+        if (cycle < stance)
+        {
+            forward = stride * (1 - 2 * cycle / stance);
+            lift = 0;
+            pitch = 0;
+        }
+        else
+        {
+            var swing = (cycle - stance) / (1 - stance);
+            forward = stride * (2 * swing * swing * (3 - 2 * swing) - 1);
+            lift = Math.Sin(swing * Math.PI) * motion * (crouching ? 0.064 : 0.12 + 0.045 * Math.Max(0, gait - 1));
+            pitch = 15 * Math.Sin(Math.Tau * swing) * motion * travel.Z;
+        }
+        return new(new Vector3D(forward * travel.X, lift - bob, forward * travel.Z), pitch);
     }
 }

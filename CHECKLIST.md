@@ -29,6 +29,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [CHAR-04] Refine the current skull-like Ghost with readable translucence, clean rim lighting, and a stable curled silhouette on bright and dark ground.
 - [ ] [CHAR-05] Audit all four mesh/texture variants for seams, UV performance, lighting, and the same gameplay reach and hitbox.
 - [ ] [CHAR-06] Check the full idle, walk, sprint, jump, crouch, swim and landing set for each species. Prevent foot sliding, floating feet or limb distortion on slopes.
+  - The client tour exercises walk, sprint, crouch, jump, landing, and swim across all four species. Local steps sample support height and remote steps follow interpolated travel distance. Final slope, deformation, and multiplayer visual review remain open.
 - [ ] [CHAR-07] Give swings, casts, chopping, mining and gathering distinct startup, impact and recovery frames in first and third person.
 - [ ] [CHAR-08] Add clear hit reaction, knockback and defeat motions for players and creatures.
 - [ ] [CHAR-09] Add subtle lawful, criminal and murderer expression variants. Verify identification relies on alignment cues.

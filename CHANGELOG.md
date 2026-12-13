@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-25-50.784
+
+- `~` The private-server smoke test approaches the Order reagent merchant from the customer side of the counter. [HUB-03]
+
+## Playtest-2026-12-13_09-24-50.051
+
+- `~` The private-server smoke test visits customer-side bank positions with clear footing in both towns. [HUB-03]
+
+## Playtest-2026-12-13_09-22-48.759
+
+- `~` Remote strides follow interpolated travel distance. Verified the four playable species through walking, sprinting, crouching, jumping, landing and swimming in the client. [CHAR-06]
+
+## Playtest-2026-12-13_09-21-05.454
+
+- `~` Character steps now plant through the stance phase, follow the travel direction, and lift into the next step. Added distinct jump, landing and swim motion. [CHAR-06]
+
 ## Playtest-2026-12-13_05-00-17.130
 
 - `~` Verified that felling removes the canopy shadow and that the first hunt and shelter remain playable. [ART-06] [LOOP-04]

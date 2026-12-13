@@ -98,7 +98,7 @@ internal sealed partial class Preview
                             throw new InvalidOperationException("The third F5 did not restore first person.");
                         break;
                     case 59:
-                        if (!Visit(TownLayout.AshBankX, TownLayout.AshBankZ).Bank.AtBank)
+                        if (!VisitBank(TownBanks.Chaos).Bank.AtBank)
                             throw new InvalidOperationException("The Chaos banker was unreachable.");
                         break;
                     case 62:
@@ -107,11 +107,13 @@ internal sealed partial class Preview
                             throw new InvalidOperationException("The host could not return to Order.");
                         break;
                     case 65:
-                        if (!Visit(TownLayout.BlueBankX, TownLayout.BlueBankZ).Bank.AtBank)
+                        if (!VisitBank(TownBanks.Order).Bank.AtBank)
                             throw new InvalidOperationException("The Order banker was unreachable.");
                         break;
                     case 68:
-                        if (Visit(TownLayout.OrderMarketX, TownLayout.OrderMarketZ).Market.X != TownLayout.OrderMarketX)
+                        var reagentVendor = OrderVendors.All[0];
+                        if (Visit(reagentVendor.X, reagentVendor.CounterZ - 1.1, reagentVendor.Floor)
+                            .Market.X != reagentVendor.X)
                             throw new InvalidOperationException("The Order market did not recognize the visitor.");
                         break;
                     case 72:
@@ -142,9 +144,14 @@ internal sealed partial class Preview
             File.Delete(save + ".lock");
             Directory.Delete(test);
         }
-        CombatStatus Visit(float x, float z)
+        CombatStatus VisitBank(TownBank bank)
         {
-            var floor = x == TownLayout.AshBankX ? ChaosCavern.Floor : GroundAt(x, z);
+            var (x, z) = bank.Point(bank.Counters[0], 1.25);
+            return Visit(x, z, bank.Floor);
+        }
+
+        CombatStatus Visit(double x, double z, double floor)
+        {
             QueueCombat(CombatIntent.Operator, FormattableString.Invariant($"/tp self {x} {floor:F4} {z}"));
             var status = ExchangeCaptureAction().Combat;
             if (status.Travel.Relocation is null)

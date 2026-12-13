@@ -38,6 +38,7 @@ internal sealed partial class Preview
     private CharacterRig CreatePlayerRig() => Character(species, vividEffects: true, speciesParticles: true);
     private double animationTime;
     private double stridePhase;
+    private Vector3D strideDirection = new(0, 0, 1);
     private double gait;
     private readonly ScaleTransform3D playerScale = new(PlayerPose.AvatarScale, PlayerPose.AvatarScale, PlayerPose.AvatarScale);
     private readonly AxisAngleRotation3D playerFacing = new(new Vector3D(0, 1, 0), 0);
@@ -81,6 +82,7 @@ internal sealed partial class Preview
         StartEncounter(interactive || captureEncounter);
         networkInfo.Visibility = networked ? Visibility.Visible : Visibility.Collapsed;
         stridePhase = 0;
+        strideDirection = new Vector3D(0, 0, 1);
         gait = 0;
         scenery.Content = landscape;
         sidebar.Visibility = Visibility.Collapsed;
@@ -365,7 +367,14 @@ internal sealed partial class Preview
         var travelled = new Vector(position.X - before.X, position.Z - before.Z).Length;
         var targetGait = Math.Clamp(travelled / (Math.Max(seconds, 0.001) * 3.7), 0, 1.6);
         gait += (targetGait - gait) * (1 - Math.Exp(-12 * seconds));
-        stridePhase += travelled * 5.4;
+        stridePhase += travelled * CharacterRig.StrideRate(crouching);
+        if (travelled > 0.001)
+        {
+            var dx = position.X - before.X;
+            var dz = position.Z - before.Z;
+            strideDirection = new Vector3D((dx * Math.Cos(yaw) - dz * Math.Sin(yaw)) / travelled, 0,
+                (dx * Math.Sin(yaw) + dz * Math.Cos(yaw)) / travelled);
+        }
         animationTime += seconds;
 
         if (creativeMode)
@@ -531,7 +540,7 @@ internal sealed partial class Preview
             if (held == EquipmentLook.Bow)
                 swing *= 0.13;
             playerRig?.Pose(animationTime, gait, !grounded, stridePhase, swing, swimming,
-                directedStroke);
+                directedStroke, strideDirection, crouching, LocalFootSupport);
         }
 
         if (thirdPerson)
@@ -569,6 +578,18 @@ internal sealed partial class Preview
         }
 
         SetCamera(eye, look, options.FieldOfView);
+    }
+
+    private double LocalFootSupport(Vector3D ankle)
+    {
+        var scale = PlayerPose.AvatarScale;
+        var x = position.X + (ankle.X * Math.Cos(yaw) + ankle.Z * Math.Sin(yaw)) * scale;
+        var z = position.Z + (ankle.Z * Math.Cos(yaw) - ankle.X * Math.Sin(yaw)) * scale;
+        var ground = WalkingSurface(x, z, position.Y + 0.27);
+        if (!double.IsFinite(ground))
+            return 0;
+        var heightScale = crouching ? PlayerPose.CrouchingAvatarScale : scale;
+        return Math.Clamp((ground - position.Y) / heightScale, -0.18, 0.18);
     }
 
     [StructLayout(LayoutKind.Sequential)]

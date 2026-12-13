@@ -307,6 +307,8 @@ internal sealed partial class Preview
         private double elapsed;
 
         private double phase;
+        private double gait;
+        private Vector3D travel = new(0, 0, 1);
         private double swingTime;
 
 
@@ -377,17 +379,23 @@ internal sealed partial class Preview
 
             rotation.Angle += Math.IEEERemainder(Target.Yaw * 180 / Math.PI - rotation.Angle, 360) * blend;
 
-            scale.ScaleY = (Target.Flags & PlayerPose.Crouching) != 0 ? PlayerPose.CrouchingAvatarScale : PlayerPose.AvatarScale;
+            var crouched = (Target.Flags & PlayerPose.Crouching) != 0;
+            scale.ScaleY = crouched ? PlayerPose.CrouchingAvatarScale : PlayerPose.AvatarScale;
 
 
-
-            var gait = (Target.Flags & PlayerPose.Sprinting) != 0 ? 1.5
-
-                : (Target.Flags & PlayerPose.Walking) != 0 ? 0.85 : 0;
 
             elapsed += seconds;
 
-            phase += Math.Sqrt(dx * dx + dz * dz) * 5.4;
+            var travelled = Math.Sqrt(dx * dx + dz * dz);
+            var targetGait = Math.Clamp(travelled / (Math.Max(0.001, seconds) * 3.7), 0, 1.6);
+            gait += (targetGait - gait) * (1 - Math.Exp(-12 * seconds));
+            phase += travelled * CharacterRig.StrideRate(crouched);
+            if (travelled > 0.001)
+            {
+                var yaw = rotation.Angle * Math.PI / 180;
+                travel = new Vector3D((dx * Math.Cos(yaw) - dz * Math.Sin(yaw)) / travelled, 0,
+                    (dx * Math.Sin(yaw) + dz * Math.Cos(yaw)) / travelled);
+            }
 
             lightAura.Content = Target.HasLight ? spiritLightModel : null;
             if (Target.HasLight)
@@ -398,7 +406,8 @@ internal sealed partial class Preview
                 Math.Sin(swingTime / MeleeSwingDuration * Math.PI) * (Target.Held == EquipmentLook.Bow ? 0.13 : 1),
                 (Target.Flags & PlayerPose.Swimming) != 0,
                 IsSword(Target.Held) ? SwordStroke(swingTime) :
-                Target.Held == EquipmentLook.Empty ? PunchStroke(swingTime) * 0.68 : null);
+                Target.Held == EquipmentLook.Empty ? PunchStroke(swingTime) * 0.68 : null,
+                travel, crouched);
 
         }
 

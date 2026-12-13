@@ -105,12 +105,12 @@ internal sealed class ImportedMotion
     };
 
     public void Pose(double time, double headNod, double headTilt, double rightArm, double leftArm,
-        double rightLeg, double leftLeg)
+        FootPose rightFoot, FootPose leftFoot)
     {
         if (time >= lastFrame && time - lastFrame < 1.0 / 32)
             return;
         lastFrame = time;
-        Span<double> angles = [headNod, rightArm, leftArm, rightLeg, leftLeg, Math.Sin(time * 3.4) * 11];
+        Span<double> angles = [headNod, rightArm, leftArm, rightFoot.Pitch, leftFoot.Pitch, Math.Sin(time * 3.4) * 11];
         Span<Matrix3D> rotations = stackalloc Matrix3D[angles.Length];
         for (var joint = 0; joint < angles.Length; joint++)
         {
@@ -122,6 +122,8 @@ internal sealed class ImportedMotion
                 matrix.RotateAt(new Quaternion(new Vector3D(0, 0, 1), headTilt), pivot);
             rotations[joint] = matrix;
         }
+        var rightAdjust = Plant(3, rightFoot, rotations[3]);
+        var leftAdjust = Plant(4, leftFoot, rotations[4]);
         foreach (var surface in surfaces)
         {
             var points = new Point3DCollection(surface.Vertices.Length);
@@ -130,6 +132,11 @@ internal sealed class ImportedMotion
             {
                 var rotation = rotations[joint];
                 var posed = point + (rotation.Transform(point) - point) * weight;
+                if (joint is 3 or 4)
+                {
+                    var sole = 1 - Ramp(point.Y / scale, 0.045, profile.Hip + 0.025);
+                    posed += (joint == 3 ? rightAdjust : leftAdjust) * (sole * Math.Min(1, weight * 1.5));
+                }
                 if (liveFire && point.Y > 1.55)
                 {
                     var flame = Ramp(point.Y, 1.55, 2.23);
@@ -152,6 +159,12 @@ internal sealed class ImportedMotion
             surface.Mesh.Positions = points;
             if (surface.HasNormals)
                 surface.Mesh.Normals = normals;
+        }
+
+        Vector3D Plant(int joint, FootPose foot, Matrix3D rotation)
+        {
+            var anchor = new Point3D((joint == 3 ? -1 : 1) * 0.115 * scale, 0.02 * scale, 0.045 * scale);
+            return anchor + foot.Offset - rotation.Transform(anchor);
         }
     }
 
