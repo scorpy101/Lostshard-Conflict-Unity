@@ -60,17 +60,24 @@ internal sealed partial class Preview
     private static Model3D MakeDistantTerrain(int chunkX, int chunkZ, bool night)
     {
         const double step = 6;
+        const double sampleSpan = 3;
+        const int textureSize = (int)(ChunkSize / sampleSpan);
         var startX = chunkX * ChunkSize;
         var startZ = chunkZ * ChunkSize;
+        // Align with world coordinates and include a halo for normals shared with the next chunk.
+        var heights = new double[textureSize + 3, textureSize + 3];
+        for (var x = 0; x < heights.GetLength(0); x++)
+        for (var z = 0; z < heights.GetLength(1); z++)
+            heights[x, z] = HeightAt(startX + (x - 1) * sampleSpan, startZ + (z - 1) * sampleSpan);
         var mesh = new Shapes(shareVertices: true);
         for (var x = 0d; x < ChunkSize; x += step)
         for (var z = 0d; z < ChunkSize; z += step)
         {
-            var a = At(x, z);
-            var b = At(x, z + step);
-            var c = At(x + step, z + step);
-            var d = At(x + step, z);
-            var middle = At(x + step / 2, z + step / 2);
+            var a = CoarsePoint(x, z);
+            var b = CoarsePoint(x, z + step);
+            var c = CoarsePoint(x + step, z + step);
+            var d = CoarsePoint(x + step, z);
+            var middle = CoarsePoint(x + step / 2, z + step / 2);
             // Match every detailed terrain vertex where a coarse cell borders another chunk.
             Side(a, b, x == 0);
             Side(b, c, z + step == ChunkSize);
@@ -84,24 +91,24 @@ internal sealed partial class Preview
                 for (var sample = 1; sample <= count; sample++)
                 {
                     var t = (double)sample / count;
-                    var next = sample == count ? to : At(from.X - startX + (to.X - from.X) * t,
-                        from.Z - startZ + (to.Z - from.Z) * t);
+                    var x = from.X + (to.X - from.X) * t;
+                    var z = from.Z + (to.Z - from.Z) * t;
+                    var next = sample == count ? to : new Point3D(x, HeightAt(x, z), z);
                     mesh.Triangle(middle, previous, next, "#FFFFFF");
                     previous = next;
                 }
             }
         }
-        const int textureSize = 16;
         var pixels = new byte[textureSize * textureSize * 4];
         for (var row = 0; row < textureSize; row++)
         for (var column = 0; column < textureSize; column++)
         {
-            var x = (column + 0.5) * ChunkSize / textureSize;
-            var z = (row + 0.5) * ChunkSize / textureSize;
-            var point = At(x, z);
-            var eastWest = At(x + 1.5, z).Y - At(x - 1.5, z).Y;
-            var northSouth = At(x, z + 1.5).Y - At(x, z - 1.5).Y;
-            var slope = Math.Sqrt(eastWest * eastWest + northSouth * northSouth) / 3;
+            var x = (column + 0.5) * sampleSpan;
+            var z = (row + 0.5) * sampleSpan;
+            var point = new Point3D(startX + x, Sample(x, z), startZ + z);
+            var eastWest = Sample(x + sampleSpan / 2, z) - Sample(x - sampleSpan / 2, z);
+            var northSouth = Sample(x, z + sampleSpan / 2) - Sample(x, z - sampleSpan / 2);
+            var slope = Math.Sqrt(eastWest * eastWest + northSouth * northSouth) / sampleSpan;
             var tint = HorizonTint(point, slope, night);
             var pixel = (row * textureSize + column) * 4;
             pixels[pixel] = tint.B;
@@ -117,20 +124,27 @@ internal sealed partial class Preview
             project: point => new Point((point.X - startX) / ChunkSize, (point.Z - startZ) / ChunkSize),
             normalAt: point =>
             {
-                const double span = 2;
-                var x = point.X;
-                var z = point.Z;
-                var normal = new Vector3D(HeightAt(x - span, z) - HeightAt(x + span, z), span * 2,
-                    HeightAt(x, z - span) - HeightAt(x, z + span));
+                var x = point.X - startX;
+                var z = point.Z - startZ;
+                var normal = new Vector3D(Sample(x - sampleSpan, z) - Sample(x + sampleSpan, z), sampleSpan * 2,
+                    Sample(x, z - sampleSpan) - Sample(x, z + sampleSpan));
                 normal.Normalize();
                 return normal;
             });
 
-        Point3D At(double localX, double localZ)
+        Point3D CoarsePoint(double x, double z) => new(startX + x, Sample(x, z), startZ + z);
+
+        double Sample(double x, double z)
         {
-            var x = startX + localX;
-            var z = startZ + localZ;
-            return new Point3D(x, HeightAt(x, z), z);
+            var u = x / sampleSpan + 1;
+            var v = z / sampleSpan + 1;
+            var ix = Math.Min((int)u, textureSize + 1);
+            var iz = Math.Min((int)v, textureSize + 1);
+            var across = u - ix;
+            var along = v - iz;
+            var near = heights[ix, iz] * (1 - across) + heights[ix + 1, iz] * across;
+            var far = heights[ix, iz + 1] * (1 - across) + heights[ix + 1, iz + 1] * across;
+            return near * (1 - along) + far * along;
         }
     }
 

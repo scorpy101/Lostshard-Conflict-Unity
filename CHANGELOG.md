@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-24-01.916
+
+- `~` Distant terrain reuses a coarse world-aligned height grid for shading, with full edge vertices for the detailed terrain transition. The streaming check compares neighboring heights and normals, including at the world border. [WORLD-05] [WORLD-09]
+
 ## Playtest-2026-12-13_14-21-45.192
 
 - `~` The distant-terrain cache keeps recently used horizon meshes so a return trip can reuse them alongside nearby chunks. [WORLD-06] [WORLD-09]

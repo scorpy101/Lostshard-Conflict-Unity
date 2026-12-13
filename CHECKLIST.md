@@ -64,6 +64,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [WORLD-07] Persist original and new world edits, claims, deposits, NPC stocks and drops across restart and migration. Verify older saves load on a matching new build.
 - [ ] [WORLD-08] Limit simulation and replication to the active areas and events for each player. Verify two or more people travelling far apart and meeting again.
 - [ ] [WORLD-09] Profile frame times, memory, networking and server tick time on cold and warm travel, combat, excavation, and teleport. Tune budgets from recorded results.
+  - The CPU streaming check records cold neighborhood readiness, a cached return, and the worst terrain update. Distant tiles reuse a coarse height grid for shading and normals. The check compares shared height and normals in the meadow and at the world border. Full frame-time and server profiles remain open.
 - [ ] [WORLD-10] Evaluate the production renderer for visual fidelity, shadows, instancing, animation cost and stable frame pacing. Keep the same gameplay and tools during renderer integration.
 
 ## Survival, economy and first-hour loop

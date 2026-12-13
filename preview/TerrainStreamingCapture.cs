@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Media.Media3D;
 
 namespace Lostshard.Preview;
 
@@ -7,6 +8,7 @@ internal sealed partial class Preview
 {
     private void CaptureTerrainStreaming(string directory)
     {
+        VerifyHorizonBoundary();
         options = options with { ShortView = true };
         StartPlay(false);
         var original = position;
@@ -76,6 +78,28 @@ internal sealed partial class Preview
                 Thread.Sleep(10);
                 Pump();
             }
+        }
+    }
+
+    private static void VerifyHorizonBoundary()
+    {
+        Compare(0, 0);
+        Compare(5, 5);
+
+        static void Compare(int chunkX, int chunkZ)
+        {
+            var seam = (chunkX + 1) * ChunkSize;
+            var left = Edge(MakeDistantTerrain(chunkX, chunkZ, night: false), seam);
+            var right = Edge(MakeDistantTerrain(chunkX + 1, chunkZ, night: false), seam);
+            if (left.Length != ChunkSize / Lostshard.Protocol.TerrainCell.Size + 1 || !left.SequenceEqual(right))
+                throw new InvalidOperationException("Distant terrain at a shared boundary disagrees on height or normals.");
+        }
+
+        static (Point3D Point, Vector3D Normal)[] Edge(Model3D model, int seam)
+        {
+            var mesh = (MeshGeometry3D)((GeometryModel3D)((Model3DGroup)model).Children[0]).Geometry;
+            return mesh.Positions.Select((point, index) => (Point: point, Normal: mesh.Normals[index]))
+                .Where(vertex => vertex.Point.X == seam).OrderBy(vertex => vertex.Point.Z).ToArray();
         }
     }
 }
