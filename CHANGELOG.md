@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-58-01.735
+
+- `~` The Chaos audit captures the route markers from above the floor and opens the matching map at the cavern bank. [HUB-04]
+
+## Playtest-2026-12-13_09-57-39.776
+
+- `+` Chaos has gold floor chevrons to the Skull Gate and violet chevrons to the Back Passage, with matching routes on the map. The underworld playtest walks both paths, both stairways, and the forge and shrine approaches. [HUB-04]
+
 ## Playtest-2026-12-13_09-54-43.468
 
 - `~` Moved the vista cameras into a gap in the existing woodland along the meadow trail. [ART-12]

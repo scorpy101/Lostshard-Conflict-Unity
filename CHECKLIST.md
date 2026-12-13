@@ -44,6 +44,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [HUB-02] Walk both stairways of Order's spiral in both directions. Check every pier, upper garden route, tree, and descent for collision and headroom.
 - [ ] [HUB-03] Verify the bank faces the plaza and has the intended interior, services, and clear approach. Verify the Welcome Hall and spawn tutorial route.
 - [ ] [HUB-04] Audit Chaos's connected cavern, both exits, skull stair, vendors, banker, forge, shrine and cake tree. Test all support and collision transitions on foot and after teleport.
+  - Both exit paths have distinct floor chevrons and matching map lines. The underworld capture follows each from spawn, checks both physical stairs and passage arrivals, and checks the routes to both merchants, the bank and the shrine. A complete cake-tree approach and all spell teleport landings remain open.
 - [ ] [HUB-05] Dress the authored Chaos approach with detailed cliff strata, conifer forest, lighting transitions, rocks, and strong navigation cues.
 - [ ] [HUB-06] Add and test the seeded world's small remote settlements and distinct ruin and hunt types. Place landmarks around reliable paths and trade routes.
 - [x] [HUB-07] The public crossing links the Willowbank approach and Chaos in both directions. The playtest verified protected landings, the warning and guard call on a wanted arrival, and an overland walk to a Chaos entrance.

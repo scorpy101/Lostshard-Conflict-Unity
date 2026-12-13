@@ -19,6 +19,17 @@ internal sealed partial class Preview
     private static readonly (double X, double Z)[] underworldLanterns =
         [(24.1, -18.2), (29.8, -15.2), (34.5, -27.8), (41.7, -17.2), (21, -30.5),
          (35.4, -39.1), (25.2, -48.4), (49.0, -16.5), (17.8, -46.0), (43.3, -52.5)];
+    private const string SkullRouteColor = "#E8AD79", BackRouteColor = "#B8A0DB";
+    private static readonly TrailPoint[] skullRoute =
+    [
+        new(ChaosCavern.Spawn.X, ChaosCavern.Spawn.Z), new(23.0, -17.0), new(22.7, -26.5),
+        new(22.6, -39.0), new(23.1, -46.7), new(23.2, -53.6), new(24.4, -53.7)
+    ];
+    private static readonly TrailPoint[] backRoute =
+    [
+        new(ChaosCavern.Spawn.X, ChaosCavern.Spawn.Z), new(27.5, -14.0), new(31.4, -10.8),
+        new(44.7, -10.8), new(47.1, -10.875)
+    ];
 
     private static Model3D DrawChaosCavern()
     {
@@ -119,7 +130,14 @@ internal sealed partial class Preview
             glow.Form(x, floor + 2.46, z, 0.26, 0.40, 0.26, "#F7B277", 7);
         }
 
-        var scene = new Model3DGroup { Children = { rock.Build(), stone.Build(), glow.Build(emissive: true), DrawRefugeStair(ChaosStairs.Skull), DrawRefugeStair(ChaosStairs.Back) } };
+        var waymarks = new Shapes(shareVertices: true);
+        AddCavernWaymarks(waymarks, skullRoute, SkullRouteColor);
+        AddCavernWaymarks(waymarks, backRoute, BackRouteColor);
+        var scene = new Model3DGroup
+        {
+            Children = { rock.Build(), stone.Build(), glow.Build(emissive: true), waymarks.Build(),
+                DrawRefugeStair(ChaosStairs.Skull), DrawRefugeStair(ChaosStairs.Back) }
+        };
         foreach (var gate in new[] { ChaosCavern.Skull, ChaosCavern.Back })
         {
             scene.Children.Add(DrawCavernPortal(gate.Cavern, gate.Name, gate == ChaosCavern.Back ? 90 : 0));
@@ -134,6 +152,29 @@ internal sealed partial class Preview
 
         static Model3D CavernWayfinding(string label, double x, double z, double turn) =>
             TownServiceSign(label, x, z, floor + 2.02 - GroundAt(x, z), turn);
+    }
+
+    private static void AddCavernWaymarks(Shapes art, ReadOnlySpan<TrailPoint> route, string tint)
+    {
+        for (var segment = 0; segment < route.Length - 1; segment++)
+        {
+            var point = route[segment];
+            var next = route[segment + 1];
+            var forward = new Vector3D(next.X - point.X, 0, next.Z - point.Z);
+            var length = forward.Length;
+            forward.Normalize();
+            var across = new Vector3D(-forward.Z, 0, forward.X);
+            for (var distance = 0.72; distance < length - 0.42; distance += 2.4)
+            {
+                var center = new Point3D(point.X, ChaosCavern.Floor + 0.009, point.Z) + forward * distance;
+                var tip = center + forward * 0.33;
+                var notch = center + forward * 0.19;
+                var left = center - across * 0.23 - forward * 0.18;
+                var right = center + across * 0.23 - forward * 0.18;
+                art.Triangle(left, notch, tip, tint);
+                art.Triangle(notch, right, tip, tint);
+            }
+        }
     }
 
     private static Model3D DrawRefugeStair(RefugeStair stair)

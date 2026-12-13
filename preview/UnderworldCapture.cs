@@ -32,12 +32,16 @@ internal sealed partial class Preview
                     CheckCavernFloor();
                     VerifyRefugeStair(ChaosStairs.Skull, ChaosCavern.Skull.Name);
                     VerifyRefugeStair(ChaosStairs.Back, ChaosCavern.Back.Name);
-                    WalkFromChaosSpawn(ChaosCavern.Skull, (23.0, -17.0), (22.7, -26.5),
-                        (22.6, -39.0), (23.1, -46.7), (23.2, -53.6), (24.4, -53.7));
-                    WalkFromChaosSpawn(ChaosCavern.Back, (27.5, -14.0), (31.4, -10.8),
-                        (44.7, -10.8), (47.1, -10.875));
+                    WalkFromChaosSpawn(ChaosCavern.Skull, skullRoute);
+                    WalkFromChaosSpawn(ChaosCavern.Back, backRoute);
                     WalkSupportedFloor((27.5, -14.0), (31.4, -10.8), (45.4, -11.0), (45.4, -15.4),
                         (45.4, -11.0), (47.1, -10.875));
+                    WalkSupportedFloor((24.0, -17.6), (23.2, -18.85));
+                    if (!ChaosHall.Near(HallPosition(), ChaosHall.Smith, 1.6f))
+                        throw new InvalidOperationException("Bunt's forge is unreachable along the Chaos floor.");
+                    WalkSupportedFloor((25.35, -18.4));
+                    if (!TownLayout.Near(position.X, position.Y, position.Z, TownLayout.ShrineX, TownLayout.ShrineZ, 3.05))
+                        throw new InvalidOperationException("The Chaos shrine is unreachable along the Chaos floor.");
                     SetPoint(ChaosCavern.Spawn);
                 }
                 if (frame is > 0 and < 13)
@@ -60,6 +64,8 @@ internal sealed partial class Preview
                         Step(1, 0, 3.3, 0.0125);
                 if (frame == 26 && !TownLayout.InBank(position.X, position.Y, position.Z))
                     throw new InvalidOperationException($"The underground bank is unreachable: {position}.");
+                if (frame is 27 or 29)
+                    ToggleWorldMap();
 
                 if (frame == 30)
                 {
@@ -175,9 +181,9 @@ internal sealed partial class Preview
         }
     }
 
-    private void WalkFromChaosSpawn(ChaosPassage passage, params (double X, double Z)[] through)
+    private void WalkFromChaosSpawn(ChaosPassage passage, TrailPoint[] route)
     {
-        WalkSupportedFloor(through);
+        WalkSupportedFloor(route.Skip(1).Select(point => (point.X, point.Z)).ToArray());
         if (!ChaosHall.Near(HallPosition(), passage.Cavern, 1.45f))
             throw new InvalidOperationException($"The path to {passage.Name} did not reach its door.");
     }

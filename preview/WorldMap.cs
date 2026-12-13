@@ -79,6 +79,11 @@ internal sealed partial class Preview
             foreach (var trail in wilderness.Trails.Routes)
                 PaintTrail(trail.Points, "#D9BC8F", 2);
         }
+        else if (mapRegion == AtlasRegion.Chaos)
+        {
+            PaintTrail(skullRoute, SkullRouteColor, 2);
+            PaintTrail(backRoute, BackRouteColor, 2);
+        }
         layout.Children.Add(new Viewbox { MaxHeight = MapHeight, Stretch = Stretch.Uniform, Child = canvas });
         panel.Children.Add(layout);
         foreach (var (place, index) in AtlasLandmarks(mapRegion).Select((landmark, index) => (landmark, index + 1)))
