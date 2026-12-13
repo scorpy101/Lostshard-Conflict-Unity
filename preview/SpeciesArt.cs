@@ -48,7 +48,7 @@ internal sealed partial class Preview
                 EffectPart("head") ?? new Model3DGroup(), EffectPart("flame"),
                 species == AdventurerSpecies.Ghost, preserveProportions: true, importedMotion: motion,
                 effects: speciesParticles && species is AdventurerSpecies.Ghost or AdventurerSpecies.FlameSkull
-                    ? new ConflictSpeciesEffects(species, compact: true) : null);
+                    ? new ConflictSpeciesEffects(species, compact: true, emitLocalLight: vividEffects) : null);
             foreach (var (side, label) in new[] { (-1, "right"), (1, "left") })
             {
                 var arm = EffectPart(label + "_arm");
@@ -61,7 +61,7 @@ internal sealed partial class Preview
             return importedRig;
 
             Model3D? EffectPart(string name) => asset.Part(name) is Model3DGroup part &&
-                (species == AdventurerSpecies.Ghost || vividEffects && species == AdventurerSpecies.FlameSkull)
+                species is AdventurerSpecies.Ghost or AdventurerSpecies.FlameSkull
                     ? ConflictSpeciesEffects.FinishModel(part, species) : asset.Part(name);
         }
 

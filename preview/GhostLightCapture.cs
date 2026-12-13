@@ -8,24 +8,25 @@ namespace Lostshard.Preview;
 
 internal sealed partial class Preview
 {
-    private static readonly Guid ghostLightVisitor = new("1d2c761e-8cdc-4a06-877f-e4080c034a92");
+    private static readonly Guid speciesLightVisitor = new("1d2c761e-8cdc-4a06-877f-e4080c034a92");
 
-    private void CaptureGhostLightFrame(int frame)
+    private void CaptureSpeciesLightFrame(int frame, AdventurerSpecies chosen)
     {
         if (frame == 0)
         {
-            species = AdventurerSpecies.Ghost;
+            species = chosen;
             StartPlay(false);
             thirdPerson = true;
             position = GroundPoint(0.4, 4.5);
             yaw = Math.PI;
             RenderOptions.SetEdgeMode(viewport, EdgeMode.Unspecified);
             var visitor = GroundPoint(1.65, 4.85);
-            SetRemotePlayers([new PlayerPose(ghostLightVisitor, (float)visitor.X, (float)visitor.Y, (float)visitor.Z,
+            SetRemotePlayers([new PlayerPose(speciesLightVisitor, (float)visitor.X, (float)visitor.Y, (float)visitor.Z,
                 3.1f, 0, SpeciesOutfit(species))]);
-            if (playerRig is null || !HasSpectralMaterial(playerRig.Model) ||
-                remoteCharacters[ghostLightVisitor].Visual.Content is not { } other || !HasSpectralMaterial(other))
-                throw new InvalidOperationException("Both player views need the translucent body and opaque socket material.");
+            Func<Model3D, bool> verify = chosen == AdventurerSpecies.Ghost ? HasSpectralMaterial : HasFlameTongues;
+            if (playerRig is null || !verify(playerRig.Model) ||
+                remoteCharacters[speciesLightVisitor].Visual.Content is not { } other || !verify(other))
+                throw new InvalidOperationException($"Both player views need the {chosen} visual effects.");
         }
         if (frame == 40)
         {
@@ -40,6 +41,12 @@ internal sealed partial class Preview
         SetCamera(eye, focus - eye, 54);
         aimMarker.Visibility = hotbar.Visibility = Visibility.Collapsed;
     }
+
+    private static bool HasFlameTongues(Model3D model) => model is Model3DGroup group
+        ? group.Children.Any(HasFlameTongues)
+        : model is GeometryModel3D { Material: EmissiveMaterial { Brush: LinearGradientBrush gradient } } &&
+          gradient.GradientStops.Any(stop => stop.Color.A == 0) &&
+          gradient.GradientStops.Any(stop => stop.Color.A is > 110 and < 255);
 
     private static bool HasSpectralMaterial(Model3D model)
     {

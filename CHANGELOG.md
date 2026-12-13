@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-40-39.830
+
+- `~` Shortened the Flame Skull tongues and ember trails and reduced the baked flame opacity so the flame stays closer to the skull. [CHAR-02]
+
+## Playtest-2026-12-13_14-39-47.792
+
+- `~` Flame Skull has independently flickering translucent tongues above the skull and small rising embers. Both local and remote players show the fire. The local model casts a small warm light. [CHAR-02]
+
 ## Playtest-2026-12-13_14-36-47.439
 
 - `~` Ghost bodies are more translucent and have a soft pale-blue glow while their dark sockets stay readable. The same finish appears on local and remote players, in character creation, and on Ghost NPCs. [CHAR-04] [CHAR-05]

@@ -193,7 +193,9 @@ internal sealed partial class Preview
 
                     viewport.Children.Remove(remote.Visual);
 
-                remote = new RemoteCharacter(Character(OutfitSpecies(pose.Outfit), detail: 18), pose);
+                var variant = OutfitSpecies(pose.Outfit);
+                remote = new RemoteCharacter(Character(variant, detail: 18,
+                    speciesParticles: variant == AdventurerSpecies.FlameSkull), pose);
 
                 remoteCharacters[pose.Id] = remote;
 

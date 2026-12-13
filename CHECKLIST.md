@@ -28,6 +28,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 
 - [ ] [CHAR-01] Match the Ragdoll reference at full size and during play, including silhouette, button eyes, stitching, cloth grain and patches.
 - [ ] [CHAR-02] Match the lighter Flame Skull proportions, skull curvature, eye sockets and ribcage. Finalize small, partly transparent flames and embers in both lighting conditions.
+  - Local and remote players share animated translucent flame tongues and compact embers. The local character's flames cast a small warm light. The capture checks both player views in daylight and at night. The overall mesh proportions and final fire fidelity remain open.
 - [ ] [CHAR-03] Match the Lizard's rounded snout, belly plates, spots, claws, and curved tail. Verify profile and rear views as well as the face.
 - [ ] [CHAR-04] Refine the current skull-like Ghost with readable translucence, clean rim lighting, and a stable curled silhouette on bright and dark ground.
   - Local, remote, creator and town variants use the same spectral finish on imported Ghost meshes. The client capture checks translucent body texels and opaque face marks for both player views and records daylight and darkness. Final silhouette and rim fidelity remain open.
