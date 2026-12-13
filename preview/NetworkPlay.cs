@@ -116,6 +116,7 @@ internal sealed partial class Preview
             if (epoch != networkEpoch)
                 return;
             AcceptSnapshot(snapshot);
+            PresentBreakProgress(action, block, snapshot);
             ShowBuildNotice(action, snapshot.Notice);
             if (action is BuildAction.Dig or BuildAction.Remove &&
                 snapshot.Notice is not (BuildNotice.Breaking or BuildNotice.Changed))

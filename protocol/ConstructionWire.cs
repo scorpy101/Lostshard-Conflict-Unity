@@ -37,7 +37,7 @@ public enum BuildNotice : byte { None, Changed, NeedActivePlayer, OutOfReach, Pr
     Overlap, Reserved, NeedOwnedPlot, NoBuilderNearby, LimitReached, SaveFailed, Invalid, NeedMaterial, PackFull, NeedPick, AimAtTerrain, DoorNeedsSpace, DoorwayOccupied, ChestNotEmpty, Breaking }
 
 public sealed record BuildSnapshot(BuildNotice Notice, long Revision, WorldBlock[]? Blocks, LandPlot[]? Plots, TerrainCell[]? Excavations,
-    WorldGeneration Generation = default)
+    WorldGeneration Generation = default, byte BreakProgress = 0)
 {
     public bool Accepted => Notice is BuildNotice.None or BuildNotice.Changed;
 }
@@ -50,7 +50,7 @@ public static class ConstructionWire
     private const int PlotBytes = 40;
     public const int MaxExcavations = 12000;
     private const int DigBytes = 12;
-    private const int HeaderBytes = 26;
+    private const int HeaderBytes = 27;
 
     public static async Task<BuildSnapshot> RequestAsync(BuildAction action, WorldBlock block = default,
         long knownRevision = 0, Guid identity = default, ServerTarget? server = null)
@@ -81,7 +81,7 @@ public static class ConstructionWire
         if (!generation.Valid)
             throw new IOException("This world uses an unsupported generator.");
         if (blockCount == -1 && plotCount == -1 && digCount == -1)
-            return new BuildSnapshot(notice, revision, null, null, null, generation);
+            return new BuildSnapshot(notice, revision, null, null, null, generation, header[26]);
         if (blockCount is < 0 or > MaxBlocks || plotCount is < 0 or > MaxPlots || digCount is < 0 or > MaxExcavations)
             throw new IOException("Invalid construction snapshot size.");
 
@@ -101,7 +101,7 @@ public static class ConstructionWire
                 BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(offset + 4)),
                 BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(offset + 8)));
         }
-        return new BuildSnapshot(notice, revision, blocks, plots, excavations, generation);
+        return new BuildSnapshot(notice, revision, blocks, plots, excavations, generation, header[26]);
     }
 
     public static async Task ServeAsync(Stream stream, BuildAction action,
@@ -124,6 +124,7 @@ public static class ConstructionWire
         BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(17), digs?.Length ?? -1);
         BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(21), snapshot.Generation.Seed);
         response[25] = snapshot.Generation.Version;
+        response[26] = snapshot.BreakProgress;
         if (blocks is not null)
             for (var i = 0; i < blocks.Length; i++)
                 WriteBlock(response.AsSpan(HeaderBytes + i * BlockBytes), blocks[i]);

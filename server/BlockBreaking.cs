@@ -6,7 +6,7 @@ internal sealed partial class ConstructionStore
     private const int MinimumStrikeIntervalMs = 220;
     private readonly Dictionary<Guid, BlockDamage> blockDamage = [];
 
-    private readonly record struct BlockDamage(WorldBlock Block, BuildAction Action, ToolsOwned Tool, int Damage, long StruckAt);
+    private readonly record struct BlockDamage(WorldBlock Block, BuildAction Action, ToolsOwned Tool, int Damage, int Hardness, long StruckAt);
 
     private static ToolsOwned HeldBreakingTool(SurvivalPack pack, PlayerPose actor)
     {
@@ -48,12 +48,19 @@ internal sealed partial class ConstructionStore
         var damage = priorDamage + strength;
         if (damage < hardness)
         {
-            blockDamage[player] = new BlockDamage(block, action, tool, damage, now);
+            blockDamage[player] = new BlockDamage(block, action, tool, damage, hardness, now);
             return false;
         }
 
         blockDamage.Remove(player);
         return true;
+    }
+
+    private byte BlockBreakProgress(Guid player, WorldBlock block, BuildAction action)
+    {
+        var progress = blockDamage.GetValueOrDefault(player);
+        return progress.Action == action && progress.Block.X == block.X && progress.Block.Y == block.Y &&
+            progress.Block.Z == block.Z ? (byte)(progress.Damage * 255 / progress.Hardness) : (byte)0;
     }
 
     private void ClearBlockDamage(WorldBlock block)

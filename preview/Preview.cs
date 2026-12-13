@@ -308,6 +308,7 @@ internal sealed partial class Preview : Window
         viewport.Children.Add(sparringCast);
         viewport.Children.Add(construction);
         viewport.Children.Add(buildTargetVisual);
+        viewport.Children.Add(breakVisual);
         PreviewMouseDown += PlayMouse;
         PreviewKeyDown += PlayKey;
         ShowCreator();
@@ -405,6 +406,7 @@ internal sealed partial class Preview : Window
         nextLightUpdate = 0;
         construction.Content = null;
         ClearBuildTarget();
+        ClearBreakProgress();
         Cursor = System.Windows.Input.Cursors.Arrow;
         sidebar.Visibility = Visibility.Visible;
         homeArtwork.Visibility = orbitHint.Visibility = Visibility.Visible;

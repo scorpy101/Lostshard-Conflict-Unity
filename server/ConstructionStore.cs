@@ -107,7 +107,10 @@ internal sealed partial class ConstructionStore
                     EditPlot(action, owner, actor, nearbyBuilder),
                 _ => BuildNotice.Invalid
             };
-            return Reply(knownRevision, result);
+            var response = Reply(knownRevision, result);
+            return result == BuildNotice.Breaking
+                ? response with { BreakProgress = BlockBreakProgress(owner, block, action) }
+                : response;
         }
     }
 

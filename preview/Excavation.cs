@@ -232,7 +232,7 @@ internal sealed partial class Preview
             return;
         }
         // This dig is on the wilderness side of the enlarged north precinct.
-        const double digX = -5.625, digZ = 15.375;
+        const double digX = -7.125, digZ = 15.375;
         if (frame is >= 46 and <= 49)
         {
             if (frame == 46)
@@ -252,7 +252,7 @@ internal sealed partial class Preview
             Task.Run(() => PresenceWire.ExchangeAsync(pose, server: sessionServer)).GetAwaiter().GetResult();
         }
 
-        if (frame is 50 or 55 or 60)
+        if (frame is 50 or 51 or 52 or 55 or 60)
         {
             var levels = (frame - 50) / 5;
             var aimY = GroundAt(digX, digZ) - 0.09 - levels * 0.75;
@@ -261,14 +261,18 @@ internal sealed partial class Preview
             if (target is not { } cell)
                 throw new InvalidOperationException($"Dig capture missed the ground at frame {frame}.");
             var targetBlock = new WorldBlock(cell.X, cell.Y, cell.Z, 0);
-            if (ReadFromCapture(BuildAction.Dig, targetBlock).Notice != BuildNotice.Breaking)
-                throw new InvalidOperationException("Excavation should require more than one strike.");
-            Thread.Sleep(BlockStrikeIntervalMs);
-            var result = FinishCaptureBreak(BuildAction.Dig, targetBlock, LocalPose());
-            if (!result.Accepted)
+            if (frame != 50)
+                Thread.Sleep(BlockStrikeIntervalMs);
+            var result = frame <= 51 ? ReadFromCapture(BuildAction.Dig, targetBlock) :
+                FinishCaptureBreak(BuildAction.Dig, targetBlock, LocalPose());
+            if (frame <= 51 && (result.Notice != BuildNotice.Breaking ||
+                result.BreakProgress != (frame - 49) * SurvivalRules.MiningPower(SelectedTool) * 255 / 8))
+                throw new InvalidOperationException("The server returned the wrong progress for the equipped pickaxe.");
+            if (frame >= 52 && !result.Accepted)
                 throw new InvalidOperationException($"Dig capture failed at frame {frame}: {result.Notice}.");
             BeginBlockSwing();
             AcceptSnapshot(result);
+            PresentBreakProgress(BuildAction.Dig, targetBlock, result);
             ShowBuildNotice(BuildAction.Dig, result.Notice);
         }
 
@@ -303,6 +307,10 @@ internal sealed partial class Preview
         }
         DrawSparring(0.125);
         ViewPlayer();
+        if (frame is 50 or 51 && breakVisual.Content is null || frame == 52 && breakVisual.Content is not null)
+            throw new InvalidOperationException("Excavation cracks did not appear while breaking and clear when finished.");
+        if (frame is 50 or 51 or 52)
+            sparringWeapon.Content = null;
     }
 
     private void CheckTerrainCache()

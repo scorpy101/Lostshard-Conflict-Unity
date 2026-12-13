@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-30-23.855
+
+- `~` Moved the excavation check into clear ground beside the original stump for a clean view of the rock surface. [LOOP-07]
+
+## Playtest-2026-12-13_14-29-11.363
+
+- `~` The excavation capture shows the early and advanced crack patterns with a clear view of the struck surface. [LOOP-07]
+
+## Playtest-2026-12-13_14-28-00.753
+
+- `+` Breaking blocks and excavating terrain now show cracks that spread after accepted strikes. The server reports progress for the equipped tool, and the effect clears when the block breaks. Multiplayer requires this build's matching server. [LOOP-07] [PLOT-01]
+
 ## Playtest-2026-12-13_14-24-01.916
 
 - `~` Distant terrain reuses a coarse world-aligned height grid for shading, with full edge vertices for the detailed terrain transition. The streaming check compares neighboring heights and normals, including at the world border. [WORLD-05] [WORLD-09]

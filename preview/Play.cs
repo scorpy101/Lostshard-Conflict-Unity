@@ -70,6 +70,7 @@ internal sealed partial class Preview
         pitch = -0.04;
         playerRig = CreatePlayerRig();
         repeatingChop = repeatingMining = repeatingBreak = false;
+        ClearBreakProgress();
         bareHand = HandMesh(species);
         animationTime = 0;
         inventoryOpen = false;
@@ -521,6 +522,7 @@ internal sealed partial class Preview
         UpdateTownLighting();
         RefreshWorldHud();
         UpdateBuildingTarget();
+        UpdateBreakVisual();
         var eye = CombatEye();
         var look = LookDirection();
         aimMarker.Visibility = thirdPerson || inventoryOpen || commandOpen || settingsOpen || paused ? Visibility.Collapsed : Visibility.Visible;
