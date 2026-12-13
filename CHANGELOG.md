@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-36-47.439
+
+- `~` Ghost bodies are more translucent and have a soft pale-blue glow while their dark sockets stay readable. The same finish appears on local and remote players, in character creation, and on Ghost NPCs. [CHAR-04] [CHAR-05]
+
 ## Playtest-2026-12-13_14-34-03.495
 
 - `+` From Mining level 50, stone outcrops yield placeable Willow stone alongside raw stone. Level 100 yields two building blocks. The Mining panel and outcrop cue show the perk. [LOOP-08]

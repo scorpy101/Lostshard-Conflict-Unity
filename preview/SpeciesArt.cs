@@ -61,7 +61,7 @@ internal sealed partial class Preview
             return importedRig;
 
             Model3D? EffectPart(string name) => asset.Part(name) is Model3DGroup part &&
-                vividEffects && species is AdventurerSpecies.Ghost or AdventurerSpecies.FlameSkull
+                (species == AdventurerSpecies.Ghost || vividEffects && species == AdventurerSpecies.FlameSkull)
                     ? ConflictSpeciesEffects.FinishModel(part, species) : asset.Part(name);
         }
 

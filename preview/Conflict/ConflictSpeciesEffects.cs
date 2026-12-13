@@ -8,6 +8,7 @@ namespace Lostshard.Preview;
 internal sealed class ConflictSpeciesEffects
 {
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> ghostTextures = new();
+    private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> ghostGlowTextures = new();
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> flameTextures = new();
     private static readonly ConditionalWeakTable<BitmapSource, BitmapSource> softFireTextures = new();
     private readonly AdventurerSpecies species;
@@ -81,7 +82,15 @@ internal sealed class ConflictSpeciesEffects
             {
                 Material material = species switch
                 {
-                    AdventurerSpecies.Ghost => new DiffuseMaterial(new ImageBrush(ghostTextures.GetValue(image, MakeTranslucent))),
+                    AdventurerSpecies.Ghost => new MaterialGroup
+                    {
+                        Children =
+                        {
+                            new DiffuseMaterial(new ImageBrush(ghostTextures.GetValue(image, MakeTranslucent))),
+                            new EmissiveMaterial(new ImageBrush(ghostGlowTextures.GetValue(image, MakeGhostGlow))),
+                            new SpecularMaterial(new SolidColorBrush(Color.FromArgb(50, 179, 234, 255)), 26)
+                        }
+                    },
                     AdventurerSpecies.FlameSkull => new MaterialGroup
                     {
                         Children =
@@ -150,15 +159,39 @@ internal sealed class ConflictSpeciesEffects
         converted.CopyPixels(pixels, stride, 0);
         for (var i = 0; i < pixels.Length; i += 4)
         {
-            var darkMark = Math.Clamp((140 - (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3.0) / 78, 0, 1);
-            pixels[i + 3] = (byte)(pixels[i + 3] * (0.53 + darkMark * 0.44));
+            var darkMark = GhostFaceMask(pixels, i);
+            pixels[i + 3] = (byte)(pixels[i + 3] * (0.34 + darkMark * 0.60));
             var glow = 1 - darkMark;
-            pixels[i] = (byte)Math.Min(255, pixels[i] + 37 * glow);
-            pixels[i + 1] = (byte)Math.Min(255, pixels[i + 1] + 21 * glow);
-            pixels[i + 2] = (byte)(pixels[i + 2] * (1 - 0.085 * glow));
+            pixels[i] = (byte)Math.Min(255, pixels[i] + 32 * glow);
+            pixels[i + 1] = (byte)Math.Min(255, pixels[i + 1] + 36 * glow);
+            pixels[i + 2] = (byte)Math.Min(255, pixels[i + 2] + 27 * glow);
         }
         var tint = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
         tint.Freeze();
         return tint;
     }
+
+    private static BitmapSource MakeGhostGlow(BitmapSource image)
+    {
+        var converted = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+        var stride = image.PixelWidth * 4;
+        var pixels = new byte[stride * image.PixelHeight];
+        converted.CopyPixels(pixels, stride, 0);
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var glow = 1 - GhostFaceMask(pixels, i);
+            var highlights = Math.Clamp((pixels[i + 1] - 85) / 140.0, 0, 1);
+            pixels[i] = 249;
+            pixels[i + 1] = 208;
+            pixels[i + 2] = 150;
+            pixels[i + 3] = (byte)(pixels[i + 3] * glow * (0.035 + highlights * 0.10));
+        }
+        var halo = BitmapSource.Create(image.PixelWidth, image.PixelHeight, 96, 96,
+            PixelFormats.Bgra32, null, pixels, stride);
+        halo.Freeze();
+        return halo;
+    }
+
+    private static double GhostFaceMask(byte[] pixels, int offset) =>
+        Math.Clamp((142 - (pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3.0) / 87, 0, 1);
 }

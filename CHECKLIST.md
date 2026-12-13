@@ -30,6 +30,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [CHAR-02] Match the lighter Flame Skull proportions, skull curvature, eye sockets and ribcage. Finalize small, partly transparent flames and embers in both lighting conditions.
 - [ ] [CHAR-03] Match the Lizard's rounded snout, belly plates, spots, claws, and curved tail. Verify profile and rear views as well as the face.
 - [ ] [CHAR-04] Refine the current skull-like Ghost with readable translucence, clean rim lighting, and a stable curled silhouette on bright and dark ground.
+  - Local, remote, creator and town variants use the same spectral finish on imported Ghost meshes. The client capture checks translucent body texels and opaque face marks for both player views and records daylight and darkness. Final silhouette and rim fidelity remain open.
 - [ ] [CHAR-05] Audit all four mesh/texture variants for seams, UV performance, lighting, and the same gameplay reach and hitbox.
 - [ ] [CHAR-06] Check the full idle, walk, sprint, jump, crouch, swim and landing set for each species. Prevent foot sliding, floating feet or limb distortion on slopes.
   - The client tour exercises walk, sprint, crouch, jump, landing, and swim across all four species. Local steps sample support height and remote steps follow interpolated travel distance. Final slope, deformation, and multiplayer visual review remain open.

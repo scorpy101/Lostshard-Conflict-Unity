@@ -565,6 +565,7 @@ internal sealed partial class Preview : Window
             "--capture-doors" => CaptureDoorFrame,
             "--capture-species" => CaptureSpeciesFrame,
             "--capture-character-tour" => CaptureCharacterTourFrame,
+            "--capture-ghost-light" => CaptureGhostLightFrame,
             "--capture-landmarks" => CaptureLandmarkFrame,
             "--capture-order-crown" => CaptureCrownFrame,
             "--capture-order-skyline" => CaptureOrderSkylineFrame,
