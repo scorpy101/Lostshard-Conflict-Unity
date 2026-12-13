@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-58-45.254
+
+- `~` Grounded trunks, stumps, and roots into the hillside. Root segments now follow the local ground instead of bridging across the slopes. [ART-06] [HUB-05]
+
 ## Playtest-2026-12-13_14-55-42.495
 
 - `+` Stands of harvestable trees frame both ridges above the Skull Gate. Existing tree IDs are preserved, and the Chaos capture checks that the new trunks have collision and leave both stairways clear. [ART-06] [HUB-05]

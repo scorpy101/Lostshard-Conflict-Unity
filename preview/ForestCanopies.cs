@@ -21,8 +21,12 @@ internal sealed partial class Preview
             var baseWidth = roots ? 1.23 - 0.47 * Math.Sqrt(t) : 0.88 - 0.29 * t;
             var radius = tree.Radius * baseWidth * ridge;
             var lean = t * t * tree.Radius * 0.40;
-            rings[ring, side] = new Point3D(tree.X + Math.Cos(angle) * radius + Math.Cos(phase) * lean,
-                y + bottom + (top - bottom) * t, tree.Z + Math.Sin(angle) * radius + Math.Sin(phase) * lean);
+            var x = tree.X + Math.Cos(angle) * radius + Math.Cos(phase) * lean;
+            var z = tree.Z + Math.Sin(angle) * radius + Math.Sin(phase) * lean;
+            var height = y + bottom + (top - bottom) * t;
+            if (roots && ring == 0)
+                height = Math.Min(height, TerrainHeight(x, z) - 0.18);
+            rings[ring, side] = new Point3D(x, height, z);
         }
         shapes.SmoothRings(rings, wood, new Point3D(tree.X, y + bottom, tree.Z), new Point3D(
             tree.X + Math.Cos(phase) * tree.Radius * 0.4, y + top, tree.Z + Math.Sin(phase) * tree.Radius * 0.4));
@@ -34,9 +38,13 @@ internal sealed partial class Preview
             var angle = phase + root * Math.Tau / 4.0;
             var endX = tree.X + Math.Cos(angle) * tree.Radius * 1.65;
             var endZ = tree.Z + Math.Sin(angle) * tree.Radius * 1.65;
-            var bank = WorldTerrain.GroundAt(endX, endZ);
-            ConflictScenery.Branch(shapes, new Point3D(tree.X, y + tree.Radius * 0.60, tree.Z),
-                new Point3D(endX, bank - 0.015, endZ), tree.Radius * 0.27, tree.Radius * 0.045, wood);
+            var midX = (tree.X + endX) / 2;
+            var midZ = (tree.Z + endZ) / 2;
+            var midpoint = new Point3D(midX, TerrainHeight(midX, midZ) + tree.Radius * 0.16, midZ);
+            var end = new Point3D(endX, TerrainHeight(endX, endZ) - 0.08, endZ);
+            ConflictScenery.Branch(shapes, new Point3D(tree.X, y + tree.Radius * 0.38, tree.Z),
+                midpoint, tree.Radius * 0.27, tree.Radius * 0.15, wood);
+            ConflictScenery.Branch(shapes, midpoint, end, tree.Radius * 0.15, tree.Radius * 0.05, wood);
         }
     }
 

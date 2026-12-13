@@ -138,7 +138,8 @@ internal sealed partial class Preview
             else
             {
                 var height = state.IsBaseFelled ? 0.28 * tree.Size : tree.UpperCut;
-                shapes.Form(tree.X, tree.Y - 0.10, tree.Z, tree.Radius, height + 0.10, tree.Radius, "#826454", 7);
+                var bottom = ForestBase(tree);
+                shapes.Form(tree.X, bottom, tree.Z, tree.Radius, tree.Y + height - bottom, tree.Radius, "#826454", 7);
                 shapes.Form(tree.X, tree.Y + height - 0.06, tree.Z, tree.Radius * 0.69, 0.07, tree.Radius * 0.69, "#CCAE7F", 7);
             }
             if (state.LowerDrop)
@@ -168,7 +169,10 @@ internal sealed partial class Preview
         if (detailed)
             DrawForestTrunk(shapes, tree, bottom, height, wood, roots: !upper);
         else
-            shapes.Form(x, y + bottom, z, tree.Radius, height - bottom, tree.Radius, wood, 6);
+        {
+            var baseY = upper ? y + bottom : ForestBase(tree);
+            shapes.Form(x, baseY, z, tree.Radius, y + height - baseY, tree.Radius, wood, 6);
+        }
         if (!hasCrown)
             return;
         if (pine)
@@ -216,6 +220,18 @@ internal sealed partial class Preview
                 ConflictScenery.Branch(shapes, bend, tip, 0.073 * size, 0.016 * size, "#53484A");
             }
         }
+    }
+
+    private static double ForestBase(ForestTree tree)
+    {
+        var height = tree.Y;
+        for (var side = 0; side < 6; side++)
+        {
+            var angle = side * Math.Tau / 6;
+            height = Math.Min(height, TerrainHeight(tree.X + Math.Cos(angle) * tree.Radius,
+                tree.Z + Math.Sin(angle) * tree.Radius));
+        }
+        return height - 0.18;
     }
 
     private static void DrawTimberBundle(Shapes shapes, ForestTree tree, bool upper)
