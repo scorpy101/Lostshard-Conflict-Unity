@@ -259,25 +259,50 @@ internal sealed partial class Preview
         {
             var x = (chunkX + random.NextDouble()) * ChunkSize;
             var z = (chunkZ + random.NextDouble()) * ChunkSize;
+            AddPatch(x, z, onWillowbankVerge: false);
+        }
+
+        if (chunkX == 0 && chunkZ is -1 or 0)
+        {
+            // A denser verge frames the cottage walk while the rest of the streamed meadow stays sparse.
+            var firstZ = Math.Max(-13.5, chunkZ * ChunkSize);
+            var lastZ = Math.Min(8.2, (chunkZ + 1) * ChunkSize);
+            for (var centerZ = firstZ + 0.45; centerZ + 0.35 < lastZ; centerZ += 0.80)
+            {
+                var side = random.Next(2) == 0 ? -1 : 1;
+                var centerDistance = 1.72 + random.NextDouble() * 0.82;
+                for (var stem = 0; stem < 4; stem++)
+                {
+                    var z = centerZ + (random.NextDouble() - 0.5) * 0.72;
+                    var distance = centerDistance + (random.NextDouble() - 0.5) * 0.80;
+                    var x = 2.6 + Math.Sin(z * 0.13) * 2 + side * distance;
+                    if (x is >= 0 and < ChunkSize)
+                        AddPatch(x, z, onWillowbankVerge: true);
+                }
+            }
+        }
+
+        void AddPatch(double x, double z, bool onWillowbankVerge)
+        {
             if (Math.Abs(z - River(x)) < 2.8 || TownLayout.Reserved(x, z, 0.45) ||
                 TownLayout.Paving(x, z) is not null ||
                 (z < 16 && Math.Abs(x - (2.6 + Math.Sin(z * 0.13) * 2)) < 1.25))
-                continue;
+                return;
             if (TownLayout.WillowbankCabin.Contains(x, z, 0.75) || TownLayout.InWillowbankGarden(x, z, 0.20))
-                continue;
+                return;
             var cellX = TerrainCell.Index(x);
             var cellZ = TerrainCell.Index(z);
             if (trails.Covers(cellX, cellZ) || !pristine && dugColumns.ContainsKey((cellX, cellZ)))
-                continue;
+                return;
 
             var y = TerrainHeight(x, z);
             var ash = ChaosHighlands.AshCover(x, z);
             var meadow = Math.Sin(x * 0.74 + z * 0.58) * Math.Cos(z * 0.49);
             var density = meadow * 0.23 + 0.70;
-            if (random.NextDouble() > density || ash > 0.65 && meadow < 0.35)
-                continue;
+            if ((!onWillowbankVerge && random.NextDouble() > density) || ash > 0.65 && meadow < 0.35)
+                return;
             var petal = meadow < 0.32 ? "#F2E7CA" : "#A98BC6";
-            var flowering = ash < 0.40 && meadow > 0.07 && random.Next(3) == 0;
+            var flowering = ash < 0.40 && (onWillowbankVerge ? random.Next(5) < 3 : meadow > 0.07 && random.Next(3) == 0);
             var wind = random.NextDouble() * Math.Tau;
             for (var blade = 0; blade < 4; blade++)
             {

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_15-07-58.428
+
+- `+` Added clusters of wildflowers along the Willowbank road shoulders. The cleared path stays readable, and excavation removes the plants with the rest of the terrain dressing. [ART-05] [ART-07]
+
 ## Playtest-2026-12-13_15-04-46.661
 
 - `+` Torn cloth standards with faded sun emblems mark the playable ruin arches. They dress the entrance pillars while leaving the arch open. [ART-04] [ART-05]
