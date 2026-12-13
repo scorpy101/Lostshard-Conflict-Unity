@@ -1,7 +1,7 @@
 using System.Numerics;
 using Lostshard.Protocol;
 
-internal readonly record struct LawState(byte Murders, bool Criminal);
+internal readonly record struct LawState(byte Murders, bool Criminal, DateTimeOffset? CriminalUntil = null);
 
 internal sealed partial class ConstructionStore
 {
@@ -27,17 +27,32 @@ internal sealed partial class PresenceRoster
     {
         var law = construction.ReadLaw(fighter.PublicId);
         fighter.Murders = law.Murders;
-        if (law.Criminal && law.Murders < OutlawThreshold)
-            fighter.LastCrime = offlineCrimeEnds.Remove(fighter.PublicId, out var expires)
-                ? expires - CriminalDuration : now;
+        if (!law.Criminal || law.Murders >= OutlawThreshold)
+            return;
+        if (offlineCrimeEnds.Remove(fighter.PublicId, out var expires))
+        {
+            fighter.CrimeEndsAt = expires;
+            return;
+        }
+        var utcNow = DateTimeOffset.UtcNow;
+        var deadline = law.CriminalUntil ?? utcNow.AddMilliseconds(CriminalDuration);
+        var remaining = (long)Math.Clamp((deadline - utcNow).TotalMilliseconds, 0, CriminalDuration);
+        if (remaining == 0)
+        {
+            construction.SaveLaw(fighter.PublicId, new LawState(law.Murders, false));
+            return;
+        }
+        fighter.CrimeEndsAt = now + remaining;
+        if (law.CriminalUntil is null)
+            construction.SaveLaw(fighter.PublicId, law with { CriminalUntil = deadline });
     }
 
     private void RefreshCriminalFlag(Fighter fighter, long now)
     {
-        if (fighter.LastCrime <= 0 || now - fighter.LastCrime < CriminalDuration)
+        if (fighter.CrimeEndsAt == 0 || now < fighter.CrimeEndsAt)
             return;
         if (construction.SaveLaw(fighter.PublicId, new LawState(fighter.Murders, false)))
-            fighter.LastCrime = 0;
+            fighter.CrimeEndsAt = 0;
     }
 
     private void ExpireOfflineCrimes(long now)
@@ -50,30 +65,28 @@ internal sealed partial class PresenceRoster
             if (expires > now)
                 continue;
             var law = construction.ReadLaw(id);
-            if (construction.SaveLaw(id, law with { Criminal = false }))
+            if (construction.SaveLaw(id, law with { Criminal = false, CriminalUntil = null }))
                 offlineCrimeEnds.Remove(id);
         }
     }
 
     private void AdjudicateAttack(Fighter attacker, Fighter target, int damage, long now)
     {
-        var clan = construction.Membership(attacker.PublicId).Id;
-        if (clan != Guid.Empty && construction.Membership(target.PublicId).Id == clan)
+        if (GetAlignment(target, now) != Alignment.Lawful)
             return;
-
-        var attackerAlignment = GetAlignment(attacker, now);
-        var defendedLawfully = GetAlignment(target, now) == Alignment.Lawful;
-        var flagged = defendedLawfully && attackerAlignment != Alignment.Outlaw;
-        var murder = damage >= target.Health && (defendedLawfully || attackerAlignment != Alignment.Lawful);
+        var flagged = GetAlignment(attacker, now) != Alignment.Outlaw;
+        var murder = damage >= target.Health;
         if (!flagged && !murder)
             return;
         if (flagged)
-            attacker.LastCrime = now;
+            attacker.CrimeEndsAt = now + CriminalDuration;
         if (murder && attacker.Murders < byte.MaxValue)
             attacker.Murders++;
         if (attacker.Murders >= OutlawThreshold)
-            attacker.LastCrime = 0;
-        construction.SaveLaw(attacker.PublicId, new LawState(attacker.Murders, attacker.LastCrime > 0));
+            attacker.CrimeEndsAt = 0;
+        var criminal = attacker.CrimeEndsAt > now;
+        construction.SaveLaw(attacker.PublicId, new LawState(attacker.Murders, criminal,
+            criminal ? DateTimeOffset.UtcNow.AddMilliseconds(CriminalDuration) : null));
     }
 
     private void CallGuards(Fighter caller, long now)

@@ -75,6 +75,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 ## Law, loss, combat, plots and clans
 
 - [ ] [LAW-01] Verify every player starts lawful. Cover lawful self-defense, temporary criminal status, murders, persistent outlaw status, and atonement.
+  - The justice playtest covers a new lawful player, the flag for assaulting a lawful clanmate, a lawful counterattack, timed flags after restart, persistent murders, and the Chaos shrine. A full progression through five actual kills and contested-defense edge cases remains open.
 - [ ] [LAW-02] Review assisted kills, witnesses, flag expiration, guard calls, and safe entry into Order with multiple connected players.
 - [ ] [LAW-03] Verify PvE and PvP attack timing, spell interruption, stamina, ranged hits and safe footing. Test first and third person.
 - [ ] [LAW-04] Show player death possessions as compact visible world piles. Keep loot gained, secured assets, private and public pickup, repeated deaths and restart consistent. Nearby piles display together and survive a restart. The recovery test checks that another pile remains visible after pickup and that the recovered pile cannot be picked up again. Full inventory loss, access rules and hazardous terrain remain open.

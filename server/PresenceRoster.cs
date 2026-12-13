@@ -26,8 +26,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                          .Select(item => item.Key).ToArray())
             {
                 var departed = players[id];
-                if (departed.LastCrime > 0 && departed.Murders < OutlawThreshold)
-                    offlineCrimeEnds[departed.PublicId] = departed.LastCrime + CriminalDuration;
+                if (departed.CrimeEndsAt != 0 && departed.Murders < OutlawThreshold)
+                    offlineCrimeEnds[departed.PublicId] = departed.CrimeEndsAt;
                 players.Remove(id);
             }
             ExpireOfflineCrimes(now);
@@ -470,7 +470,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
 
     private static Alignment GetAlignment(Fighter fighter, long now) =>
         fighter.Murders >= OutlawThreshold ? Alignment.Outlaw
-        : fighter.LastCrime > 0 && now - fighter.LastCrime < CriminalDuration ? Alignment.Criminal
+        : now < fighter.CrimeEndsAt ? Alignment.Criminal
         : Alignment.Lawful;
 
     private void CheckGuard(Fighter fighter, long now)
@@ -516,7 +516,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             fighter.Notice = CombatNotice.ShrineRequired;
             return;
         }
-        if (fighter.LastCrime > 0 && now - fighter.LastCrime < AtonementDelay)
+        if (fighter.CrimeEndsAt - now > CriminalDuration - AtonementDelay)
         {
             fighter.Notice = CombatNotice.AtonementWait;
             return;
@@ -526,7 +526,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             fighter.Notice = CombatNotice.TravelSaveFailed;
             return;
         }
-        fighter.LastCrime = 0;
+        fighter.CrimeEndsAt = 0;
         fighter.Murders = 0;
         fighter.Notice = CombatNotice.Atoned;
     }
@@ -565,7 +565,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public CombatNotice Notice;
         public RespawnSite Respawn;
         public byte Murders;
-        public long LastCrime;
+        public long CrimeEndsAt;
         public long NextRecall, NextGate;
         public long LightUntil, ScreechUntil;
         public long NextHarvest;

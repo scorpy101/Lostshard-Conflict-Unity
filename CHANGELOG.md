@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-40-31.005
+
+- `~` Assaulting a lawful clanmate follows the standard crime rules. Only killing a lawful target adds a murder. Temporary criminal flags retain their expiration across a restart, including time spent offline. [LAW-01] [LAW-02]
+
 ## Playtest-2026-12-13_09-37-01.975
 
 - `~` The night capture checks the cottage lantern from within its light radius and keeps the wider daylight view for comparison. [ART-09]

@@ -17,12 +17,19 @@ internal sealed partial class Preview
         var attacker = Guid.NewGuid();
         var guardTest = Guid.NewGuid();
         var target = Guid.NewGuid();
+        var expired = Guid.NewGuid();
         File.WriteAllText(save, JsonSerializer.Serialize(new
         {
             Blocks = Array.Empty<WorldBlock>(), Plots = Array.Empty<LandPlot>(),
+            Clans = new[]
+            {
+                new { Id = Guid.NewGuid(), Name = "Crossroads", Leader = PlayerIdentity.PublicId(attacker),
+                    Members = new[] { PlayerIdentity.PublicId(attacker), PlayerIdentity.PublicId(target) } }
+            },
             Travel = new[]
             {
-                Seed(offender, 2, true), Seed(murderer, 5, false), Seed(attacker, 4, false), Seed(guardTest, 5, false)
+                Seed(offender, 2, true), Seed(murderer, 5, false), Seed(attacker, 4, false), Seed(guardTest, 5, false),
+                Seed(expired, 2, true, DateTimeOffset.UtcNow.AddMinutes(-1))
             }
         }));
         try
@@ -55,8 +62,10 @@ internal sealed partial class Preview
                 if (frame == 2)
                 {
                     var response = Poll(victim, CombatIntent.CallGuards);
-                    if (response.Combat.Notice != CombatNotice.GuardNeedsOrder)
-                        throw new InvalidOperationException("A guard call succeeded outside Order.");
+                    if (response.Combat.Notice != CombatNotice.GuardNeedsOrder || response.Combat.Alignment != Alignment.Lawful)
+                        throw new InvalidOperationException("A new player did not arrive lawful, or a guard call succeeded outside Order.");
+                    if (Poll(At(expired, -30, -6)).Combat is not { Alignment: Alignment.Lawful, Murders: 2 })
+                        throw new InvalidOperationException("An expired crime flag became active again after server launch.");
                 }
                 if (frame == 14)
                 {
@@ -95,7 +104,17 @@ internal sealed partial class Preview
                     var hit = Poll(claimant, CombatIntent.Punch);
                     if (hit.Combat.Notice != CombatNotice.FistHit || hit.Combat.Alignment != Alignment.Criminal ||
                         Poll(victim).Combat.Health >= before)
-                        throw new InvalidOperationException("Hitting a lawful player did not add the criminal flag.");
+                        throw new InvalidOperationException("Hitting a lawful clanmate did not add the criminal flag.");
+                    var defense = Poll(victim with { Yaw = MathF.PI }, CombatIntent.Punch).Combat;
+                    if (defense is not { Notice: CombatNotice.FistHit, Alignment: Alignment.Lawful, Murders: 0 })
+                        throw new InvalidOperationException("A lawful player was penalized for defending against a criminal.");
+                }
+                if (frame == 70)
+                {
+                    var atShrine = At(murderer, TownLayout.ShrineX, TownLayout.ShrineZ) with { Y = (float)ChaosCavern.Floor };
+                    if (Poll(atShrine, CombatIntent.Atone).Combat is not
+                        { Notice: CombatNotice.Atoned, Alignment: Alignment.Lawful, Murders: 0 })
+                        throw new InvalidOperationException("The Chaos shrine did not clear a murderer's record.");
                 }
                 if (frame == 64)
                 {
@@ -127,10 +146,10 @@ internal sealed partial class Preview
             Directory.Delete(test);
         }
 
-        static object Seed(Guid id, byte murders, bool criminal) => new
+        static object Seed(Guid id, byte murders, bool criminal, DateTimeOffset? until = null) => new
         {
             Player = PlayerIdentity.PublicId(id), Marks = new TravelPoint?[3], RuneDust = 0, BankGold = 0,
-            Law = new { Murders = murders, Criminal = criminal }
+            Law = new { Murders = murders, Criminal = criminal, CriminalUntil = until }
         };
     }
 }
