@@ -131,7 +131,9 @@ internal sealed partial class Preview
                 "Swordsmanship" => $"{Chance(SkillTiers.SwordBleedChance(at))} chance to inflict a bleeding wound in PvP.",
                 "Brawling" => $"{Chance(SkillTiers.FistStunChance(at))} chance to stun a player for ¾ second.",
                 "Archery" => $"{Chance(SkillTiers.ArrowPierceChance(at))} armor pierce · {Chance(SkillTiers.ArrowKnockbackChance(at))} knockback.",
-                "Mining" => $"{Chance(SkillTiers.BonusOreChance(at))} chance of an extra unit from a mined deposit.",
+                "Mining" => SkillTiers.BuildingStoneYield(at) is > 0 and var yield
+                    ? $"{Chance(SkillTiers.BonusOreChance(at))} extra ore chance · {yield} building stone per outcrop."
+                    : $"{Chance(SkillTiers.BonusOreChance(at))} extra ore chance. Building stone unlocks at 50.",
                 "Lumberjacking" => $"{Chance(SkillTiers.BonusTimberChance(at))} extra timber chance · +{SkillTiers.AxeDamageBonus(at)} axe damage.",
                 "Fishing" => $"{SkillTiers.FishPerCatch(at)} fish per catch · {SkillTiers.FishingBiteWindow(at) / 1000d:F2}s to reel in a bite.",
                 "Taming" => $"{SkillTiers.TamingBerryCost(at)} berries to approach and tame a hare or hen.",

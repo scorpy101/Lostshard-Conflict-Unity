@@ -15,6 +15,7 @@ public static class SkillTiers
     public static int AxeDamageBonus(int points) => AxeBonus[Tier(points)];
     public static double BonusTimberChance(int points) => TimberBonus[Tier(points)];
     public static double BonusOreChance(int points) => Tier(points) * 0.08;
+    public static int BuildingStoneYield(int points) => Tier(points) switch { 4 => 2, >= 2 => 1, _ => 0 };
     public static int FishPerCatch(int points) => Tier(points) >= 2 ? 2 : 1;
     public static int TamingBerryCost(int points) => Tier(points) >= 2 ? 1 : 2;
     public static int FishingBiteWindow(int points) => 1800 + Level(points) * 5;

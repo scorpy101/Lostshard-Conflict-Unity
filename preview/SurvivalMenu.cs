@@ -307,6 +307,7 @@ internal sealed partial class Preview
     private void PresentSurvival(SurvivalStatus status, CombatNotice notice)
     {
         var countsChanged = survivalStatus != status;
+        var buildingStone = status.StoneBlocks - survivalStatus.StoneBlocks;
         survivalStatus = status;
         survivalReady = true;
         if (countsChanged)
@@ -323,6 +324,7 @@ internal sealed partial class Preview
 
         var message = notice switch
         {
+            CombatNotice.Gathered when buildingStone > 0 => $"Recovered {buildingStone} building stone from the outcrop.",
             CombatNotice.Gathered => "Materials added to pack.",
             CombatNotice.Crafted => "Crafted.",
             CombatNotice.MeatCooked => "Cooked meat added to your pack.",
@@ -376,6 +378,8 @@ internal sealed partial class Preview
             ? (survivalStatus.Exhausted & (1u << node.Index)) != 0 ? $"{SurvivalRules.ResourceName(node.Kind)} recovering"
                 : node.Kind switch
                 {
+                    ResourceKind.Stone when SkillTiers.BuildingStoneYield(survivalStatus.Mining) > 0 =>
+                        "Left click with pickaxe  •  Building stone outcrop",
                     ResourceKind.Stone or ResourceKind.LooseStone or ResourceKind.Coal => $"Left click with pickaxe  •  {SurvivalRules.ResourceName(node.Kind)}",
                     ResourceKind.Copper => "Left click with stone pickaxe  •  Copper vein",
                     ResourceKind.Iron => "Left click with copper pickaxe  •  Iron vein",

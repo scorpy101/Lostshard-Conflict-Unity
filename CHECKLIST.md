@@ -78,6 +78,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [LOOP-07] Complete the resource loop for chopping, surface veins, quarrying, cooking and fishing. Validate tool tiers, timed cuts, visible yields, and recharge rules.
   - Block and terrain strikes now show progressive cracking from the server's break progress. The excavation capture checks two visible stages and verifies that the effect clears on completion. The broader resource and drop presentation audit remains open.
 - [ ] [LOOP-08] Give higher Mining skill useful specialty materials for builders and smiths. Benchmark prices and repeat income against adventuring.
+  - Surface stone outcrops yield placeable Willow stone at Mining 50, rising to two blocks at 100. The client identifies the outcrop and reports the building yield. The quarry playtest checks progress, yield, persistence, and placement. Distinct stone varieties and smithing inclusions remain open.
 - [ ] [LOOP-09] Audit the item roster, loot tables and shop stock. Fit meaningful progression into gear upgrades, food and reagents, material purchases, and player trade.
 - [ ] [LOOP-10] Test offline plot vendors, stacked sales, item swaps, armor, and persistent payouts between player profiles.
 

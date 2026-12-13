@@ -133,6 +133,11 @@ internal sealed partial class ConstructionStore
             }
             if (pick && Random.Shared.NextDouble() < SkillTiers.BonusOreChance(pack.Mining))
                 updated = AddMiningBonus(updated, item.Kind);
+            if (item.Kind == ResourceKind.Stone)
+            {
+                var dressed = SkillTiers.BuildingStoneYield(pack.Mining);
+                updated = updated with { StoneBlocks = (byte)Math.Min(MaterialLimit, updated.StoneBlocks + dressed) };
+            }
             if (!ReplaceProfile(profile with { Survival = updated }))
                 return CombatNotice.TravelSaveFailed;
 

@@ -201,7 +201,7 @@ internal sealed partial class Preview
                 CombatNotice.VendorPriceChanged => "The price changed. Check the new quote.",
                 CombatNotice.VendorNeedGold => "You need more bank gold.",
                 CombatNotice.VendorNoSpace => "Inventory or vendor stock is full.",
-                CombatNotice.Gathered => "Gathered materials.",
+                CombatNotice.Gathered => craftNotice,
                 CombatNotice.TreeChopped => "The axe cut into the trunk.",
                 CombatNotice.TreeTopFell => "The crown fell. Press E near its timber.",
                 CombatNotice.TreeFelled => "The tree fell. Press E near its timber.",

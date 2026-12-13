@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-34-03.495
+
+- `+` From Mining level 50, stone outcrops yield placeable Willow stone alongside raw stone. Level 100 yields two building blocks. The Mining panel and outcrop cue show the perk. [LOOP-08]
+
 ## Playtest-2026-12-13_14-30-23.855
 
 - `~` Moved the excavation check into clear ground beside the original stump for a clean view of the rock surface. [LOOP-07]
