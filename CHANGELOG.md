@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_10-09-18.373
+
+- `~` The named solo playtest captures the completed shelter from outside after reopening and walking inside it. [LOOP-03]
+
+## Playtest-2026-12-13_10-07-36.131
+
+- `~` The first-shelter playtest now uses a fresh named character and the real Play Solo button. It checks blank-name rejection, species selection, the lawful empty start, the Welcome Hall exit, and name persistence alongside the first hunt and shelter. [LOOP-03] [UI-01]
+
 ## Playtest-2026-12-13_10-04-30.089
 
 - `+` Aiming at a nearby visible player shows their alignment before combat. The server also sends hit and defeat cues so opponents flinch and fall at the encounter. Multiplayer uses the matching client and server in this build. [CHAR-08] [CHAR-09] [LAW-01]

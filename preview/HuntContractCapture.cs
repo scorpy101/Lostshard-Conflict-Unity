@@ -1,6 +1,9 @@
 using System.IO;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media.Media3D;
+using System.Windows.Threading;
 using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
@@ -12,6 +15,17 @@ internal sealed partial class Preview
         var test = Path.Combine(Path.GetTempPath(), "lostshard-contract-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(test);
         var save = Path.Combine(test, "world.json");
+        var profileRoot = "";
+        var accountPath = "";
+        if (firstShelter)
+        {
+            localPlayerId = Guid.NewGuid();
+            soloProfileName = "first-shelter-check-" + localPlayerId.ToString("N");
+            profileRoot = SoloRoot;
+            accountPath = AccountNamePath;
+            Directory.CreateDirectory(Path.GetDirectoryName(accountPath)!);
+            save = SoloSavePath(null);
+        }
         if (!firstShelter)
             File.WriteAllText(save, JsonSerializer.Serialize(new
             {
@@ -24,15 +38,22 @@ internal sealed partial class Preview
             }));
         try
         {
-            using var host = new IsolatedPlaytestHost(save);
-            sessionServer = host.Target;
-            networked = captureServer = true;
-            StartPlay(false);
-            EnterNetwork(ReadFromCapture(BuildAction.Read, default));
+            using var host = firstShelter ? null : new IsolatedPlaytestHost(save);
+            captureServer = true;
+            if (firstShelter)
+                StartNamedShelterCapture();
+            else
+            {
+                sessionServer = host!.Target;
+                networked = true;
+                StartPlay(false);
+                EnterNetwork(ReadFromCapture(BuildAction.Read, default));
+            }
             var chuck = OrderVendors.All.ToArray().Single(vendor => vendor.Trade == OrderTrade.Equipment);
             var target = default(CreaturePose);
             var swingAt = 0L;
             var sawFall = false;
+            Point3D? shelterView = null;
 
             Capture(directory, frame =>
             {
@@ -40,8 +61,19 @@ internal sealed partial class Preview
                 {
                     if (firstShelter)
                     {
-                        if (ExchangeCaptureAction().Combat is not { Survival.Tools: ToolsOwned.None, Bank.CarriedGold: 0, Travel.BankGold: 0 })
+                        if (ExchangeCaptureAction().Combat is not { Alignment: Alignment.Lawful, Survival.Tools: ToolsOwned.None,
+                            Bank.CarriedGold: 0, Travel.BankGold: 0, Creative: false } ||
+                            Enum.GetValues<Item>().Any(item => ItemCount(item) != 0) ||
+                            quickSlots.Any(slot => slot.Item != Item.Empty))
                             throw new InvalidOperationException("The first shelter check did not start with an empty fighter.");
+                        var spawn = WorldSites.BlueSpawn;
+                        if (!ChaosHall.Near(HallPosition(), spawn, 0.30f))
+                            throw new InvalidOperationException("The named character did not enter Order's Welcome Hall.");
+                        for (var tick = 0; tick < 212; tick++)
+                            Step(1, 0, 3.7, 0.0125);
+                        if (position.Z < OrderWelcomeHall.Front + OrderWelcomeHall.StairRun - 0.3 ||
+                            Math.Abs(position.Y - OrderWelcomeHall.Ground) > 0.26)
+                            throw new InvalidOperationException("The named character could not walk from the Welcome Hall to the street.");
                         Thread.Sleep(2600);
                         CraftCaptureWoodenSword();
                     }
@@ -96,8 +128,7 @@ internal sealed partial class Preview
                 }
                 if (frame == 60)
                 {
-                    host.Restart();
-                    sessionServer = host.Target;
+                    RestartWorld();
                     Visit(chuck);
                     if (huntStatus.Contract != HuntContractStage.ReadyToTurnIn)
                         throw new InvalidOperationException("The contract did not survive a server restart.");
@@ -132,7 +163,8 @@ internal sealed partial class Preview
                         var (foundation, approach) = FindFirstShelterSite();
                         position = approach;
                         ExchangeCaptureAction();
-                        BuildFirstShelter(host, foundation);
+                        BuildFirstShelter(RestartWorld, foundation);
+                        shelterView = foundation.Corner + new Vector3D(1.5, 1.55, -0.75);
                     }
                     else
                     {
@@ -146,7 +178,30 @@ internal sealed partial class Preview
                 if (wildActors.TryGetValue(target.Id, out var animal))
                     sawFall |= animal.Falling;
                 ViewPlayer();
+                if (shelterView is { } focus)
+                {
+                    var eye = focus + new Vector3D(-4.1, 1.3, 6.6);
+                    SetCamera(eye, focus - eye, 60);
+                }
             });
+
+            void RestartWorld()
+            {
+                if (host is not null)
+                {
+                    host.Restart();
+                    sessionServer = host.Target;
+                    return;
+                }
+                using (var stopped = SignalSoloHost())
+                {
+                    if (stopped is null || !stopped.WaitForExit(6000) || stopped.ExitCode != 0)
+                        throw new InvalidOperationException("The named solo world did not shut down cleanly.");
+                }
+                sessionServer = OpenSoloHost(save).GetAwaiter().GetResult();
+                QueueCombat(CombatIntent.RegisterName, "Other Adventurer");
+                ExchangeCaptureAction(CombatNotice.NameRejected);
+            }
 
             void ObserveWildlife()
             {
@@ -232,9 +287,19 @@ internal sealed partial class Preview
         }
         finally
         {
+            using (var stopped = SignalSoloHost())
+                stopped?.WaitForExit(6000);
             File.Delete(save);
             File.Delete(save + ".tmp");
             File.Delete(save + ".lock");
+            if (firstShelter)
+            {
+                File.Delete(accountPath);
+                File.Delete(accountPath + ".tmp");
+                File.Delete(accountPath + ".lock");
+                if (Directory.Exists(profileRoot))
+                    Directory.Delete(profileRoot);
+            }
             Directory.Delete(test);
         }
 
@@ -247,6 +312,42 @@ internal sealed partial class Preview
             if (market.Kind != MarketKind.Hub || market.X != vendor.X || market.Z != vendor.Z)
                 throw new InvalidOperationException("Chuck's counter was unreachable.");
         }
+    }
+
+    private void StartNamedShelterCapture()
+    {
+        ShowCreator();
+        var play = FindCaptureButton(panel, "Play Solo");
+        play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (soloStarting || !joinStatus.Text.StartsWith("Enter a player name", StringComparison.Ordinal))
+            throw new InvalidOperationException("Play Solo accepted a blank name.");
+        accountNameInput.Text = "Mira Ashbranch";
+        FindCaptureButton(panel, "Lizard").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (species != AdventurerSpecies.Lizard)
+            throw new InvalidOperationException("The title screen did not select the Lizard.");
+
+        var dispatcher = new DispatcherFrame();
+        var finishAt = Environment.TickCount64 + 16_000;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        timer.Tick += (_, _) => dispatcher.Continue = soloStarting && Environment.TickCount64 < finishAt;
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
+        try
+        {
+            play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (soloStarting)
+            {
+                timer.Start();
+                Dispatcher.PushFrame(dispatcher);
+            }
+        }
+        finally
+        {
+            timer.Stop();
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+        if (!playing || soloStarting || accountName?.Name != "Mira Ashbranch" || localOutfitCode != SpeciesOutfit(species))
+            throw new InvalidOperationException($"The title screen failed to start a named solo world: {joinStatus.Text}");
     }
 
     private (Cell Foundation, Point3D Approach) FindFirstShelterSite()
@@ -285,7 +386,7 @@ internal sealed partial class Preview
         throw new InvalidOperationException("Could not find a flat, clear plot for the first-shelter check.");
     }
 
-    private void BuildFirstShelter(IsolatedPlaytestHost host, Cell nearCorner)
+    private void BuildFirstShelter(Action restartWorld, Cell nearCorner)
     {
         var claim = ReadFromCapture(BuildAction.Claim, default);
         if (claim.Notice != BuildNotice.Changed)
@@ -310,8 +411,7 @@ internal sealed partial class Preview
         if (pack.TimberBlocks != wood - boardCount || pack.Doors != 0 || pack.Mining != 0)
             throw new InvalidOperationException("The shelter could not be built using the purchased materials without mining.");
 
-        host.Restart();
-        sessionServer = host.Target;
+        restartWorld();
         var reopened = ReadFromCapture(BuildAction.Read, default);
         AcceptSnapshot(reopened);
         var entry = new Cell(door.X, door.Y, door.Z);
