@@ -9,6 +9,10 @@ Use the [roadmap and checklist](UNITY-ROADMAP.md) to track milestones. Keep the 
 
 This guide describes the finished direction. In the current checkout, the Unity template, four textured character stand-ins, and the standalone source are present. The offline WorldDev scene compiles and opens in Unity batch mode. Terrain seams and seed-based prop samples passed the starter check. Hands-on play and the full gameplay port remain open.
 
+## Which document to open
+
+Use this manual when you're working in Blender, creating a Unity scene or prefab, rigging, animating, or checking the build. Open the [script index](UNITY-SCRIPT-INDEX.md) when you need the exact component or file name. Switch to the [integration guide](UNITY-INTEGRATION.md#start-here) when a scene needs real profile, world, combat, inventory, spell, plot, or clan state. Follow its **Continue when** checks before adding the next feature. Use the [roadmap](UNITY-ROADMAP.md) to record milestones.
+
 ## Contents
 
 | Chapters | Start here |
@@ -183,6 +187,8 @@ Use a simple Order gate module first. It will teach you measurements, mesh editi
 16. For graphics, tune **ArtLab** first. Start with one directional light and one global Volume. Set tone mapping and exposure, then fog and distant contrast. Iterate with a walking camera. Once the reference vista reads, apply the same settings to world scenes and profile shadow distance and foliage density.
 
 ## 11. Connect the Unity client to the current game rules
+
+For the detailed hands-on sequence, open the [integration guide](UNITY-INTEGRATION.md#start-here). Start at **A** for the isolated local server and **B** for a real login. Then follow **C** for world data, **D** for inventory, **E** for spells, **F** for plots and clans, and **G** to bring your Blender art and gameplay together. Each section has a check that tells you when it is time to return to this manual or move on.
 
 1. Open the [Unity integration guide](UNITY-INTEGRATION.md). The Unity project now compiles direct client code in **Scripts/Networking**, **Gameplay**, **Plots**, **Clans**, and **Inventory**. The current .NET 10 host still runs its original authoritative simulation. The Unity client talks to it directly.
 2. Start the copied server from the fork root using **.\\Start-Server.cmd --save ".\\UnityPrototypeWorld.json" --generate-world --world-seed 317**. Keep a dedicated save for the Unity client.

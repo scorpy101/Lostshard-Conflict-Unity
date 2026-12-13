@@ -1,5 +1,7 @@
 # Lostshard - Conflict in Unity
 
+For all 23 C# files, see the [Unity script index](UNITY-SCRIPT-INDEX.md). For scene and gameplay wiring, follow the [step-by-step integration guide](UNITY-INTEGRATION.md#start-here).
+
 The first Unity code package is in [Assets/Lostshard/Scripts](Unity/Assets/Lostshard/Scripts/README.md), organized by character, world, networking and editor responsibilities.
 
 For the full walkthrough, including Blender shortcuts and voice prompts, open the [Unity and Blender build manual](UNITY-BUILD-MANUAL.md).
