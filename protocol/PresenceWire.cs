@@ -48,7 +48,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
     VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
     Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle,
-    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic }
+    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic, BuyFirstShelter }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -66,7 +66,8 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     GateLearned, GateLocked, GateNeedsMagery, GateNeedsReagents, GateCasting, GateOpened,
     GateCooldown, GateBlocked, GateTraversed, GateMissing, ContractAccepted, ContractReady, ContractPaid,
     ContractAlreadyActive, ContractNeedsLoot, BuilderBundleBought, NeedCarriedGold,
-    RuinRelicRecovered, RuinRelicUnreachable, RuinRelicGuarded, RuinRelicAlreadyRecovered }
+    RuinRelicRecovered, RuinRelicUnreachable, RuinRelicGuarded, RuinRelicAlreadyRecovered,
+    FirstShelterBought, FirstShelterAlreadyBought }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default, string SkillReply = "");
@@ -78,7 +79,8 @@ public readonly record struct TravelPoint(float X, float Y, float Z)
 public readonly record struct TravelStatus(byte Marks, byte RuneDust, int BankGold, TravelPoint? Relocation,
     TravelPoint? Gate = null);
 public enum MarketKind : byte { None, Hub, OwnPlot, PlayerPlot }
-public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Price, float X, float Z, VendorShelf Shelf = default)
+public readonly record struct MarketStatus(MarketKind Kind, byte Stock, byte Price, float X, float Z,
+    VendorShelf Shelf = default, bool FirstShelterAvailable = false)
 {
     public const byte HubPrice = 8;
 }
@@ -179,9 +181,10 @@ public static class PresenceWire
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(GateOffset + 2)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(GateOffset + 6)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(GateOffset + 10)))),
-            new MarketStatus((MarketKind)header[31], header[32], header[33],
+            new MarketStatus((MarketKind)(header[31] & 127), header[32], header[33],
                 BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(34)),
-                BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(38)), VendorShelf.Read(header.AsSpan(ShelfOffset))),
+                BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(38)), VendorShelf.Read(header.AsSpan(ShelfOffset)),
+                (header[31] & 128) != 0),
             new SurvivalStatus(header[42], header[43], header[44], header[45], header[46], header[47],
                 header[48], header[49], header[50], header[51], (ToolsOwned)(header[52] | header[216] << 8), header[53],
                 header[54], (header[55] & 1) != 0, BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(56)),
@@ -280,7 +283,7 @@ public static class PresenceWire
             BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(23), point.Y);
             BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(27), point.Z);
         }
-        response[31] = (byte)status.Market.Kind;
+        response[31] = (byte)((byte)status.Market.Kind | (status.Market.FirstShelterAvailable ? 128 : 0));
         response[32] = status.Market.Stock;
         response[33] = status.Market.Price;
         BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(34), status.Market.X);

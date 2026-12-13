@@ -7,20 +7,21 @@ namespace Lostshard.Preview;
 
 internal sealed partial class Preview
 {
-    private void CaptureHuntContract(string directory)
+    private void CaptureHuntContract(string directory, bool firstShelter = false)
     {
         var test = Path.Combine(Path.GetTempPath(), "lostshard-contract-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(test);
         var save = Path.Combine(test, "world.json");
-        File.WriteAllText(save, JsonSerializer.Serialize(new
-        {
-            Blocks = Array.Empty<WorldBlock>(),
-            Plots = Array.Empty<LandPlot>(),
-            Travel = new[]
+        if (!firstShelter)
+            File.WriteAllText(save, JsonSerializer.Serialize(new
             {
-                new { Player = PlayerIdentity.PublicId(localPlayerId), Marks = new TravelPoint?[3], RuneDust = 0, BankGold = 5 }
-            }
-        }));
+                Blocks = Array.Empty<WorldBlock>(),
+                Plots = Array.Empty<LandPlot>(),
+                Travel = new[]
+                {
+                    new { Player = PlayerIdentity.PublicId(localPlayerId), Marks = new TravelPoint?[3], RuneDust = 0, BankGold = 5 }
+                }
+            }));
         try
         {
             using var host = new IsolatedPlaytestHost(save);
@@ -35,6 +36,13 @@ internal sealed partial class Preview
             {
                 if (frame == 0)
                 {
+                    if (firstShelter)
+                    {
+                        if (ExchangeCaptureAction().Combat is not { Survival.Tools: ToolsOwned.None, Bank.CarriedGold: 0, Travel.BankGold: 0 })
+                            throw new InvalidOperationException("The first shelter check did not start with an empty fighter.");
+                        Thread.Sleep(2600);
+                        CraftCaptureWoodenSword();
+                    }
                     Visit(chuck);
                     ToggleMarketMenu();
                     QueueCombat(CombatIntent.TurnInBriarbackContract);
@@ -43,11 +51,17 @@ internal sealed partial class Preview
                     if (ExchangeCaptureAction(CombatNotice.ContractAccepted).Combat.Hunt.Contract != HuntContractStage.Hunting ||
                         markedDestination != BriarbackWaypoint || !GetStarterHint().Contains("hunting grounds marker", StringComparison.Ordinal))
                         throw new InvalidOperationException("Accepting the contract did not set the hunting objective in the HUD.");
-                    PressCaptureButton("Stone sword");
-                    ExchangeCaptureAction(CombatNotice.TownPurchase);
+                    if (!firstShelter)
+                    {
+                        PressCaptureButton("Stone sword");
+                        ExchangeCaptureAction(CombatNotice.TownPurchase);
+                    }
                     PressCaptureButton("Mark hunting grounds");
-                    AssignSlot(0, Item.Sword);
-                    SetHotbarSlot(0);
+                    if (!firstShelter)
+                    {
+                        AssignSlot(0, Item.Sword);
+                        SetHotbarSlot(0);
+                    }
                 }
                 if (frame == 8)
                 {
@@ -98,39 +112,38 @@ internal sealed partial class Preview
                         throw new InvalidOperationException("The contract did not pay carried gold.");
                     QueueCombat(CombatIntent.TurnInBriarbackContract);
                     ExchangeCaptureAction(CombatNotice.ContractNeedsLoot);
-                    PressCaptureButton("Buy 12 planks");
-                    var purchased = ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat;
-                    if (purchased.Survival.TimberBlocks != HuntRules.BuilderBundlePieces ||
-                        purchased.Bank.CarriedGold != 8 + HuntRules.BriarbackContractGold - HuntRules.BuilderBundleGold)
-                        throw new InvalidOperationException("The builder's bundle did not trade carried gold for planks.");
-                    PressCaptureButton("Buy 12 stone blocks");
-                    if (ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat.Survival.StoneBlocks != 12)
-                        throw new InvalidOperationException("The Order vendor did not deliver stone blocks.");
-                    PressCaptureButton("Buy 8 glass blocks");
-                    var glassPurchase = ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat;
-                    if (glassPurchase.Survival.GlassBlocks != 8 || glassPurchase.Bank.CarriedGold != 0)
-                        throw new InvalidOperationException("The Order vendor did not deliver glass or charge the right carried gold.");
-                    PressCaptureButton("Accept hunt");
-                    ExchangeCaptureAction(CombatNotice.ContractAccepted);
+                    if (firstShelter)
+                    {
+                        var planks = survivalStatus.TimberBlocks;
+                        PressCaptureButton("First shelter");
+                        var purchase = ExchangeCaptureAction(CombatNotice.FirstShelterBought).Combat;
+                        if (purchase.Survival.TimberBlocks != planks + BuilderMarket.FirstShelterPlanks || purchase.Survival.Doors != 1 ||
+                            purchase.Bank.CarriedGold != 8 + HuntRules.BriarbackContractGold - BuilderMarket.FirstShelterGold ||
+                            purchase.Market.FirstShelterAvailable)
+                            throw new InvalidOperationException("The first shelter purchase did not grant the planned materials.");
+                        QueueCombat(CombatIntent.BuyFirstShelter);
+                        ExchangeCaptureAction(CombatNotice.FirstShelterAlreadyBought);
+                    }
+                    else
+                        BuyCommonMaterials();
                 }
                 if (frame == 70)
                 {
                     ToggleMarketMenu();
                     Thread.Sleep(2600);
                     position = GroundPoint(-11.2, 5.4);
-                    ExchangeCaptureAction();
-                    var foundation = CellAt(GroundPoint(-10.875, 3.375));
-                    var plank = new WorldBlock(foundation.X, foundation.Y, foundation.Z, 0);
-                    var window = plank with { Y = plank.Y + 1, Material = WorldBlock.GlassMaterial };
-                    if (ReadFromCapture(BuildAction.Claim, default).Notice != BuildNotice.Changed ||
-                        ReadFromCapture(BuildAction.Place, plank).Notice != BuildNotice.Changed)
-                        throw new InvalidOperationException("The purchased planks could not be placed on a claimed plot.");
-                    var installed = ReadFromCapture(BuildAction.Place, window);
-                    AcceptSnapshot(installed);
-                    if (installed.Notice != BuildNotice.Changed ||
-                        !SolidPlacedBlock(new Cell(window.X, window.Y, window.Z)) ||
-                        ExchangeCaptureAction().Combat.Survival is not { TimberBlocks: HuntRules.BuilderBundlePieces - 1, GlassBlocks: 7 })
-                        throw new InvalidOperationException("The purchased planks and glass could not be placed on a claimed plot.");
+                    if (firstShelter)
+                    {
+                        var (foundation, approach) = FindFirstShelterSite();
+                        position = approach;
+                        ExchangeCaptureAction();
+                        BuildFirstShelter(host, foundation);
+                    }
+                    else
+                    {
+                        ExchangeCaptureAction();
+                        PlaceGlassWall(CellAt(GroundPoint(-10.875, 3.375)));
+                    }
                     yaw = Math.PI;
                 }
                 animationTime += 0.125;
@@ -143,6 +156,39 @@ internal sealed partial class Preview
                 var update = ExchangeCaptureAction();
                 SetWildlife(update.Creatures);
                 target = update.Creatures.Single(creature => creature.Id == 0);
+            }
+
+            void BuyCommonMaterials()
+            {
+                PressCaptureButton("Buy 12 planks");
+                var purchased = ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat;
+                if (purchased.Survival.TimberBlocks != HuntRules.BuilderBundlePieces ||
+                    purchased.Bank.CarriedGold != 8 + HuntRules.BriarbackContractGold - HuntRules.BuilderBundleGold)
+                    throw new InvalidOperationException("The builder's bundle did not trade carried gold for planks.");
+                PressCaptureButton("Buy 12 stone blocks");
+                if (ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat.Survival.StoneBlocks != 12)
+                    throw new InvalidOperationException("The Order vendor did not deliver stone blocks.");
+                PressCaptureButton("Buy 8 glass blocks");
+                var glassPurchase = ExchangeCaptureAction(CombatNotice.BuilderBundleBought).Combat;
+                if (glassPurchase.Survival.GlassBlocks != 8 || glassPurchase.Bank.CarriedGold != 0)
+                    throw new InvalidOperationException("The Order vendor did not deliver glass or charge the right carried gold.");
+                PressCaptureButton("Accept hunt");
+                ExchangeCaptureAction(CombatNotice.ContractAccepted);
+            }
+
+            void PlaceGlassWall(Cell foundation)
+            {
+                var plank = new WorldBlock(foundation.X, foundation.Y, foundation.Z, 0);
+                var window = plank with { Y = plank.Y + 1, Material = WorldBlock.GlassMaterial };
+                if (ReadFromCapture(BuildAction.Claim, default).Notice != BuildNotice.Changed ||
+                    ReadFromCapture(BuildAction.Place, plank).Notice != BuildNotice.Changed)
+                    throw new InvalidOperationException("The purchased planks could not be placed on a claimed plot.");
+                var installed = ReadFromCapture(BuildAction.Place, window);
+                AcceptSnapshot(installed);
+                if (installed.Notice != BuildNotice.Changed ||
+                    !SolidPlacedBlock(new Cell(window.X, window.Y, window.Z)) ||
+                    ExchangeCaptureAction().Combat.Survival is not { TimberBlocks: HuntRules.BuilderBundlePieces - 1, GlassBlocks: 7 })
+                    throw new InvalidOperationException("The purchased planks and glass could not be placed on a claimed plot.");
             }
         }
         finally
@@ -161,6 +207,102 @@ internal sealed partial class Preview
             var market = ExchangeCaptureAction().Combat.Market;
             if (market.Kind != MarketKind.Hub || market.X != vendor.X || market.Z != vendor.Z)
                 throw new InvalidOperationException("Chuck's counter was unreachable.");
+        }
+    }
+
+    private (Cell Foundation, Point3D Approach) FindFirstShelterSite()
+    {
+        for (var z = 8; z >= -48; z--)
+        for (var x = -36; x <= 20; x++)
+        {
+            var size = WorldBlock.CellSize;
+            var east = (x + 1.5) * size;
+            var front = (z + 1) * size;
+            var approach = GroundPoint(east, front + 1.25);
+            var claim = CellAt(approach);
+            if (WorldSites.PlotSiteReserved(claim.X, claim.Z, approach.X, approach.Z, wilderness) ||
+                ForestRules.Near(east, front - 0.65, 2.9).Any())
+                continue;
+            var lowest = double.PositiveInfinity;
+            var highest = double.NegativeInfinity;
+            for (var column = 0; column < 4; column++)
+            for (var row = 0; row < 4; row++)
+            {
+                var px = (x + column + 0.5) * size;
+                var pz = (z - row + 0.5) * size;
+                var level = GroundAt(px, pz);
+                if (WorldSites.HasPublicClaim(px, pz) || wilderness.Reserved(px, pz))
+                    level = double.PositiveInfinity;
+                lowest = Math.Min(lowest, level);
+                highest = Math.Max(highest, level);
+            }
+            if (!double.IsFinite(highest) || highest - lowest > 0.30)
+                continue;
+            var baseY = (int)Math.Floor(highest / size);
+            if ((baseY + 1) * size - GroundAt(east, front + 0.24) > 0.46)
+                continue;
+            return (new Cell(x, baseY, z), approach);
+        }
+        throw new InvalidOperationException("Could not find a flat, clear plot for the first-shelter check.");
+    }
+
+    private void BuildFirstShelter(IsolatedPlaytestHost host, Cell nearCorner)
+    {
+        var claim = ReadFromCapture(BuildAction.Claim, default);
+        if (claim.Notice != BuildNotice.Changed)
+            throw new InvalidOperationException($"Could not claim a first plot at {position}: {claim.Notice}.");
+        var wood = ExchangeCaptureAction().Combat.Survival.TimberBlocks;
+        var boardCount = 0;
+        for (var y = 0; y <= 4; y++)
+        for (var x = 0; x < 4; x++)
+        for (var z = 0; z < 4; z++)
+        {
+            var exterior = x is 0 or 3 || z is 0 or 3;
+            var doorway = x == 1 && z == 0 && y is 1 or 2;
+            if (y is not (0 or 4) && (!exterior || doorway))
+                continue;
+            var block = new WorldBlock(nearCorner.X + x, nearCorner.Y + y, nearCorner.Z - z, 0);
+            Place(block);
+            boardCount++;
+        }
+        var door = new WorldBlock(nearCorner.X + 1, nearCorner.Y + 1, nearCorner.Z, DoorBlock.FirstMaterial);
+        Place(door);
+        var pack = ExchangeCaptureAction().Combat.Survival;
+        if (pack.TimberBlocks != wood - boardCount || pack.Doors != 0 || pack.Mining != 0)
+            throw new InvalidOperationException("The shelter could not be built using the purchased materials without mining.");
+
+        host.Restart();
+        sessionServer = host.Target;
+        var reopened = ReadFromCapture(BuildAction.Read, default);
+        AcceptSnapshot(reopened);
+        var entry = new Cell(door.X, door.Y, door.Z);
+        if (reopened.Blocks?.Length != boardCount + 2 ||
+            reopened.Plots?.SingleOrDefault().Owner != PlayerIdentity.PublicId(localPlayerId) ||
+            !SolidPlacedBlock(entry))
+            throw new InvalidOperationException("The shelter, claim or closed door did not survive restarting the world.");
+        ExchangeCaptureAction();
+        if (ReadFromCapture(BuildAction.ToggleDoor, door) is not { Notice: BuildNotice.Changed } opened)
+            throw new InvalidOperationException("The saved shelter door did not open.");
+        AcceptSnapshot(opened);
+        if (SolidPlacedBlock(entry))
+            throw new InvalidOperationException("The opened door blocks the way inside.");
+
+        var xDoor = entry.Corner.X + WorldBlock.CellSize / 2;
+        var zDoor = entry.Corner.Z + WorldBlock.CellSize;
+        position = new Point3D(xDoor, GroundAt(xDoor, zDoor + 0.45), zDoor + 0.45);
+        lastFooting = position;
+        yaw = Math.PI;
+        grounded = true;
+        for (var tick = 0; tick < 85; tick++)
+            Step(1, 0, 1.7, 0.0125);
+        if (position.Z > entry.Corner.Z - 0.25 || Math.Abs(position.Y - entry.Corner.Y) > 0.08)
+            throw new InvalidOperationException($"The player could not walk into the saved shelter from the approach: {position}.");
+
+        void Place(WorldBlock block)
+        {
+            var result = ReadFromCapture(BuildAction.Place, block);
+            if (result.Notice != BuildNotice.Changed)
+                throw new InvalidOperationException($"Could not place shelter block {block}: {result.Notice}.");
         }
     }
 }

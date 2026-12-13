@@ -9,7 +9,10 @@ internal sealed partial class ConstructionStore
     public MarketStatus ReadMarket(Guid player, TravelPoint location)
     {
         lock (gate)
-            return GetMarket(player, location).Market;
+        {
+            var market = GetMarket(player, location).Market;
+            return IsBuildersMerchant(market) ? market with { FirstShelterAvailable = !Profile(player).BoughtFirstShelter } : market;
+        }
     }
 
     public CombatNotice Trade(Guid player, TravelPoint location, CombatIntent intent)
@@ -19,14 +22,15 @@ internal sealed partial class ConstructionStore
             var (market, owner) = GetMarket(player, location);
             var buyer = Profile(player);
             var buildingOffer = BuilderMarket.Find(intent);
-            if (intent is CombatIntent.AcceptBriarbackContract or CombatIntent.TurnInBriarbackContract || buildingOffer.HasValue)
+            if (intent == CombatIntent.BuyFirstShelter)
+                return IsBuildersMerchant(market) ? BuyFirstShelter(buyer) : CombatNotice.VendorNoOffer;
+            if (buildingOffer is { } offer)
+                return IsBuildersMerchant(market) ? BuyBuilderBundle(buyer, offer) : CombatNotice.VendorNoOffer;
+            if (intent is CombatIntent.AcceptBriarbackContract or CombatIntent.TurnInBriarbackContract)
             {
                 if (market.Kind != MarketKind.Hub)
                     return CombatNotice.VendorNoOffer;
                 var orderEquipment = OrderVendors.AtMarker(market.X, market.Z)?.Trade == OrderTrade.Equipment;
-                if (buildingOffer is { } offer)
-                    return orderEquipment || (market.X == ChaosHall.MagicShop.X && market.Z == ChaosHall.MagicShop.Z)
-                        ? BuyBuilderBundle(buyer, offer) : CombatNotice.VendorNoOffer;
                 return orderEquipment ? TradeHuntContract(buyer, intent) : CombatNotice.VendorNoOffer;
             }
             if (intent is >= CombatIntent.VendorList and <= CombatIntent.VendorPrice20)
@@ -76,6 +80,10 @@ internal sealed partial class ConstructionStore
             return ReplaceProfiles([purchase, sale]) ? CombatNotice.VendorBought : CombatNotice.TravelSaveFailed;
         }
     }
+
+    private static bool IsBuildersMerchant(MarketStatus market) => market.Kind == MarketKind.Hub &&
+        (OrderVendors.AtMarker(market.X, market.Z)?.Trade == OrderTrade.Equipment ||
+         market.X == ChaosHall.MagicShop.X && market.Z == ChaosHall.MagicShop.Z);
 
     private bool SeesVendor(TravelPoint visitor, OrderVendor vendor)
     {

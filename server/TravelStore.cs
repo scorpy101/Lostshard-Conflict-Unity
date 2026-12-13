@@ -162,5 +162,6 @@ internal sealed partial class ConstructionStore
         byte[]? Vault = null, LawState Law = default, TradeSkills TradeSkills = default,
         string? CharacterName = null, DateTimeOffset CharacterNamedAt = default, CreatureKind? Companion = null,
         VendorShelf VendorShelf = default, byte GateScrolls = 0, bool KnowsGate = false,
-        HuntContractStage BriarbackContract = HuntContractStage.Available, byte RecoveredRelics = 0);
+        HuntContractStage BriarbackContract = HuntContractStage.Available, byte RecoveredRelics = 0,
+        bool BoughtFirstShelter = false);
 }

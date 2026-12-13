@@ -108,9 +108,14 @@ internal sealed partial class Preview
         }
 
         if (builders)
+        {
+            if (marketStatus.FirstShelterAvailable)
+                AddInventoryAction(controls, $"First shelter · {BuilderMarket.FirstShelterGold} gold\n{BuilderMarket.FirstShelterPlanks} planks and one door",
+                    () => MarketAction(CombatIntent.BuyFirstShelter));
             foreach (var offer in BuilderMarket.Offers)
                 AddInventoryAction(controls, $"Buy {offer.Pieces} {offer.Item} · {offer.Price} carried gold",
                     () => MarketAction(offer.Intent));
+        }
         if (vendor?.Trade == OrderTrade.Equipment)
         {
             controls.Children.Add(Label("Briarback contract", 16, "#F2E2B4"));
@@ -250,6 +255,8 @@ internal sealed partial class Preview
             CombatNotice.VendorStockReturned => "Unsold stock returned to your pack.",
             CombatNotice.VendorPriceSet => "New price saved.",
             CombatNotice.TownPurchase => "Purchase complete. The item is in your pack.",
+            CombatNotice.FirstShelterBought => "First shelter supplies added to your pack.",
+            CombatNotice.FirstShelterAlreadyBought => "You have already purchased your first shelter bundle.",
             CombatNotice.ContractAccepted => "Contract accepted. Recover the loot from a Briarback.",
             CombatNotice.ContractPaid => "Contract paid. The gold is in your pack.",
             CombatNotice.ContractAlreadyActive => "You already have this contract.",

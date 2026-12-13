@@ -200,11 +200,7 @@ internal sealed partial class ConstructionStore
                 return BuildNotice.AlreadyOwnPlot;
             if (plots.Count >= ConstructionWire.MaxPlots)
                 return BuildNotice.LimitReached;
-            if (!ValidPlot(plot) || TownLayout.Reserved((x + 0.5) * WorldBlock.CellSize,
-                    (z + 0.5) * WorldBlock.CellSize, (LandPlot.Radius + 0.5) * WorldBlock.CellSize) ||
-                Wilderness.Reserved((x + 0.5) * WorldBlock.CellSize, (z + 0.5) * WorldBlock.CellSize,
-                    (LandPlot.Radius + 0.5) * WorldBlock.CellSize) ||
-                WorldSites.Within(actor.X, actor.Z, ClanRules.HillX, ClanRules.HillZ, 10.5f))
+            if (owner == Guid.Empty || WorldSites.PlotSiteReserved(x, z, actor.X, actor.Z, Wilderness))
                 return BuildNotice.Reserved;
             if (plots.Any(plot.Intersects))
                 return BuildNotice.Overlap;
@@ -232,19 +228,7 @@ internal sealed partial class ConstructionStore
         return BuildNotice.SaveFailed;
     }
 
-    private static bool ValidPlot(LandPlot plot) =>
-        plot.Owner != Guid.Empty &&
-        Math.Abs((long)plot.X) <= 191 - LandPlot.Radius && Math.Abs((long)plot.Z) <= 191 - LandPlot.Radius &&
-        !IntersectsSite(plot, WorldSites.BlueX, WorldSites.BlueZ, 5) &&
-        !IntersectsSite(plot, WorldSites.OutlawX, WorldSites.OutlawZ, 5) &&
-        !IntersectsSite(plot, 6.5f, 3, 3.5f);
-
-    private static bool IntersectsSite(LandPlot plot, float x, float z, float extent)
-    {
-        var border = (LandPlot.Radius + 0.5f) * WorldBlock.CellSize + extent;
-        return Math.Abs((plot.X + 0.5f) * WorldBlock.CellSize - x) <= border &&
-               Math.Abs((plot.Z + 0.5f) * WorldBlock.CellSize - z) <= border;
-    }
+    private static bool ValidPlot(LandPlot plot) => plot.Owner != Guid.Empty && WorldSites.ValidPlotCenter(plot.X, plot.Z);
 
     private static int Cell(float value) => (int)MathF.Floor(value / WorldBlock.CellSize);
 

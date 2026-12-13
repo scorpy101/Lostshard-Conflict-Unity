@@ -4,6 +4,8 @@ public readonly record struct BuildingOffer(CombatIntent Intent, string Item, in
 
 public static class BuilderMarket
 {
+    public const byte FirstShelterPlanks = 68;
+    public const int FirstShelterGold = 13;
     public static ReadOnlySpan<BuildingOffer> Offers => offers;
     private static readonly BuildingOffer[] offers =
     [

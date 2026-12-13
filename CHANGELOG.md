@@ -4,6 +4,27 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_04-32-14.720
+
+- `~` The player can step onto low built floors at a doorway without snagging on the slab edge. [PLOT-01] [LOOP-04]
+- `~` Verified an empty-profile hunt pays for a floor, walls, roof and door, and that the player can reopen and enter the saved shelter. [LOOP-03] [LOOP-04]
+
+## Playtest-2026-12-13_04-30-37.523
+
+- Rebuilt the existing game.
+
+## Playtest-2026-12-13_04-29-10.516
+
+- `~` The first-claim guide checks the plot footprint against protected sites and other claims before showing the claim prompt. [LOOP-03] [PLOT-01]
+
+## Playtest-2026-12-13_04-26-44.853
+
+- `~` The first-shelter playtest chooses a flat lot before building and reopening the claimed structure. [LOOP-04]
+
+## Playtest-2026-12-13_04-25-02.797
+
+- `+` Chuck and Marvin sell a one-time first shelter bundle with 68 planks and one door for 13 carried gold. A successful starter hunt funds a small shelter. [LOOP-03] [LOOP-04] [LOOP-06]
+
 ## Playtest-2026-12-13_04-20-52.023
 
 - `~` Willowbank has a walkable arched entrance with matching collision, a glazed attic window and a lantern over the arch. [ART-05] [ART-08]

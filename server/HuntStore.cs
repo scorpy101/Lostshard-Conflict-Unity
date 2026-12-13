@@ -198,4 +198,25 @@ internal sealed partial class ConstructionStore
                 ? CombatNotice.MendHealed : CombatNotice.TravelSaveFailed;
         }
     }
+
+    private CombatNotice BuyFirstShelter(TravelProfile profile)
+    {
+        if (profile.BoughtFirstShelter)
+            return CombatNotice.FirstShelterAlreadyBought;
+        if (profile.CarriedGold < BuilderMarket.FirstShelterGold)
+            return CombatNotice.NeedCarriedGold;
+        var pack = profile.Survival ?? EmptyPack;
+        if (pack.TimberBlocks > MaterialLimit - BuilderMarket.FirstShelterPlanks || pack.Doors >= MaterialLimit)
+            return CombatNotice.VendorNoSpace;
+        return ReplaceProfile(profile with
+        {
+            BoughtFirstShelter = true,
+            CarriedGold = profile.CarriedGold - BuilderMarket.FirstShelterGold,
+            Survival = pack with
+            {
+                TimberBlocks = (byte)(pack.TimberBlocks + BuilderMarket.FirstShelterPlanks),
+                Doors = (byte)(pack.Doors + 1)
+            }
+        }) ? CombatNotice.FirstShelterBought : CombatNotice.TravelSaveFailed;
+    }
 }

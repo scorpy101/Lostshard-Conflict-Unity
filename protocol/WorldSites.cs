@@ -20,4 +20,31 @@ public static class WorldSites
 
     public static bool InWillowbankShelter(double x, double y, double z) =>
         TownLayout.WillowbankCabin.Solid(x, y, z, 0.10);
+
+    public static bool ValidPlotCenter(int cellX, int cellZ)
+    {
+        if (Math.Abs((long)cellX) > 191 - LandPlot.Radius || Math.Abs((long)cellZ) > 191 - LandPlot.Radius)
+            return false;
+        var (x, z) = PlotCenter(cellX, cellZ);
+        return !Overlaps(BlueX, BlueZ, 5) && !Overlaps(OutlawX, OutlawZ, 5) && !Overlaps(6.5f, 3, 3.5f);
+
+        bool Overlaps(float siteX, float siteZ, float extent)
+        {
+            var border = PlotMargin + extent;
+            return Math.Abs(x - siteX) <= border && Math.Abs(z - siteZ) <= border;
+        }
+    }
+
+    public static bool PlotSiteReserved(int cellX, int cellZ, double playerX, double playerZ, WildernessLayout wilderness)
+    {
+        var (x, z) = PlotCenter(cellX, cellZ);
+        return !ValidPlotCenter(cellX, cellZ) || TownLayout.Reserved(x, z, PlotMargin) ||
+            wilderness.Reserved(x, z, PlotMargin) ||
+            Within((float)playerX, (float)playerZ, ClanRules.HillX, ClanRules.HillZ, 10.5f);
+    }
+
+    private const double PlotMargin = (LandPlot.Radius + 0.5) * WorldBlock.CellSize;
+
+    private static (double X, double Z) PlotCenter(int cellX, int cellZ) =>
+        ((cellX + 0.5) * WorldBlock.CellSize, (cellZ + 0.5) * WorldBlock.CellSize);
 }

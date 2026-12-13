@@ -55,9 +55,13 @@ internal sealed partial class Preview
             return "Ask Chuck to mark the hunting grounds on your map";
         }
         if (pack.TimberBlocks + pack.StoneBlocks + pack.TerracottaBlocks >= 8)
-            return WorldSites.HasPublicClaim(position.X, position.Z)
-                ? "Take your building supplies beyond the town walls to find unclaimed land"
+        {
+            var cell = CellAt(position);
+            return WorldSites.PlotSiteReserved(cell.X, cell.Z, position.X, position.Z, wilderness) ||
+                serverPlots.Any(plot => plot.Intersects(new LandPlot(cell.X, cell.Z, Guid.Empty, Guid.Empty)))
+                ? "Find a clear plot away from town limits, ruins, and other claims"
                 : "I  Claim land here, then put building materials on your hotbar";
+        }
         if (bankStatus.CarriedGold >= HuntRules.BuilderBundleGold)
             return "Buy building supplies from Chuck in Order or Marvin in Chaos";
         if (TownLayout.InBlue(position.X, position.Z))

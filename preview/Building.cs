@@ -428,13 +428,14 @@ internal sealed partial class Preview
                position.Y + 1.5 > corner.Y && position.Y < corner.Y + BlockSize;
     }
 
+    private const double PlayerBlockRadius = 0.23;
+
     private bool BlockIntersectsPlayer(double x, double y, double z, bool standing = false)
     {
         if (placed.Count == 0)
             return false;
-        const double radius = 0.23;
-        var min = CellAt(new Point3D(x - radius, y + 0.07, z - radius));
-        var max = CellAt(new Point3D(x + radius, y + (crouching && !standing ? 1.14 : 1.45), z + radius));
+        var min = CellAt(new Point3D(x - PlayerBlockRadius, y + 0.07, z - PlayerBlockRadius));
+        var max = CellAt(new Point3D(x + PlayerBlockRadius, y + (crouching && !standing ? 1.14 : 1.45), z + PlayerBlockRadius));
         for (var ix = min.X; ix <= max.X; ix++)
         for (var iy = min.Y; iy <= max.Y; iy++)
         for (var iz = min.Z; iz <= max.Z; iz++)
@@ -464,11 +465,11 @@ internal sealed partial class Preview
         if (placed.Count == 0)
             return height;
         // The edge of an overlapping block supports the player's footprint.
-        var right = TerrainCell.Index(x + 0.21);
-        var far = TerrainCell.Index(z + 0.21);
+        var right = TerrainCell.Index(x + PlayerBlockRadius);
+        var far = TerrainCell.Index(z + PlayerBlockRadius);
         var highest = Math.Min(TerrainCell.MaximumY, TerrainCell.Index(ceiling + 0.000001) - 1);
-        for (var ix = TerrainCell.Index(x - 0.21); ix <= right; ix++)
-        for (var iz = TerrainCell.Index(z - 0.21); iz <= far; iz++)
+        for (var ix = TerrainCell.Index(x - PlayerBlockRadius); ix <= right; ix++)
+        for (var iz = TerrainCell.Index(z - PlayerBlockRadius); iz <= far; iz++)
         for (var y = highest;
              y >= TerrainCell.MinimumY && (y + 1) * BlockSize > height; y--)
         {

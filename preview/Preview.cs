@@ -99,6 +99,11 @@ internal sealed partial class Preview : Window
             preview.CaptureHuntContract(contractDirectory);
             return;
         }
+        if (args is ["--capture-first-shelter", var shelterDirectory])
+        {
+            preview.CaptureHuntContract(shelterDirectory, firstShelter: true);
+            return;
+        }
         if (args is ["--capture-wilderness", var wildernessDirectory])
         {
             preview.CaptureWilderness(wildernessDirectory);
