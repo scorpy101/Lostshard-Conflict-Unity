@@ -89,6 +89,12 @@ internal sealed partial class Preview
         var pose = LocalPose();
         var spectators = Task.Run(() => PresenceWire.ExchangeAsync(pose, server: sessionServer)).GetAwaiter().GetResult();
         SetRemotePlayers(frame < 47 ? spectators.Players : []);
+        if (frame == 13 &&
+            (!remoteCharacters.TryGetValue(PlayerIdentity.PublicId(capturePlayerId), out var injured) || !injured.Reacting))
+            throw new InvalidOperationException("The rival did not react to a server-confirmed hit.");
+        if (frame == 43 &&
+            (!remoteCharacters.TryGetValue(PlayerIdentity.PublicId(capturePlayerId), out var defeated) || !defeated.Falling))
+            throw new InvalidOperationException("The defeated rival did not begin a fall near their loot.");
         PresentTrees(spectators.Trees);
         PresentLootPiles(spectators.LootPiles);
         if (frame == 47)
@@ -123,5 +129,7 @@ internal sealed partial class Preview
         AnimateRemotePlayers(0.125);
         DrawSparring(0.125);
         ViewPlayer();
+        if (frame == 12 && (targetLaw.Text != "Lawful" || targetLaw.Visibility != System.Windows.Visibility.Visible))
+            throw new InvalidOperationException("The aimed rival's lawful alignment was not shown before the attack.");
     }
 }

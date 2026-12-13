@@ -303,6 +303,7 @@ internal sealed partial class Preview
         private readonly ScaleTransform3D scale = new(PlayerPose.AvatarScale, PlayerPose.AvatarScale, PlayerPose.AvatarScale);
 
         private readonly AxisAngleRotation3D rotation = new(new Vector3D(0, 1, 0), 0);
+        private readonly AxisAngleRotation3D fall = new(new Vector3D(0, 0, 1), 0);
 
         private readonly TranslateTransform3D translation;
 
@@ -312,6 +313,9 @@ internal sealed partial class Preview
         private double gait;
         private Vector3D travel = new(0, 0, 1);
         private double swingTime;
+        private double hurtTime;
+        private double fallTime;
+        private const double FallTime = 0.46;
 
 
 
@@ -319,7 +323,9 @@ internal sealed partial class Preview
 
         public ModelVisual3D Visual { get; }
 
-        private PlayerPose Target { get; set; }
+        internal PlayerPose Target { get; private set; }
+        internal bool Reacting => hurtTime > 0;
+        internal bool Falling => Target.Down && fallTime > 0;
 
 
 
@@ -340,12 +346,13 @@ internal sealed partial class Preview
             var transform = new Transform3DGroup();
 
             transform.Children.Add(scale);
+            transform.Children.Add(new RotateTransform3D(fall));
 
             transform.Children.Add(new RotateTransform3D(rotation));
 
             transform.Children.Add(translation);
 
-            Visual = new ModelVisual3D { Content = rig.Model, Transform = transform };
+            Visual = new ModelVisual3D { Content = pose.Down ? null : rig.Model, Transform = transform };
             Visual.Children.Add(lightAura);
             Visual.Children.Add(screech);
 
@@ -355,6 +362,24 @@ internal sealed partial class Preview
 
         public void SetTarget(PlayerPose pose, Model3D? held)
         {
+            if (pose.ImpactSequence != Target.ImpactSequence)
+                hurtTime = HurtDuration;
+            if (pose.Down && !Target.Down)
+            {
+                fallTime = FallTime;
+                swingTime = 0;
+            }
+            if (pose.Down)
+                pose = pose with { X = Target.X, Y = Target.Y, Z = Target.Z, Yaw = Target.Yaw };
+            else if (Target.Down)
+            {
+                fallTime = hurtTime = 0;
+                fall.Angle = 0;
+                translation.OffsetX = pose.X;
+                translation.OffsetY = pose.Y;
+                translation.OffsetZ = pose.Z;
+                Visual.Content = rig.Model;
+            }
             if (pose.Strike != Target.Strike)
                 swingTime = 0.46;
             if ((pose.Flags & PlayerPose.Screeching) != 0 && (Target.Flags & PlayerPose.Screeching) == 0)
@@ -366,6 +391,16 @@ internal sealed partial class Preview
         public void Update(double seconds)
 
         {
+            if (Target.Down)
+            {
+                fallTime = Math.Max(0, fallTime - seconds);
+                var progress = 1 - fallTime / FallTime;
+                fall.Angle = 84 * progress * progress * (3 - 2 * progress);
+                lightAura.Content = screech.Content = null;
+                if (fallTime == 0)
+                    Visual.Content = null;
+                return;
+            }
 
             var blend = 1 - Math.Exp(-12 * seconds);
 
@@ -404,6 +439,7 @@ internal sealed partial class Preview
                 lightAura.Transform = Located(SpiritLightOffset(elapsed), elapsed * 90);
             AnimateScreechPulse(screech, (Target.Flags & PlayerPose.Screeching) != 0, elapsed - screechStarted, new Point3D());
             swingTime = Math.Max(0, swingTime - seconds);
+            hurtTime = Math.Max(0, hurtTime - seconds);
             var sword = IsSword(Target.Held);
             StrikePose? strike = swingTime > 0 && (sword || Target.Held == EquipmentLook.Empty)
                 ? StrikePose.Sample(1 - swingTime / MeleeSwingDuration, sword) : null;
@@ -411,7 +447,7 @@ internal sealed partial class Preview
                 Math.Sin(swingTime / MeleeSwingDuration * Math.PI) * (Target.Held == EquipmentLook.Bow ? 0.13 : 1),
                 (Target.Flags & PlayerPose.Swimming) != 0,
                 strike,
-                travel, crouched);
+                travel, crouched, hurt: Flinch(hurtTime));
 
         }
 

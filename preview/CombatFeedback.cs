@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using Lostshard.Protocol;
 
 namespace Lostshard.Preview;
 
@@ -36,16 +37,21 @@ internal sealed partial class Preview
         IsHitTestVisible = false,
         Visibility = Visibility.Collapsed
     };
+    private readonly TextBlock targetLaw = new()
+    {
+        FontSize = 14, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 80, 0, 0),
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        IsHitTestVisible = false, Visibility = Visibility.Collapsed
+    };
     private double hitFeedback, hurtFeedback;
     private byte? lastPresenceHealth;
 
-    private double HurtFlinch
+    private double HurtFlinch => Flinch(hurtFeedback);
+
+    private static double Flinch(double remaining)
     {
-        get
-        {
-            var phase = 1 - hurtFeedback / HurtDuration;
-            return hurtFeedback > 0 ? Math.Sin(phase * Math.PI) * Math.Pow(1 - phase, 1.7) : 0;
-        }
+        var phase = Math.Clamp(1 - remaining / HurtDuration, 0, 1);
+        return Math.Sin(phase * Math.PI) * Math.Pow(1 - phase, 1.7);
     }
 
     private Vector3D PlayerViewUp(Vector3D look)
@@ -59,11 +65,57 @@ internal sealed partial class Preview
         return roll.Transform(up);
     }
 
+    private void PresentTargetLaw()
+    {
+        if (!playing || inventoryOpen || commandOpen || settingsOpen || paused || remoteCharacters.Count == 0)
+        {
+            targetLaw.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var pose = LocalPose();
+        var aim = CombatAim.Forward(pose);
+        var origin = CombatAim.Eye(pose);
+        var eye = new Point3D(origin.X, origin.Y, origin.Z);
+        var ray = new Vector3D(aim.X, aim.Y, aim.Z);
+        var reach = 8f;
+        Alignment? alignment = null;
+        foreach (var actor in remoteCharacters.Values)
+        {
+            var target = actor.Target;
+            if (target.Down)
+                continue;
+            var distance = CombatAim.HitAdventurer(origin, aim, target, 0.12f);
+            if (distance >= reach || !NameInSight(eye, ray * distance))
+                continue;
+            reach = distance;
+            alignment = target.Alignment;
+        }
+        if (alignment is null)
+        {
+            targetLaw.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var (label, color) = alignment.Value switch
+        {
+            Alignment.Criminal => ("Criminal", "#D8D8DD"),
+            Alignment.Outlaw => ("Murderer", "#FF9D90"),
+            _ => ("Lawful", "#A9D9FF")
+        };
+        if (targetLaw.Text != label)
+        {
+            targetLaw.Text = label;
+            targetLaw.Foreground = Brush(color);
+            targetLaw.Background = Brush("#D017262B");
+        }
+        targetLaw.Visibility = Visibility.Visible;
+    }
+
     private void ClearCombatFeedback()
     {
         hitFeedback = hurtFeedback = 0;
         lastPresenceHealth = null;
         confirmedHit.Visibility = hurtOverlay.Visibility = Visibility.Collapsed;
+        targetLaw.Visibility = Visibility.Collapsed;
     }
 
     private void ConfirmHit(bool defeated)

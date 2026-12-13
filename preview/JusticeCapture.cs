@@ -102,8 +102,10 @@ internal sealed partial class Preview
                 {
                     var before = Poll(victim).Combat.Health;
                     var hit = Poll(claimant, CombatIntent.Punch);
+                    var witnessed = Poll(victim);
                     if (hit.Combat.Notice != CombatNotice.FistHit || hit.Combat.Alignment != Alignment.Criminal ||
-                        Poll(victim).Combat.Health >= before)
+                        witnessed.Combat.Health >= before || !witnessed.Players.Any(pose =>
+                            pose.Id == PlayerIdentity.PublicId(attacker) && pose.Alignment == Alignment.Criminal))
                         throw new InvalidOperationException("Hitting a lawful clanmate did not add the criminal flag.");
                     var defense = Poll(victim with { Yaw = MathF.PI }, CombatIntent.Punch).Combat;
                     if (defense is not { Notice: CombatNotice.FistHit, Alignment: Alignment.Lawful, Murders: 0 })

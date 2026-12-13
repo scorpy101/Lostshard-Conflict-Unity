@@ -9,7 +9,8 @@ public enum EquipmentLook : byte
 }
 
 public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, float Yaw, byte Flags,
-    int Outfit, float Pitch = 0, byte Equipment = 0, int Dyes = 0, EquipmentLook Gear = EquipmentLook.Empty)
+    int Outfit, float Pitch = 0, byte Equipment = 0, int Dyes = 0, EquipmentLook Gear = EquipmentLook.Empty,
+    Alignment Alignment = Alignment.Lawful, byte ImpactSequence = 0, bool Down = false)
 {
     public const byte Walking = 1;
     public const byte Sprinting = 2;
@@ -102,7 +103,7 @@ public static class PresenceWire
     public const byte StreamCommand = 13;
     public const int MaxPlayers = 16;
     public const int MaxLootPiles = 16;
-    private const int PoseBytes = 47;
+    private const int PoseBytes = 48;
     private const int ShelfOffset = 234;
     private const int GateOffset = ShelfOffset + VendorShelf.WireSize;
     private const int GlassOffset = GateOffset + 14;
@@ -451,7 +452,8 @@ public static class PresenceWire
         BinaryPrimitives.ReadSingleLittleEndian(data[28..]),
         data[32],
         BinaryPrimitives.ReadInt32LittleEndian(data[33..]),
-        BinaryPrimitives.ReadSingleLittleEndian(data[37..]), data[41], BinaryPrimitives.ReadInt32LittleEndian(data[42..]), (EquipmentLook)data[46]);
+        BinaryPrimitives.ReadSingleLittleEndian(data[37..]), data[41], BinaryPrimitives.ReadInt32LittleEndian(data[42..]), (EquipmentLook)data[46],
+        (Alignment)(data[47] & 3), (byte)((data[47] >> 2) & 31), (data[47] & 128) != 0);
 
     private static void WritePose(Span<byte> data, PlayerPose pose)
     {
@@ -466,5 +468,6 @@ public static class PresenceWire
         data[41] = pose.Equipment;
         BinaryPrimitives.WriteInt32LittleEndian(data[42..], pose.Dyes);
         data[46] = (byte)pose.Gear;
+        data[47] = (byte)(((byte)pose.Alignment & 3) | ((pose.ImpactSequence & 31) << 2) | (pose.Down ? 128 : 0));
     }
 }

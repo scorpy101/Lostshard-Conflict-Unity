@@ -35,8 +35,9 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [CHAR-07] Give swings, casts, chopping, mining and gathering distinct startup, impact and recovery frames in first and third person.
   - Third-person melee has a shoulder-led forward and downward arc, an elbow bend, and a torso turn. The first-person hand path has its own capture. Movement during a strike, tool-specific actions, casting and multiplayer visual review remain open.
 - [ ] [CHAR-08] Add clear hit reaction, knockback and defeat motions for players and creatures.
-  - Creature hits show a jolt and impact shards, with a short collapse before the loot mesh. Incoming hits roll the first-person view around its aim axis and flinch the local third-person rig. Remote player reaction, defeat and knockback review remain open.
+  - Creature hits show a jolt and impact shards, with a short collapse before the loot mesh. Incoming hits roll the first-person view around its aim axis and flinch the local third-person rig. Remote players react to confirmed hits and fall where they were defeated. Knockback and multiplayer edge cases remain open.
 - [ ] [CHAR-09] Add subtle lawful, criminal and murderer expression variants. Verify identification relies on alignment cues.
+  - The client displays a color-coded Lawful, Criminal or Murderer label when aiming at a nearby visible player. Server changes are replicated. Species expression variants remain open.
 - [ ] [CHAR-10] Check player-scale NPC silhouettes, iron guard protection and visual profession markers and titles for guards, vendors and bankers.
 
 ## Hubs and authored locations

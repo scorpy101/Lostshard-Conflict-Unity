@@ -86,6 +86,9 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 .Select(other => other.Pose with
                 {
                     Id = other.PublicId,
+                    Alignment = GetAlignment(other, now),
+                    ImpactSequence = other.ImpactSequence,
+                    Down = other.Health <= 0,
                     Flags = (byte)((other.Pose.Flags & ~(PlayerPose.WearingArmor | PlayerPose.Radiant | PlayerPose.Screeching)) |
                         (construction.ReadArmor(other.PublicId) == ArmorState.Worn ? PlayerPose.WearingArmor : 0) |
                         (now < other.LightUntil ? PlayerPose.Radiant : 0) |
@@ -561,6 +564,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public bool Sparring, Mending;
         public long ReadyAt, CastAt, DodgingUntil;
         public int BleedTicks;
+        public byte ImpactSequence;
         public long NextBleed, StunnedUntil;
         public CombatNotice Notice;
         public RespawnSite Respawn;

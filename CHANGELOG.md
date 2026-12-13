@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_10-04-30.089
+
+- `+` Aiming at a nearby visible player shows their alignment before combat. The server also sends hit and defeat cues so opponents flinch and fall at the encounter. Multiplayer uses the matching client and server in this build. [CHAR-08] [CHAR-09] [LAW-01]
+
 ## Playtest-2026-12-13_10-01-18.800
 
 - `~` The armor playtest now checks incoming damage with the normal first-person camera after inspecting the equipped character in third person. [CHAR-08]

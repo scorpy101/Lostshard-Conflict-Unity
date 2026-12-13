@@ -578,6 +578,7 @@ internal sealed partial class Preview
         }
 
         SetCamera(eye, look, options.FieldOfView);
+        PresentTargetLaw();
     }
 
     private double LocalFootSupport(Vector3D ankle)

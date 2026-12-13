@@ -208,6 +208,7 @@ internal sealed partial class Preview : Window
         root.Children.Add(townNameplates);
         root.Children.Add(hurtOverlay);
         root.Children.Add(confirmedHit);
+        root.Children.Add(targetLaw);
         root.Children.Add(gateHint);
         viewport.Camera = gameCamera;
         viewport.Children.Add(new ModelVisual3D

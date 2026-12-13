@@ -388,6 +388,7 @@ internal sealed partial class PresenceRoster
     {
         if (fighter.Creative)
             return;
+        fighter.ImpactSequence = (byte)((fighter.ImpactSequence + 1) & 31);
         fighter.Health = Math.Max(0, fighter.Health - damage);
         fighter.Notice = fighter.Recall is not null || fighter.Rally is not null ? CombatNotice.RecallInterrupted
             : fighter.CastAt > 0 ? CombatNotice.Interrupted : notice;
