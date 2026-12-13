@@ -30,6 +30,12 @@ internal sealed partial class Preview
                 if (frame == 0)
                 {
                     CheckCavernFloor();
+                    var ridgeTrees = ForestRules.Near(ChaosRelics.SkullX, ChaosRelics.SkullZ - 6, 30)
+                        .Where(tree => tree.Id >= ForestRules.TreeCapacity - 32).ToArray();
+                    if (ridgeTrees.Length < 12 || ridgeTrees.Select(tree => tree.Id).Distinct().Count() != ridgeTrees.Length ||
+                        ridgeTrees.Any(tree => ChaosStairs.Contains(tree.X, tree.Z, 1) ||
+                            !ForestRules.BlocksBody(tree.X, tree.Y, tree.Z, new Dictionary<ushort, TreeState>())))
+                        throw new InvalidOperationException("The Chaos ridge forest must stay clear of the stairs and use collidable trunks.");
                     VerifyRefugeStair(ChaosStairs.Skull, ChaosCavern.Skull.Name);
                     VerifyRefugeStair(ChaosStairs.Back, ChaosCavern.Back.Name);
                     WalkFromChaosSpawn(ChaosCavern.Skull, skullRoute);

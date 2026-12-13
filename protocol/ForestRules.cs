@@ -40,6 +40,14 @@ public static class ForestRules
         (19,-8), (18,2), (22,4), (16,7), (12,1), (13,8),
         (-13,2), (-9,5), (-16,6), (-1,18), (12,19), (20,19)
     ];
+    private static readonly (double X, double Z, double Size)[] chaosRidgeTrees =
+    [
+        (11.2, -38.3, 1.05), (9.2, -41.6, 0.87), (11.8, -44.0, 1.20), (15.5, -46.9, 1.31),
+        (16.8, -43.1, 0.81), (19.8, -48.0, 0.92), (13.3, -50.0, 1.02), (18.1, -52.7, 1.24),
+        (32.3, -49.3, 0.83), (34.7, -45.8, 1.16), (38.4, -47.6, 1.30), (39.4, -42.5, 0.88),
+        (43.4, -45.5, 1.17), (46.3, -47.9, 0.96), (46.0, -40.2, 1.15), (48.7, -39.8, 0.78),
+        (43.5, -36.0, 1.10), (48.1, -35.4, 1.01), (51.7, -38.6, 0.86)
+    ];
     private static readonly Dictionary<(int X, int Z), ForestTree[]> chunks = MakeForest();
 
     public static (int X, int Z) ChunkAt(double x, double z) =>
@@ -189,6 +197,14 @@ public static class ForestRules
                     continue;
                 generated.Add(new ForestTree(id++, x, z, size));
             }
+        }
+        // These reserved IDs leave existing tree damage and drops associated with their original trees.
+        for (var index = 0; index < chaosRidgeTrees.Length; index++)
+        {
+            var (x, z, size) = chaosRidgeTrees[index];
+            if (generated.Any(tree => Math.Abs(tree.X - x) < 2.1 && Math.Abs(tree.Z - z) < 2.1))
+                continue;
+            generated.Add(new ForestTree((ushort)(TreeCapacity - 32 + index), x, z, size));
         }
         // Saves identify a felled tree by its generated ID. Filter newly developed land after generating those IDs.
         return generated.Where(tree => !OrderOuterWard.ReplacesTree(tree.X, tree.Z) &&

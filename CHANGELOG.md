@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-55-42.495
+
+- `+` Stands of harvestable trees frame both ridges above the Skull Gate. Existing tree IDs are preserved, and the Chaos capture checks that the new trunks have collision and leave both stairways clear. [ART-06] [HUB-05]
+
 ## Playtest-2026-12-13_14-53-00.299
 
 - `+` A cratered moon appears beyond the terrain at night and disappears underground and in daylight. The Skull Gate capture checks both sky states. [ART-11] [HUB-05]
