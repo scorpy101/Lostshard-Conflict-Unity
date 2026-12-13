@@ -18,6 +18,35 @@ namespace Lostshard.UnityGame
         private CharacterController body;
         private float verticalSpeed;
         private bool crouched;
+        private bool walking, sprinting;
+        private bool moonJump;
+
+        public PlayerPose ReadPose(int outfit, EquipmentLook held)
+        {
+            var flags = walking ? 1 : 0;
+            if (sprinting) flags |= 2;
+            if (!body.isGrounded) flags |= 4;
+            if (crouched) flags |= 8;
+            var pose = PlayerPose.FromTransform(transform, view != null ? view.AimPitch : 0);
+            pose.Outfit = outfit;
+            pose.Flags = (byte)flags;
+            if ((byte)held <= 15)
+                pose.Equipment = (byte)held;
+            else
+                pose.Held = held;
+            return pose;
+        }
+
+        public void ApplyPresence(PresenceState state)
+        {
+            moonJump = state.HasMoonJump;
+            if (state.Relocation is not { } destination)
+                return;
+            body.enabled = false;
+            transform.position = destination;
+            verticalSpeed = 0;
+            body.enabled = true;
+        }
 
         public void SetView(PlayerCameraRig cameraRig) => view = cameraRig;
 
@@ -31,12 +60,16 @@ namespace Lostshard.UnityGame
         {
             var keys = Keyboard.current;
             if (keys == null || Cursor.lockState != CursorLockMode.Locked || view == null)
+            {
+                walking = sprinting = false;
                 return;
+            }
 
             var input = new Vector2(
                 Pressed(keys.dKey) - Pressed(keys.aKey),
                 Pressed(keys.wKey) - Pressed(keys.sKey));
             input = Vector2.ClampMagnitude(input, 1);
+            walking = input.sqrMagnitude > 0;
             var delta = Time.deltaTime;
             var wantsCrouch = keys.leftCtrlKey.isPressed;
             if (wantsCrouch != crouched && (wantsCrouch || CanStand()))
@@ -49,10 +82,11 @@ namespace Lostshard.UnityGame
             if (body.isGrounded && verticalSpeed < 0)
                 verticalSpeed = -2;
             if (body.isGrounded && !crouched && keys.spaceKey.wasPressedThisFrame)
-                verticalSpeed = Mathf.Sqrt(-2 * gravity * jumpHeight);
+                verticalSpeed = moonJump ? 9.2f : Mathf.Sqrt(-2 * gravity * jumpHeight);
             verticalSpeed += gravity * delta;
 
-            var speed = crouched ? crouchingSpeed : keys.leftShiftKey.isPressed ? sprintingSpeed : walkingSpeed;
+            sprinting = walking && !crouched && keys.leftShiftKey.isPressed;
+            var speed = crouched ? crouchingSpeed : sprinting ? sprintingSpeed : walkingSpeed;
             var move = (transform.forward * input.y + transform.right * input.x) * (speed * delta);
             var position = transform.position;
             var limit = WorldTerrain.WorldEdge - body.radius - 0.15f;

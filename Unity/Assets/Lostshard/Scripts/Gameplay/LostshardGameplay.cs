@@ -1,82 +1,119 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Lostshard.UnityGame
 {
-    [RequireComponent(typeof(LostshardSessionBridge))]
+    [DisallowMultipleComponent]
     public sealed class LostshardGameplay : MonoBehaviour
     {
         [SerializeField] private Transform player;
-        private LostshardSessionBridge bridge;
+        [SerializeField] private string serverHost = "127.0.0.1";
+        [SerializeField] private int serverPort = LostshardWire.DefaultPort;
+        private readonly CancellationTokenSource lifetime = new();
+        private readonly SemaphoreSlim presenceQueue = new(1, 1);
         private Guid identity;
+        private string playerName = "";
+        private bool disposed;
 
-        public event Action<string> PresenceReceived;
+        public event Action<PresenceState> PresenceReceived;
+        public event Action<PlotState> PlotStateReceived;
+        public bool IsRegistered => identity != Guid.Empty;
+        public Func<PlayerPose> ReadPlayerPose { get; set; }
 
-        public void Configure(Transform playerRoot) => player = playerRoot;
-
-        private void Awake() => bridge = GetComponent<LostshardSessionBridge>();
-
-        // Store and restore the same private identity in the calling profile for persistent progress.
-        public async Task<LostshardSessionBridge.PresenceState> RegisterAsync(Guid profileIdentity, string name)
+        public void Configure(Transform playerRoot, string host = "127.0.0.1", int port = LostshardWire.DefaultPort)
         {
-            if (identity != Guid.Empty)
-                throw new InvalidOperationException("A profile is already registered in this session.");
-            if (profileIdentity == Guid.Empty || string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("A saved profile identity and a character name are required.");
-
-            var payload = await Bridge.ExchangePresenceAsync(profileIdentity, CurrentPose(), "RegisterName", name.Trim());
-            var state = ReadPresence(payload);
-            if (state.combat.notice == "NameRegistered")
-                identity = profileIdentity;
-            PresenceReceived?.Invoke(payload);
-            return state;
+            if (string.IsNullOrWhiteSpace(host) || port is < 1 or > 65535)
+                throw new ArgumentException("Enter a valid Lostshard server and port.");
+            player = playerRoot;
+            serverHost = host;
+            serverPort = port;
         }
 
-        public async Task<LostshardSessionBridge.PresenceState> ActAsync(string intent, string argument = "")
+        public async Task<PresenceState> RegisterAsync(Guid profileIdentity, string name)
         {
-            var payload = await Bridge.ExchangePresenceAsync(RegisteredIdentity(), CurrentPose(), intent, argument);
-            var state = ReadPresence(payload);
-            PresenceReceived?.Invoke(payload);
-            return state;
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            await presenceQueue.WaitAsync(request.Token);
+            try
+            {
+                if (IsRegistered)
+                    throw new InvalidOperationException("A profile is already registered in this session.");
+                if (profileIdentity == Guid.Empty || string.IsNullOrWhiteSpace(name))
+                    throw new ArgumentException("A saved profile identity and a character name are required.");
+                var state = await PresenceClient.ExchangeAsync(serverHost, serverPort, profileIdentity, CurrentPose(),
+                    CombatIntent.RegisterName, name.Trim(), request.Token);
+                if (state.Notice == CombatNotice.NameRegistered)
+                {
+                    identity = profileIdentity;
+                    playerName = name.Trim();
+                }
+                PresenceReceived?.Invoke(state);
+                return state;
+            }
+            finally { presenceQueue.Release(); }
         }
 
-        public Task<LostshardSessionBridge.PresenceState> RefreshAsync() => ActAsync("None");
-
-        public Task<LostshardSessionBridge.PresenceState> CastAsync(string spell)
+        public async Task<PresenceState> ActAsync(CombatIntent intent, string argument = "")
         {
-            var intent = SpellNames.Resolve(spell);
-            if (intent == null)
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            await presenceQueue.WaitAsync(request.Token);
+            try
+            {
+                var state = await PresenceClient.ExchangeAsync(serverHost, serverPort, RegisteredIdentity(), CurrentPose(),
+                    intent, argument, request.Token);
+                PresenceReceived?.Invoke(state);
+                return state;
+            }
+            finally { presenceQueue.Release(); }
+        }
+
+        public Task<PresenceState> RefreshAsync() => ActAsync(CombatIntent.None);
+
+        public Task<PresenceState> CastAsync(string spell)
+        {
+            if (!Enum.TryParse<CombatIntent>(SpellNames.Resolve(spell), out var intent))
                 throw new ArgumentException($"Unknown Lostshard spell '{spell}'.", nameof(spell));
             return ActAsync(intent);
         }
 
-        public Task<LostshardSessionBridge.PresenceState> FoundClanAsync(string clanName) =>
-            ActAsync("ClanFound", clanName);
+        public Task<PresenceState> FoundClanAsync(string name) => ActAsync(CombatIntent.ClanFound, name);
 
-        public Task<string> ClaimPlotAsync() =>
-            Bridge.ChangeConstructionAsync(RegisteredIdentity(), "Claim");
+        public Task<PlotState> ReadPlotsAsync(long revision = 0) => SendPlotAsync(BuildAction.Read, default, revision);
+        public Task<PlotState> ClaimPlotAsync() => SendPlotAsync(BuildAction.Claim, default);
+        public Task<PlotState> PlaceBlockAsync(WorldBlock block) => SendPlotAsync(BuildAction.Place, block);
+        public Task<PlotState> RemoveBlockAsync(WorldBlock block) => SendPlotAsync(BuildAction.Remove, block);
 
-        public Task<string> PlaceBlockAsync(LostshardSessionBridge.Block block) =>
-            Bridge.ChangeConstructionAsync(RegisteredIdentity(), "Place", block);
+        public Task<ClanState> ReadClanAsync() => ExchangeClanAsync(ClanSocialAction.Read);
 
-        public Task<string> ReadClanAsync(string alias) =>
-            Bridge.ExchangeClanAsync(RegisteredIdentity(), "Read", alias);
+        public Task<ClanState> ExchangeClanAsync(ClanSocialAction action, string text = "", Guid target = default) =>
+            ClanClient.ExchangeAsync(serverHost, serverPort, RegisteredIdentity(), action, playerName, text, target, lifetime.Token);
 
-        private LostshardSessionBridge Bridge => bridge != null ? bridge : GetComponent<LostshardSessionBridge>();
+        public Task<ChestState> ChestAsync(WorldBlock block, ChestAction action = ChestAction.Read,
+            ChestItem item = ChestItem.Timber, byte quantity = 1) =>
+            ChestClient.ExchangeAsync(serverHost, serverPort, RegisteredIdentity(), block, action, item, quantity, lifetime.Token);
 
-        private Guid RegisteredIdentity() => identity != Guid.Empty ? identity :
+        private async Task<PlotState> SendPlotAsync(BuildAction action, WorldBlock block, long revision = 0)
+        {
+            var state = await PlotClient.ExchangeAsync(serverHost, serverPort, action, block, revision,
+                action == BuildAction.Read ? identity : RegisteredIdentity(), lifetime.Token);
+            PlotStateReceived?.Invoke(state);
+            return state;
+        }
+
+        private Guid RegisteredIdentity() => IsRegistered ? identity :
             throw new InvalidOperationException("Register a character before sending actions.");
 
-        private LostshardSessionBridge.Pose CurrentPose() => LostshardSessionBridge.Pose.FromTransform(
-            player != null ? player : throw new InvalidOperationException("Assign the player root before connecting."));
+        private PlayerPose CurrentPose() => ReadPlayerPose != null ? ReadPlayerPose() : PlayerPose.FromTransform(
+            player != null ? player : throw new InvalidOperationException("Assign the Unity player root before connecting."));
 
-        private static LostshardSessionBridge.PresenceState ReadPresence(string payload)
+        private void OnDestroy()
         {
-            var state = JsonUtility.FromJson<LostshardSessionBridge.PresenceState>(payload);
-            if (state?.combat == null)
-                throw new InvalidOperationException("The server response did not contain a player state.");
-            return state;
+            if (disposed)
+                return;
+            disposed = true;
+            lifetime.Cancel();
+            lifetime.Dispose();
         }
     }
 }

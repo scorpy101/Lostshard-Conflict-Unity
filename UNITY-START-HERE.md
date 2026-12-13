@@ -37,7 +37,7 @@ The standalone projects target .NET 10. Keep their project folders beside the Un
 4. Connect the Unity client to a fresh local server save. Make one trip playable before scaling up. Leave Order, fight a Briarback, pick up its loot, collect the reward and buy a shelter bundle. Then bring in claims, inventory, magic and the rest of the world.
 5. Keep editable art, lighting, and prefab changes in the Unity folder. Commit the scene, imported assets, and their .meta files together after a successful edit.
 
-For a later server connection test, run the copied server from the repository root with an explicit fresh save. WorldDev does not automatically connect. The [gameplay integration guide](UNITY-INTEGRATION.md) explains how to publish and call the local bridge.
+For a later server connection test, run the copied server from the repository root with an explicit fresh save. WorldDev does not automatically connect. The [gameplay integration guide](UNITY-INTEGRATION.md) explains how to configure the direct Unity connection, then wire gameplay and inventory.
 
 ```powershell
 .\Start-Server.cmd --save ".\UnityPrototypeWorld.json" --generate-world --world-seed 317

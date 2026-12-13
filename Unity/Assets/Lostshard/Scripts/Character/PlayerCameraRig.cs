@@ -14,6 +14,8 @@ namespace Lostshard.UnityGame
         private float pitch;
         private int mode;
 
+        public float AimPitch => -pitch * Mathf.Deg2Rad;
+
         public void Configure(Transform target, CharacterController controller, Renderer avatar)
         {
             player = target;
