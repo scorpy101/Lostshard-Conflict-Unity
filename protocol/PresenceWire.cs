@@ -48,7 +48,7 @@ public enum CombatIntent : byte { None, ToggleSparring, Sword, Firebolt, Dodge, 
     CraftBow, CraftArrows, ShootBow, LowerArchery, CraftFishingRod, Fish, CookFish, EatFish, TameAnimal, ReleaseCompanion, DropItem,
     VendorListGoods, VendorWithdrawGoods, VendorBuyGoods, Track, Salvage,
     Gate1, Gate2, Gate3, LearnGate, UseGate, AcceptBriarbackContract, TurnInBriarbackContract, BuyBuilderBundle,
-    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic, BuyFirstShelter }
+    BuyStoneBundle, BuyGlassBundle, RecoverRuinRelic, BuyFirstShelter, UsePublicCrossing }
 public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, Hit, Interrupted, Down, NoResources, Dodge, Guarded, Atoned, ShrineRequired, AtonementWait, Marked, MarkMissing, MarkBlocked, RecallCasting,
     Recalled, RecallInterrupted, RecallCooldown, NeedRuneDust, NeedMana, Cleansed,
     CleanseRequiresOwner, CleanseNoMarks, CleanseNeedGold, TravelSaveFailed, VendorStocked, VendorStockReturned, VendorPriceSet, VendorBought,
@@ -67,7 +67,7 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     GateCooldown, GateBlocked, GateTraversed, GateMissing, ContractAccepted, ContractReady, ContractPaid,
     ContractAlreadyActive, ContractNeedsLoot, BuilderBundleBought, NeedCarriedGold,
     RuinRelicRecovered, RuinRelicUnreachable, RuinRelicGuarded, RuinRelicAlreadyRecovered,
-    FirstShelterBought, FirstShelterAlreadyBought }
+    FirstShelterBought, FirstShelterAlreadyBought, PublicCrossingUsed, PublicCrossingMissing, PublicCrossingBlocked }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
     OutdoorStatus Outdoors = default, string SkillReply = "");

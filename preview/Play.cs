@@ -188,6 +188,11 @@ internal sealed partial class Preview
                     QueueCombat(CombatIntent.UseGate);
                     break;
                 }
+                if (PublicCrossing.At(HallPosition()).HasValue)
+                {
+                    QueueCombat(CombatIntent.UsePublicCrossing);
+                    break;
+                }
                 if (UseAimedDoor() || UseAimedChest())
                     break;
                 if (CanOfferBerries())
@@ -503,6 +508,7 @@ internal sealed partial class Preview
         DrawSpellLight();
         DrawScreechPulse();
         DrawTravelGate();
+        DrawPublicCrossing();
         UpdateTownLighting();
         RefreshWorldHud();
         UpdateBuildingTarget();

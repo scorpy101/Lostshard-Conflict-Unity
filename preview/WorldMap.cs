@@ -74,17 +74,11 @@ internal sealed partial class Preview
         var canvas = new Canvas { Width = MapWidth, Height = MapHeight, ClipToBounds = true };
         canvas.Children.Add(new Image { Width = MapWidth, Height = MapHeight, Source = atlasMaps[mapRegion].Value });
         if (mapRegion == AtlasRegion.World)
+        {
+            PaintTrail(wilderness.Trails.OverlandCrossing, "#F2CE92", 3);
             foreach (var trail in wilderness.Trails.Routes)
-            {
-                var line = new Polyline
-                {
-                    Stroke = Brush("#D9BC8F"), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
-                    IsHitTestVisible = false
-                };
-                foreach (var point in trail.Points)
-                    line.Points.Add(MapPoint(mapRegion, point.X, point.Z));
-                canvas.Children.Add(line);
-            }
+                PaintTrail(trail.Points, "#D9BC8F", 2);
+        }
         layout.Children.Add(new Viewbox { MaxHeight = MapHeight, Stretch = Stretch.Uniform, Child = canvas });
         panel.Children.Add(layout);
         foreach (var (place, index) in AtlasLandmarks(mapRegion).Select((landmark, index) => (landmark, index + 1)))
@@ -149,6 +143,18 @@ internal sealed partial class Preview
             DrawWorldMap();
         }
 
+        void PaintTrail(ReadOnlySpan<TrailPoint> points, string color, double width)
+        {
+            var line = new Polyline
+            {
+                Stroke = Brush(color), StrokeThickness = width, StrokeLineJoin = PenLineJoin.Round,
+                IsHitTestVisible = false
+            };
+            foreach (var point in points)
+                line.Points.Add(MapPoint(mapRegion, point.X, point.Z));
+            canvas.Children.Add(line);
+        }
+
         void AddPin(FrameworkElement pin, Point at, double halfSize)
         {
             Canvas.SetLeft(pin, at.X - halfSize);
@@ -187,6 +193,7 @@ internal sealed partial class Preview
             yield return new MapLandmark("Welcome Hall", WorldSites.BlueX, WorldSites.BlueZ, town);
             yield return new MapLandmark("Order Bank", TownBanks.Order.X, TownBanks.Order.Z, gold);
             yield return new MapLandmark("Market", OrderVendors.ReagentHall.X, OrderVendors.ReagentHall.Z, gold);
+            yield return FromPoint("Public crossing to Chaos", PublicCrossing.Order.Arch, "#C6BCE2");
             yield break;
         }
         if (region == AtlasRegion.Chaos)
@@ -198,11 +205,13 @@ internal sealed partial class Preview
             yield return new MapLandmark("Cake Tree", ChaosRelics.CakeTreeX, ChaosRelics.CakeTreeZ, gold, true);
             yield return FromPoint("Bunt’s forge", ChaosHall.Smith, gold, true);
             yield return FromPoint("Marvin’s shop", ChaosHall.MagicShop, gold, true);
+            yield return FromPoint("Public crossing to Order", PublicCrossing.Chaos.Arch, "#C6BCE2", true);
             yield break;
         }
         yield return FromPoint("Order", WorldSites.BlueSpawn, town);
         yield return FromPoint("Skull Gate", ChaosCavern.Skull.Surface, chaos);
         yield return FromPoint("Back Passage", ChaosCavern.Back.Surface, chaos);
+        yield return FromPoint("Public crossing to Chaos", PublicCrossing.Order.Arch, "#C6BCE2");
         yield return new MapLandmark("Clan hill", ClanRules.HillX, ClanRules.HillZ, gold);
         yield return new MapLandmark("Willowbank", SurvivalRules.WorkbenchX, SurvivalRules.WorkbenchZ, town);
         foreach (var ruin in wilderness.Ruins.ToArray())

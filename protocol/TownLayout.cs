@@ -160,7 +160,8 @@ public static class TownLayout
     public static bool SolidStructure(double x, double y, double z, double margin = 0)
     {
         if (z > 0 && (OrderWelcomeHall.Solid(x, y, z, margin) || OrderVendors.Solid(x, y, z, margin)) ||
-            ChaosStairs.Solid(x, y, z, margin) || WillowbankCabin.Solid(x, y, z, margin) || (z > 0 && TownGates.Solid(x, y, z, margin)) || TownBanks.Solid(x, y, z, margin))
+            ChaosStairs.Solid(x, y, z, margin) || WillowbankCabin.Solid(x, y, z, margin) ||
+            PublicCrossing.Solid(x, y, z, margin) || (z > 0 && TownGates.Solid(x, y, z, margin)) || TownBanks.Solid(x, y, z, margin))
             return true;
         if (!Reserved(x, z, margin + 1))
             return false;

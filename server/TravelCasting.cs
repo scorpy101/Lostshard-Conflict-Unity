@@ -130,6 +130,26 @@ internal sealed partial class PresenceRoster
         }
     }
 
+    private void UsePublicCrossing(Fighter fighter, long now)
+    {
+        var origin = Location(fighter.Pose);
+        if (PublicCrossing.At(origin) is not { } crossing || (fighter.Pose.Flags & PlayerPose.Airborne) != 0)
+        {
+            fighter.Notice = CombatNotice.PublicCrossingMissing;
+            return;
+        }
+        var destination = crossing.Underground ? PublicCrossing.Order.Arrival : PublicCrossing.Chaos.Arrival;
+        if (!construction.ValidOperatorDestination(destination))
+        {
+            fighter.Notice = CombatNotice.PublicCrossingBlocked;
+            return;
+        }
+        fighter.Relocation = destination;
+        fighter.Pose = fighter.Pose with { X = destination.X, Y = destination.Y, Z = destination.Z };
+        fighter.ReadyAt = now + 950;
+        fighter.Notice = CombatNotice.PublicCrossingUsed;
+    }
+
     private static TravelPoint Location(PlayerPose pose) => new(pose.X, pose.Y, pose.Z);
     private static Vector3 ToVector(TravelPoint point) => new(point.X, point.Y, point.Z);
 

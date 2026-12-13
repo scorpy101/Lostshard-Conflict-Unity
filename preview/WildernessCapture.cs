@@ -61,11 +61,11 @@ internal sealed partial class Preview
                     var snapshot = index == 0 ? reopened : secondSnapshot;
                     BeginWorld(index == 0 ? first.Target : second.Target, snapshot, interactive: false);
                     starterGuideEnabled = false;
-                    WalkTrail(wilderness.Trails.Routes[0]);
+                    WalkCaptureTrail(wilderness.Trails.Routes[0].Points);
                     var (entryX, entryZ) = ruin.LocalToWorld(0, 3.65);
                     var (insideX, insideZ) = ruin.LocalToWorld(0, 0.45);
                     var (archX, archZ) = ruin.LocalToWorld(0, (WildernessRuin.ArchNear + WildernessRuin.ArchFar) / 2);
-                    WalkTrail(new WildernessTrail(ruin.Id, [new(entryX, entryZ), new(insideX, insideZ)]));
+                    WalkCaptureTrail([new(entryX, entryZ), new(insideX, insideZ)]);
                     if (NaturalSolid(archX, ruin.Ground + 1.50, archZ) ||
                         !NaturalSolid(archX, ruin.Ground + WildernessRuin.ArchSpring + WildernessRuin.ArchInner + 0.15, archZ))
                         throw new InvalidOperationException("The ruin arch had blocked clearance or missing overhead collision.");
@@ -128,28 +128,6 @@ internal sealed partial class Preview
             }
         }
 
-        void WalkTrail(WildernessTrail trail)
-        {
-            var points = trail.Points;
-            position = GroundPoint(points[0].X, points[0].Z);
-            grounded = true;
-            verticalSpeed = 0;
-            foreach (var point in points[1..])
-            {
-                for (var tick = 0; tick < 190; tick++)
-                {
-                    var dx = point.X - position.X;
-                    var dz = point.Z - position.Z;
-                    if (dx * dx + dz * dz <= 0.09 * 0.09)
-                        break;
-                    yaw = Math.Atan2(dx, dz);
-                    Step(1, 0, 3.7, 0.015);
-                }
-                if (Math.Abs(point.X - position.X) + Math.Abs(point.Z - position.Z) > 0.3)
-                    throw new InvalidOperationException($"The player could not walk to a trail point at {point} from {position}.");
-            }
-        }
-
         void VerifyRelic(IsolatedPlaytestHost host, WildernessRuin ruin)
         {
             var exterior = position;
@@ -198,6 +176,28 @@ internal sealed partial class Preview
                 reopened.Hunt.RecoveredRelics != rewarded.Hunt.RecoveredRelics)
                 throw new InvalidOperationException("Reopening the world lost or duplicated the ruin reward.");
             position = exterior;
+        }
+    }
+
+    private void WalkCaptureTrail(ReadOnlySpan<TrailPoint> points)
+    {
+        position = new Point3D(points[0].X, GroundAt(points[0].X, points[0].Z), points[0].Z);
+        grounded = true;
+        verticalSpeed = 0;
+        lastFooting = position;
+        foreach (var point in points[1..])
+        {
+            for (var tick = 0; tick < 190; tick++)
+            {
+                var dx = point.X - position.X;
+                var dz = point.Z - position.Z;
+                if (dx * dx + dz * dz <= 0.09 * 0.09)
+                    break;
+                yaw = Math.Atan2(dx, dz);
+                Step(1, 0, 3.7, 0.015);
+            }
+            if (Math.Abs(point.X - position.X) + Math.Abs(point.Z - position.Z) > 0.3)
+                throw new InvalidOperationException($"The player could not walk to a trail point at {point} from {position}.");
         }
     }
 }

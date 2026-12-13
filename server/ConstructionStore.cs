@@ -124,7 +124,8 @@ internal sealed partial class ConstructionStore
         if (Vector3.DistanceSquared(center, CombatAim.Eye(actor)) > 6.1f * 6.1f)
             return BuildNotice.OutOfReach;
         if (plots.Any(plot => plot.Contains(block.X, block.Z) && !CanEditPlot(plot, actorId)) ||
-            WorldSites.HasPublicClaim(center.X, center.Z) || Wilderness.Reserved(center.X, center.Z))
+            WorldSites.HasPublicClaim(center.X, center.Z) || Wilderness.Reserved(center.X, center.Z) ||
+            action == BuildAction.Place && PublicCrossing.Reserved(center.X, center.Z))
             return BuildNotice.Protected;
         var key = (block.X, block.Y, block.Z);
         var existed = blocks.TryGetValue(key, out var old);

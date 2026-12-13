@@ -334,6 +334,9 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             case CombatIntent.UseChaosStair when fighter.CastAt == 0:
                 UseChaosStair(fighter, now);
                 break;
+            case CombatIntent.UsePublicCrossing when fighter.CastAt == 0:
+                UsePublicCrossing(fighter, now);
+                break;
             case CombatIntent.LearnLight when fighter.CastAt == 0:
                 fighter.Notice = construction.LearnLight(fighter.PublicId);
                 break;

@@ -38,7 +38,7 @@ public static class WorldSites
     public static bool PlotSiteReserved(int cellX, int cellZ, double playerX, double playerZ, WildernessLayout wilderness)
     {
         var (x, z) = PlotCenter(cellX, cellZ);
-        return !ValidPlotCenter(cellX, cellZ) || TownLayout.Reserved(x, z, PlotMargin) ||
+        return !ValidPlotCenter(cellX, cellZ) || TownLayout.Reserved(x, z, PlotMargin) || PublicCrossing.Reserved(x, z, PlotMargin) ||
             wilderness.Reserved(x, z, PlotMargin) ||
             Within((float)playerX, (float)playerZ, ClanRules.HillX, ClanRules.HillZ, 10.5f);
     }

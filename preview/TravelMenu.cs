@@ -16,6 +16,7 @@ internal sealed partial class Preview
         travelMenu = spellbookPage = false;
         travelStatus = default;
         DrawTravelGate();
+        publicCrossingVisual.Children.Clear();
     }
 
     private void ToggleTravelMenu()
@@ -115,7 +116,11 @@ internal sealed partial class Preview
 
     private void FaceChaosPassage(TravelPoint point)
     {
-        if (point == ChaosCavern.Back.Cavern || point == ChaosCavern.Back.Surface)
+        if (point == PublicCrossing.Order.Arrival)
+            yaw = Math.PI / 2;
+        else if (point == PublicCrossing.Chaos.Arrival)
+            yaw = -Math.PI / 2;
+        else if (point == ChaosCavern.Back.Cavern || point == ChaosCavern.Back.Surface)
             yaw = point.Y < 0 ? -Math.PI / 2 : Math.PI / 2;
         else if (point == ChaosCavern.Skull.Cavern || point == ChaosCavern.Skull.Surface)
             yaw = point.Y < 0 ? Math.PI : 0;

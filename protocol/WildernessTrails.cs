@@ -17,15 +17,20 @@ public sealed class WildernessTrails
     private static readonly (int X, int Z)[] Directions =
         [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)];
 
+    private static readonly Lazy<TrailPoint[]> overland = new(MakeOverlandCrossing);
     private readonly WildernessTrail[] trails;
     private readonly HashSet<(int X, int Z)> paintedCells = [];
     public ReadOnlySpan<WildernessTrail> Routes => trails;
+    public ReadOnlySpan<TrailPoint> OverlandCrossing => overland.Value;
     public bool Covers(int x, int z) => paintedCells.Contains((x, z));
 
     internal WildernessTrails(WildernessRuin[] ruins)
     {
         var built = new List<WildernessTrail>();
         var edges = new Dictionary<((int X, int Z) A, (int X, int Z) B), double>();
+        var mainRoad = OverlandCrossing;
+        for (var i = 1; i < mainRoad.Length; i++)
+            MarkTrail(mainRoad[i - 1], mainRoad[i]);
         foreach (var ruin in ruins)
         {
             var (x, z) = ruin.LocalToWorld(0, 3.65);
@@ -39,6 +44,19 @@ public sealed class WildernessTrails
                 MarkTrail(route[i - 1], route[i]);
         }
         trails = built.ToArray();
+    }
+
+    private static TrailPoint[] MakeOverlandCrossing()
+    {
+        var source = PublicCrossing.Order.Arrival;
+        var origin = new TrailPoint(source.X, source.Z);
+        var destination = ChaosCavern.Skull.Surface;
+        var edges = new Dictionary<((int X, int Z) A, (int X, int Z) B), double>();
+        var path = FindRoute(origin, new TrailPoint(destination.X, destination.Z), edges);
+        if (path.Length >= 2)
+            return path;
+        destination = ChaosCavern.Back.Surface;
+        return FindRoute(origin, new TrailPoint(destination.X, destination.Z), edges);
     }
 
     private static TrailPoint Anchor(WildernessRuin ruin)

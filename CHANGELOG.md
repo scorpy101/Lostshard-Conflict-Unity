@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_04-53-30.631
+
+- `+` The world map and terrain show an overland route from the Willowbank approach to a Chaos entrance. [HUB-07] [WORLD-04]
+
+## Playtest-2026-12-13_04-50-53.525
+
+- `+` A lit public crossing links the Willowbank road approach and Chaos. The map marks both stone portals. The Order landing is exposed to guard calls, and players can still use the town roads and Chaos exits. [HUB-07] [LAW-02] [ART-11]
+
 ## Playtest-2026-12-13_04-44-36.729
 
 - `~` Terrain edits reuse the blended chunk materials, including along chunk borders. [WORLD-05] [ART-07]

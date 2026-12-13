@@ -11,14 +11,17 @@ internal sealed class ConflictPortalArt
     private readonly RadialGradientBrush haze = new();
     internal ModelVisual3D Visual { get; }
 
-    internal ConflictPortalArt(ConflictWorld world, ConflictSite site)
+    internal ConflictPortalArt(ConflictWorld world, ConflictSite site) : this(
+        new Point3D(site.X, world.Height(site.X, site.Z) + 1.57, site.Z),
+        site.Kind == ConflictSiteKind.Portal ? Color.FromRgb(139, 129, 232) : Color.FromRgb(126, 199, 216))
     {
-        var color = site.Kind == ConflictSiteKind.Portal ? Color.FromRgb(139, 129, 232) : Color.FromRgb(126, 199, 216);
+    }
+
+    internal ConflictPortalArt(Point3D center, Color color)
+    {
         haze.GradientStops.Add(new GradientStop(Color.FromArgb(178, color.R, color.G, color.B), 0.01));
         haze.GradientStops.Add(new GradientStop(Color.FromArgb(112, color.R, color.G, color.B), 0.62));
         haze.GradientStops.Add(new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1.0));
-        var y = world.Height(site.X, site.Z) + 1.57;
-        var center = new Point3D(site.X, y, site.Z);
         var model = new Model3DGroup
         {
             Children =

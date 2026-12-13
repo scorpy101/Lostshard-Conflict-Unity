@@ -42,14 +42,14 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [HUB-04] Audit Chaos's connected cavern, both exits, skull stair, vendors, banker, forge, shrine and cake tree. Test all support and collision transitions on foot and after teleport.
 - [ ] [HUB-05] Dress the authored Chaos approach with detailed cliff strata, conifer forest, lighting transitions, rocks, and strong navigation cues.
 - [ ] [HUB-06] Add and test the seeded world's small remote settlements and distinct ruin and hunt types. Place landmarks around reliable paths and trade routes.
-- [ ] [HUB-07] Add a public shortcut portal with safe arrival points, a predictable guard risk, and a viable long route around it.
+- [x] [HUB-07] The public crossing links the Willowbank approach and Chaos in both directions. The playtest verified protected landings, the warning and guard call on a wanted arrival, and an overland walk to a Chaos entrance.
 
 ## World generation and performance
 
 - [x] [WORLD-01] Persist and transmit the world seed and generator version. Two seeds produce different ruin and wildlife layouts. Old saves reopen.
 - [x] [WORLD-02] Connect seeded ruins to existing roads with map-visible trails. Run physical traversal checks on contrasting seeds.
 - [ ] [WORLD-03] Generate large bounded geography per seed, including biome, river, ridge, and elevation planning. Keep authored hub footprints and exits intact.
-- [ ] [WORLD-04] Generate reliable road crossings, bridges, wilderness alternatives, remote village placement and varied premium reward locations. Validate route connectivity across a representative seed batch.
+- [ ] [WORLD-04] Generate reliable road crossings, bridges, wilderness alternatives, remote village placement and varied premium reward locations. The shared overland route from Willowbank reaches a Chaos entrance on foot. Validate the broader route network across a representative seed batch.
 - [ ] [WORLD-05] Keep chunk edges seamless for terrain height, rendering, collision, excavation and player construction. Blended ground samples match along tested north and west chunk edges, and the excavation regression passed. Cover the full corner edit and same-world reload matrix.
 - [ ] [WORLD-06] Stream and prefetch critical near terrain first, with cheaper midrange and horizon detail. Cancel stale work and cap frame uploads.
 - [ ] [WORLD-07] Persist original and new world edits, claims, deposits, NPC stocks and drops across restart and migration. Verify older saves load on a matching new build.

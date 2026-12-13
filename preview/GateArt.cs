@@ -27,7 +27,13 @@ internal sealed partial class Preview
 
     private void DrawTravelGate()
     {
-        gateHint.Visibility = playing && !inventoryOpen && !paused && !commandOpen && !settingsOpen && GateWithinReach
+        var crossing = PublicCrossing.At(HallPosition());
+        gateHint.Text = GateWithinReach ? "E  ·  Enter Gate" :
+            crossing is { } publicGate
+                ? $"E  ·  Cross to {publicGate.Destination}" + (publicGate.Underground ? "   •   Guard calls possible on arrival" : "")
+                : "";
+        gateHint.Visibility = playing && networked && !inventoryOpen && !paused && !commandOpen && !settingsOpen &&
+            (GateWithinReach || crossing.HasValue)
             ? Visibility.Visible : Visibility.Collapsed;
         if (!playing || travelStatus.Gate is not { } gate)
         {

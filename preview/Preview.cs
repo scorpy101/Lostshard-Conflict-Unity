@@ -129,6 +129,11 @@ internal sealed partial class Preview : Window
             preview.CaptureChaosHall(chaosHallDirectory);
             return;
         }
+        if (args is ["--capture-crossing", var crossingDirectory])
+        {
+            preview.CapturePublicCrossing(crossingDirectory);
+            return;
+        }
         if (args is ["--capture-dig", var diggingDirectory])
         {
             preview.CaptureDigging(diggingDirectory);
@@ -234,6 +239,7 @@ internal sealed partial class Preview : Window
         viewport.Children.Add(spellLight);
         viewport.Children.Add(screechPulse);
         viewport.Children.Add(gateVisual);
+        viewport.Children.Add(publicCrossingVisual);
 
         sidebar = new Border
         {

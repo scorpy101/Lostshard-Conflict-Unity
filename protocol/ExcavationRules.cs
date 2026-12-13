@@ -38,7 +38,7 @@ public static class ExcavationRules
         var z = (float)((cell.Z + 0.5) * TerrainCell.Size);
         return WorldSites.Within(x, z, ClanRules.HillX, ClanRules.HillZ, 3.25f) || TownLayout.Reserved(x, z) || ChaosCavern.Contains(x, z) || WorldSites.Within(x, z, WorldSites.BlueX, WorldSites.BlueZ, 7.5f) ||
             WorldSites.Within(x, z, WorldSites.OutlawX, WorldSites.OutlawZ, 7.5f) ||
-            WorldSites.Within(x, z, 6.5f, 3, 4.4f) ||
+            WorldSites.Within(x, z, 6.5f, 3, 4.4f) || PublicCrossing.Reserved(x, z) ||
             Math.Abs(z - WorldTerrain.River(x)) <= 2.9;
     }
 }
