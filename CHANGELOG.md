@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-50-36.483
+
+- `+` Steep cliffs around the Skull Gate show weathered stone beds and dark grooves. Ground texture tests now cover the adjoining Chaos ridge chunks as well as the meadows. [ART-07] [HUB-05]
+
 ## Playtest-2026-12-13_14-46-43.442
 
 - `~` The Moon Jump playtest shows the jump height from a clear meadow viewpoint. [MAGIC-02]

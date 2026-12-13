@@ -66,6 +66,18 @@ internal sealed partial class Preview
         var slope = Math.Sqrt(across * across + along * along) / (sample * 2);
         var stone = Blend(Color.FromRgb(140, 127, 106), Color.FromRgb(108, 104, 120),
             Math.Max(GroundFade(0.48, 1.12, slope), GroundFade(0.42, 0.93, ash)));
+        if (ash > 0.28 && slope > 0.62)
+        {
+            var exposure = GroundFade(0.28, 0.72, ash) * GroundFade(0.62, 1.50, slope);
+            var height = TerrainHeight(x, z);
+            var bedding = height * 0.93 + x * 0.13 - z * 0.075 +
+                0.22 * Math.Sin(x * 0.49 + z * 0.27);
+            var layer = Math.Sin(bedding * Math.Tau);
+            var shelf = GroundFade(0.08, 0.78, layer);
+            var groove = 1 - GroundFade(-0.96, -0.40, layer);
+            stone = Blend(stone, Color.FromRgb(160, 153, 161), shelf * exposure * 0.68);
+            stone = Blend(stone, Color.FromRgb(66, 59, 77), groove * exposure * 0.63);
+        }
         var ground = Blend(grass, stone, Math.Max(GroundFade(0.58, 1.22, slope) * 0.84, GroundFade(0.42, 0.90, ash)));
         var edge = 0.12 * Math.Sin(x * 2.7 + z * 3.8) + 0.07 * Math.Cos(x * 5.3 - z * 2.9);
         var riverDistance = Math.Abs(z - WorldTerrain.River(x));
@@ -117,11 +129,19 @@ internal sealed partial class Preview
     {
         const int cells = (int)(ChunkSize / TerrainCell.Size);
         const int last = GroundTextureSize - 1;
-        var center = Tile(0, 0);
-        var west = Tile(-1, 0);
-        var north = Tile(0, 1);
-        AssertEdge(west, new Int32Rect(last, 0, 1, GroundTextureSize), center, new Int32Rect(0, 0, 1, GroundTextureSize));
-        AssertEdge(center, new Int32Rect(0, last, GroundTextureSize, 1), north, new Int32Rect(0, 0, GroundTextureSize, 1));
+        CompareEastWest(Tile(-1, 0), Tile(0, 0));
+        CompareNorthSouth(Tile(0, 0), Tile(0, 1));
+        var chaosRidge = Tile(1, -2);
+        CompareEastWest(Tile(0, -2), chaosRidge);
+        CompareNorthSouth(Tile(1, -3), chaosRidge);
+
+        static void CompareEastWest(BitmapSource west, BitmapSource east) =>
+            AssertEdge(west, new Int32Rect(last, 0, 1, GroundTextureSize),
+                east, new Int32Rect(0, 0, 1, GroundTextureSize));
+
+        static void CompareNorthSouth(BitmapSource south, BitmapSource north) =>
+            AssertEdge(south, new Int32Rect(0, last, GroundTextureSize, 1),
+                north, new Int32Rect(0, 0, GroundTextureSize, 1));
 
         BitmapSource Tile(int x, int z)
         {
