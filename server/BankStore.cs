@@ -44,6 +44,23 @@ internal sealed partial class ConstructionStore
         }
     }
 
+    public LootPileState[] ReadVisibleLoot(TravelPoint location)
+    {
+        lock (gate)
+        {
+            var now = DateTimeOffset.UtcNow;
+            return purses.Values
+                .Where(bag => bag.ExpiresAt is null || bag.ExpiresAt > now)
+                .Select(bag => (Bag: bag, Distance: DistanceSquared(location, bag.Position)))
+                .Where(candidate => candidate.Distance <= 18 * 18)
+                .OrderBy(candidate => candidate.Distance)
+                .Take(PresenceWire.MaxLootPiles)
+                .Select(candidate => new LootPileState(candidate.Bag.Id, candidate.Bag.Position,
+                    candidate.Bag.Gold, candidate.Bag.Supplies?.Kinds ?? LootKind.None))
+                .ToArray();
+        }
+    }
+
     public void DropBelongings(Guid who, TravelPoint position)
     {
         lock (gate)

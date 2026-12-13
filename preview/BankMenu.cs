@@ -8,7 +8,7 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private readonly ModelVisual3D purseVisual = new();
-    private LootPileVisual? playerLoot;
+    private readonly Dictionary<Guid, (LootPileState State, LootPileVisual Loot, ModelVisual3D Visual)> playerLoot = [];
     private BankStatus bankStatus;
     private bool bankMenu;
     private string bankNotice = "";
@@ -18,8 +18,7 @@ internal sealed partial class Preview
         bankStatus = default;
         bankMenu = false;
         bankNotice = "";
-        purseVisual.Content = null;
-        playerLoot = null;
+        PresentLootPiles([]);
     }
 
     private void ToggleBank()
@@ -76,19 +75,6 @@ internal sealed partial class Preview
     private void PresentBank(BankStatus status, CombatNotice notice)
     {
         var changed = status != bankStatus;
-        if (status.Purse is not { } purse)
-        {
-            playerLoot = null;
-            purseVisual.Content = null;
-        }
-        else if (playerLoot is null || status.Purse != bankStatus.Purse ||
-            status.NearbyGold != bankStatus.NearbyGold || status.NearbyLoot != bankStatus.NearbyLoot)
-        {
-            playerLoot = new LootPileVisual(purse, status.NearbyGold, status.NearbyLoot,
-                scatter: status.Purse != bankStatus.Purse);
-            purseVisual.Content = playerLoot.Model;
-            purseVisual.Transform = Located(new Point3D(purse.X, purse.Y, purse.Z), 0);
-        }
         bankStatus = status;
         var message = notice switch
         {
@@ -105,6 +91,31 @@ internal sealed partial class Preview
             bankNotice = message;
         if (bankMenu && (changed || message.Length > 0))
             DrawBank();
+    }
+
+    private void PresentLootPiles(LootPileState[] piles)
+    {
+        foreach (var pile in piles)
+        {
+            var existing = playerLoot.TryGetValue(pile.Id, out var shown);
+            if (existing && shown.State == pile)
+                continue;
+            var point = pile.Position;
+            var loot = new LootPileVisual(point, pile.Gold, pile.Kinds, scatter: !existing);
+            var visual = shown.Visual ?? new ModelVisual3D();
+            visual.Transform = Located(new Point3D(point.X, point.Y, point.Z), 0);
+            visual.Content = loot.Model;
+            if (!existing)
+                purseVisual.Children.Add(visual);
+            playerLoot[pile.Id] = (pile, loot, visual);
+        }
+        foreach (var (id, shown) in playerLoot)
+        {
+            if (Array.Exists(piles, pile => pile.Id == id))
+                continue;
+            purseVisual.Children.Remove(shown.Visual);
+            playerLoot.Remove(id);
+        }
     }
 
     private void CaptureTownFrame(int frame)

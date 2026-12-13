@@ -107,7 +107,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             if (fighter.OperatorReply.Length == 0)
                 fighter.SkillReply = "";
             fighter.OperatorReply = "";
-            return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now), skyPhase);
+            return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now),
+                construction.ReadVisibleLoot(Location(fighter.Pose)), skyPhase);
         }
     }
 

@@ -8,6 +8,7 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private byte recoveryStartingBranches;
+    private static readonly Guid olderRecoveryPile = Guid.Parse("f1912147-c1b3-4743-9fd1-f1d2aa795632");
 
     private void CaptureRecovery(string directory)
     {
@@ -17,6 +18,10 @@ internal sealed partial class Preview
         File.WriteAllText(save, JsonSerializer.Serialize(new
         {
             Blocks = Array.Empty<WorldBlock>(), Plots = Array.Empty<LandPlot>(),
+            Purses = new[]
+            {
+                new { Id = olderRecoveryPile, Position = new TravelPoint(7.5f, (float)GroundAt(7.5, 9.5), 9.5f), Gold = 3 }
+            },
             Travel = new[]
             {
                 new { Player = PlayerIdentity.PublicId(capturePlayerId), Marks = new TravelPoint?[3],
@@ -34,8 +39,10 @@ internal sealed partial class Preview
                 {
                     host.Restart();
                     sessionServer = host.Target;
-                    if (ExchangeCaptureAction().Combat.Bank is not { NearbyLoot: LootKind.Materials, NearbyGold: 6 })
-                        throw new InvalidOperationException("The defeated player's pile did not survive restarting the server.");
+                    var restored = ExchangeCaptureAction();
+                    if (restored.Combat.Bank is not { NearbyLoot: LootKind.Materials, NearbyGold: 6 } ||
+                        restored.LootPiles.Length != 2 || !restored.LootPiles.Any(pile => pile.Id == olderRecoveryPile))
+                        throw new InvalidOperationException("Both loot piles must survive restarting the server.");
                 }
                 CaptureRecoveryFrame(frame);
             });
@@ -83,12 +90,14 @@ internal sealed partial class Preview
         var spectators = Task.Run(() => PresenceWire.ExchangeAsync(pose, server: sessionServer)).GetAwaiter().GetResult();
         SetRemotePlayers(frame < 47 ? spectators.Players : []);
         PresentTrees(spectators.Trees);
+        PresentLootPiles(spectators.LootPiles);
         if (frame == 47)
         {
             PresentSparring(spectators.Combat);
             if (bankStatus is not { Purse: { } dropped, NearbyLoot: LootKind.Materials, NearbyGold: 6 } ||
-                playerLoot is not { Model.Children.Count: 4 })
-                throw new InvalidOperationException("Open-world defeat did not drop a visible pile of the lost materials and gold.");
+                playerLoot.Count != 2 || !playerLoot.Values.Any(pile => pile.State.Position == dropped &&
+                    pile.Loot.Model.Children.Count == 4))
+                throw new InvalidOperationException("Open-world defeat did not show the new loot beside the older pile.");
             var look = new Point3D(dropped.X, dropped.Y + 0.16, dropped.Z) - CombatEye();
             yaw = Math.Atan2(look.X, look.Z);
             pitch = Math.Atan2(look.Y, Math.Sqrt(look.X * look.X + look.Z * look.Z));
@@ -98,8 +107,8 @@ internal sealed partial class Preview
             QueueCombat(CombatIntent.RecoverGold);
             ExchangeCaptureAction(CombatNotice.PurseRecovered);
             if (survivalStatus.Branches != recoveryStartingBranches + 2 || bankStatus.CarriedGold != 6 ||
-                bankStatus.Purse is not null || purseVisual.Content is not null)
-                throw new InvalidOperationException("Recovering the pile did not transfer materials and gold and clear the mesh.");
+                playerLoot.Count != 1 || !playerLoot.ContainsKey(olderRecoveryPile) || purseVisual.Children.Count != 1)
+                throw new InvalidOperationException("Recovering the new pile did not transfer its items and leave the older pile visible.");
             QueueCombat(CombatIntent.RecoverGold);
             ExchangeCaptureAction(CombatNotice.PurseMissing);
         }

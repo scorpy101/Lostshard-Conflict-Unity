@@ -77,7 +77,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [LAW-01] Verify every player starts lawful. Cover lawful self-defense, temporary criminal status, murders, persistent outlaw status, and atonement.
 - [ ] [LAW-02] Review assisted kills, witnesses, flag expiration, guard calls, and safe entry into Order with multiple connected players.
 - [ ] [LAW-03] Verify PvE and PvP attack timing, spell interruption, stamina, ranged hits and safe footing. Test first and third person.
-- [ ] [LAW-04] Show player death possessions as compact visible world piles. Keep loot gained, secured assets, private and public pickup, repeated deaths and restart consistent. Gold and materials render as a shared pile and survive a restart. Pickup and duplicate pickup were exercised. Multiple visible piles and the full loss audit remain open.
+- [ ] [LAW-04] Show player death possessions as compact visible world piles. Keep loot gained, secured assets, private and public pickup, repeated deaths and restart consistent. Nearby piles display together and survive a restart. The recovery test checks that another pile remains visible after pickup and that the recovered pile cannot be picked up again. Full inventory loss, access rules and hazardous terrain remain open.
 - [ ] [LAW-05] Check all common and rare creature drops, including scrolls and competing claimants. Verify pickup, despawn, partial capacity and no duplication.
 - [ ] [PLOT-01] Verify building on unclaimed land and on owned or entrusted plots. Include doors, locks, chests, claim boundaries and plot expansion.
 - [ ] [PLOT-02] Validate base intrusion through openings, previously placed valid marks, and invited access. Include ambushes, retrieval and mark removal.

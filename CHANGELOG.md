@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-31-32.784
+
+- `+` Nearby player loot piles display together. Recovering one removes its own model, and the smoke test checks a new death pile alongside an older saved pile before and after a restart. Multiplayer requires the matching client and server from this build. Existing saves keep their paths. [LAW-04]
+
 ## Playtest-2026-12-13_09-28-05.864
 
 - `~` Rivers now show softer silt-colored edges, moving shallows, and wave-shaped highlights. The visual surface stays aligned with the swim level, with matching shoreline and wave normals across chunk edges. [ART-10]

@@ -203,6 +203,7 @@ internal sealed partial class Preview
         if (expected != CombatNotice.None && update.Combat.Notice != expected)
             throw new InvalidOperationException($"{intent}: expected {expected}, received {update.Combat.Notice}.");
         PresentTrees(update.Trees);
+        PresentLootPiles(update.LootPiles);
         PresentSparring(update.Combat);
         return update;
     }

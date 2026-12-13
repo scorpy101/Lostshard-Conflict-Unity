@@ -338,7 +338,8 @@ internal sealed partial class Preview
 
     private void DrawSparring(double dt)
     {
-        playerLoot?.Update(dt);
+        foreach (var pile in playerLoot.Values)
+            pile.Loot.Update(dt);
         DrawFlyingArrow(dt);
         sparringSwing = Math.Max(0, sparringSwing - dt);
         harvestSwing = Math.Max(0, harvestSwing - dt);

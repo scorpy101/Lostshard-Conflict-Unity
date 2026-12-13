@@ -92,23 +92,27 @@ public enum LootKind : byte
 
 public readonly record struct BankStatus(bool AtBank, int CarriedGold, int NearbyGold, TravelPoint? Purse,
     bool NearbySupplies = false, LootKind NearbyLoot = LootKind.None);
+public readonly record struct LootPileState(Guid Id, TravelPoint Position, int Gold, LootKind Kinds);
 public sealed record PresenceUpdate(PlayerPose[] Players, CombatStatus Combat, CreaturePose[] Creatures, TreeState[] Trees,
-    byte SkyPhase = Daylight.Noon);
+    LootPileState[] LootPiles, byte SkyPhase = Daylight.Noon);
 
 public static class PresenceWire
 {
     public const byte Command = 3;
     public const byte StreamCommand = 13;
     public const int MaxPlayers = 16;
+    public const int MaxLootPiles = 16;
     private const int PoseBytes = 47;
     private const int ShelfOffset = 234;
     private const int GateOffset = ShelfOffset + VendorShelf.WireSize;
     private const int GlassOffset = GateOffset + 14;
     private const int RelicsOffset = GlassOffset + 1;
-    private const int HeaderBytes = RelicsOffset + 1;
+    private const int LootCountOffset = RelicsOffset + 1;
+    private const int HeaderBytes = LootCountOffset + 1;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
+    private const int LootPileBytes = 33;
 
     public static async Task<PresenceUpdate> ExchangeAsync(PlayerPose pose, CombatIntent intent = CombatIntent.None, string text = "", ServerTarget? server = null)
     {
@@ -164,9 +168,12 @@ public static class PresenceWire
         var treeCount = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(196));
         if (treeCount > ForestRules.TreeCapacity)
             throw new IOException("Invalid tree state count.");
+        var lootCount = header[LootCountOffset];
+        if (lootCount > MaxLootPiles)
+            throw new IOException("Invalid loot pile count.");
         var replySize = header[199] >> 7;
         var payload = new byte[header[0] * PoseBytes + creatureCount * CreatureBytes + treeCount * TreeBytes +
-            (replySize != 0 ? CommandBytes + 1 : 0)];
+            lootCount * LootPileBytes + (replySize != 0 ? CommandBytes + 1 : 0)];
         await stream.ReadExactlyAsync(payload, token);
         var players = new PlayerPose[header[0]];
         for (var i = 0; i < players.Length; i++)
@@ -224,15 +231,19 @@ public static class PresenceWire
             var offset = treeStart + i * TreeBytes;
             trees[i] = TreeState.Decode(BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(offset)), payload[offset + 2]);
         }
+        var lootStart = treeStart + trees.Length * TreeBytes;
+        var lootPiles = new LootPileState[lootCount];
+        for (var i = 0; i < lootPiles.Length; i++)
+            lootPiles[i] = ReadLootPile(payload.AsSpan(lootStart + i * LootPileBytes, LootPileBytes));
         if (replySize != 0)
         {
-            var opStart = treeStart + trees.Length * TreeBytes;
+            var opStart = lootStart + lootPiles.Length * LootPileBytes;
             var reply = ClanRules.ReadName(payload.AsSpan(opStart + 1));
             status = (payload[opStart] & 4) != 0
                 ? status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0, SkillReply = reply }
                 : status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0, OperatorReply = reply };
         }
-        return new PresenceUpdate(players, status, creatures, trees, header[210]);
+        return new PresenceUpdate(players, status, creatures, trees, lootPiles, header[210]);
     }
 
     public static async Task<bool> ServeAsync(Stream stream, Func<PlayerPose, CombatIntent, string, PresenceUpdate?> resolve,
@@ -257,10 +268,12 @@ public static class PresenceWire
         var creatures = update.Creatures;
         var creatureStart = HeaderBytes + players.Length * PoseBytes;
         var treeStart = creatureStart + creatures.Length * CreatureBytes;
-        var opStart = treeStart + update.Trees.Length * TreeBytes;
+        var lootStart = treeStart + update.Trees.Length * TreeBytes;
+        var opStart = lootStart + update.LootPiles.Length * LootPileBytes;
         var skillReply = status.OperatorReply.Length == 0 && status.SkillReply.Length != 0;
         var hasOperatorState = status.IsOperator || status.Creative || status.OperatorReply.Length != 0 || skillReply;
         var response = new byte[opStart + (hasOperatorState ? CommandBytes + 1 : 0)];
+        response[LootCountOffset] = (byte)update.LootPiles.Length;
         response[0] = (byte)players.Length;
         response[1] = status.Health;
         response[2] = status.Mana;
@@ -392,8 +405,25 @@ public static class PresenceWire
             BinaryPrimitives.WriteUInt16LittleEndian(response.AsSpan(offset), tree.Id);
             response[offset + 2] = tree.Encode();
         }
+        for (var i = 0; i < update.LootPiles.Length; i++)
+            WriteLootPile(response.AsSpan(lootStart + i * LootPileBytes, LootPileBytes), update.LootPiles[i]);
         await stream.WriteAsync(response, token);
         return true;
+    }
+
+    private static LootPileState ReadLootPile(ReadOnlySpan<byte> data) => new(
+        new Guid(data[..16]), new TravelPoint(BinaryPrimitives.ReadSingleLittleEndian(data[16..]),
+            BinaryPrimitives.ReadSingleLittleEndian(data[20..]), BinaryPrimitives.ReadSingleLittleEndian(data[24..])),
+        BinaryPrimitives.ReadInt32LittleEndian(data[28..]), (LootKind)data[32]);
+
+    private static void WriteLootPile(Span<byte> data, LootPileState pile)
+    {
+        pile.Id.TryWriteBytes(data);
+        BinaryPrimitives.WriteSingleLittleEndian(data[16..], pile.Position.X);
+        BinaryPrimitives.WriteSingleLittleEndian(data[20..], pile.Position.Y);
+        BinaryPrimitives.WriteSingleLittleEndian(data[24..], pile.Position.Z);
+        BinaryPrimitives.WriteInt32LittleEndian(data[28..], pile.Gold);
+        data[32] = (byte)pile.Kinds;
     }
 
     private static CreaturePose ReadCreature(ReadOnlySpan<byte> data) => new(

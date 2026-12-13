@@ -59,7 +59,7 @@ internal sealed partial class Preview
     {
         if (save is null && SavedPlaytestMode)
             save = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "LostshardStandalone", $"saved-playtest-server-v{Handshake.Version}.json");
+                "LostshardStandalone", "saved-playtest-server-v52.json");
         var start = new ProcessStartInfo(ServerExecutable())
         {
             UseShellExecute = false, CreateNoWindow = true,
