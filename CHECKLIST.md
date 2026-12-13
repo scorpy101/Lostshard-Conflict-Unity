@@ -21,6 +21,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
   - The playable river has silt-colored shallows, animated bank ripples, and world-space normals for specular highlights. The swim check covers two chunk edges meeting at the same water level, both bank crossings, and the bridge deck. Waterfalls and a wider lighting review remain open.
 - [ ] [ART-11] Match the companion concept's warm Order approach and cooler Chaos approach with identifiable silhouettes in both daylight and moonlight.
 - [ ] [ART-12] Define side-by-side comparison shots from actual client gameplay. Review foreground materials, midground landmarks, skyline composition, all four species, and movement against the reference before calling visual fidelity complete.
+  - The Willowbank vista capture uses the playable terrain, cottage, crossing and player rigs at four meadow viewpoints. Continue refining the sightline, lighting, and visual match against both references.
 
 ## Species and animation
 

@@ -93,6 +93,7 @@ internal sealed partial class Preview
         blocks.Box(house.X - 0.145, lanternY - 0.05, front + 0.095, 0.29, 0.075, 0.21, iron);
         lights.Ellipsoid(lantern.X, lantern.Y, lantern.Z, 0.112, 0.125, 0.088, "#FFE0A1", 10);
         DrawWillowbankBeds(blocks, carving);
+        DressWillowbankRoadside(house, blocks);
 
         return new Model3DGroup
         {
@@ -120,6 +121,26 @@ internal sealed partial class Preview
 
             Point3D Point(double angle, double radius, double z) =>
                 new(house.X + Math.Cos(angle) * radius, spring + Math.Sin(angle) * radius * rise, z);
+        }
+    }
+
+    private static void DressWillowbankRoadside(TownBuilding house, Blocks blocks)
+    {
+        var back = house.DoorZ - house.Depth;
+        var floor = house.Floor;
+        var left = house.X - house.Width / 2;
+        const string oak = "#AB7448", darkOak = "#785034";
+        foreach (var offset in new[] { -1.08, 0.0, 1.08 })
+            blocks.Box(house.X + offset - 0.063, floor + 0.20, back - 0.12, 0.126, house.WallHeight - 0.20, 0.13, darkOak);
+        foreach (var height in new[] { 0.70, 2.58, 3.73 })
+            blocks.Box(left, floor + height, back - 0.10, house.Width, 0.13, 0.12, oak);
+        foreach (var face in new[] { left - 0.078, left + house.Width - 0.01 })
+        {
+            foreach (var height in new[] { 0.71, 3.73 })
+                blocks.Box(face, floor + height, back, 0.088, 0.15, house.Depth, oak);
+            for (var bay = 1; bay < 3; bay++)
+                blocks.Box(face, floor + 0.65, back + house.Depth * bay / 3 - 0.076,
+                    0.088, 3.1, 0.152, darkOak);
         }
     }
 

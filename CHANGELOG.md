@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-54-43.468
+
+- `~` Moved the vista cameras into a gap in the existing woodland along the meadow trail. [ART-12]
+
+## Playtest-2026-12-13_09-53-41.897
+
+- `~` The vista pass adds a wider forest-edge viewpoint and leaves space for the complete player silhouettes in the foreground. [ART-12]
+
+## Playtest-2026-12-13_09-52-29.470
+
+- `~` The reference capture now looks north from the Willowbank meadow trail at character height. [ART-12]
+
+## Playtest-2026-12-13_09-51-30.890
+
+- `+` The Willowbank approach has a weathered crossing arch with ivy and banners, and the cottage's trail-facing walls have timber framing. Added a playable vista capture with the four current species models. [ART-05] [ART-08] [ART-12]
+
 ## Playtest-2026-12-13_09-48-05.272
 
 - `~` F5 melee now starts at the shoulder, bends at the elbow, and follows through forward and down with a torso turn. The local and remote player rigs use the same strike poses. [CHAR-07]
