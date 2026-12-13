@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_04-20-52.023
+
+- `~` Willowbank has a walkable arched entrance with matching collision, a glazed attic window and a lantern over the arch. [ART-05] [ART-08]
+
 ## Playtest-2026-12-13_04-18-23.175
 
 - `+` Seeded ruins offer guarded relics on stone altars. Defeat the guardian and recover the relic for carried gold. Each character can recover each site once per world. [LOOP-05] [HUB-06]

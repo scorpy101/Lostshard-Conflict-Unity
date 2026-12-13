@@ -61,6 +61,25 @@ internal sealed partial class Preview
             blocks.Box(left + side + TownBuilding.DoorWidth, floor, front - thickness, side, height, thickness, wall);
             blocks.Box(left + side, floor + TownBuilding.DoorHeight, front - thickness,
                 TownBuilding.DoorWidth, height - TownBuilding.DoorHeight, thickness, wall);
+            if (house.ArchedEntry)
+            {
+                const int segments = 24;
+                for (var segment = 0; segment < segments; segment++)
+                {
+                    var a = -TownBuilding.DoorWidth / 2 + segment * TownBuilding.DoorWidth / segments;
+                    var b = a + TownBuilding.DoorWidth / segments;
+                    var lowA = floor + house.EntryHeight(a);
+                    var lowB = floor + house.EntryHeight(b);
+                    var top = floor + TownBuilding.DoorHeight;
+                    var outsideA = new Point3D(x + a, lowA, front);
+                    var outsideB = new Point3D(x + b, lowB, front);
+                    var insideA = outsideA - new Vector3D(0, 0, thickness);
+                    var insideB = outsideB - new Vector3D(0, 0, thickness);
+                    shapes.Quad(outsideA, outsideB, new(x + b, top, front), new(x + a, top, front), wall);
+                    shapes.Quad(insideB, insideA, new(x + a, top, front - thickness), new(x + b, top, front - thickness), wall);
+                    shapes.Quad(outsideB, outsideA, insideA, insideB, beam);
+                }
+            }
             if (house.UpperStory)
             {
                 var bottom = floor + TownBuilding.UpperRise - 0.16;

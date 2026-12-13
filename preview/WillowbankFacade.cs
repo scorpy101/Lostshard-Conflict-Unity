@@ -10,8 +10,7 @@ internal sealed partial class Preview
         get
         {
             var house = TownLayout.WillowbankCabin;
-            return new Point3D(house.X, house.Floor + TownBuilding.DoorHeight + TownBuilding.DoorWidth / 2 - 0.02,
-                house.DoorZ + 0.21);
+            return new Point3D(house.X, house.Floor + TownBuilding.DoorHeight + 0.38, house.DoorZ + 0.29);
         }
     }
 
@@ -41,7 +40,7 @@ internal sealed partial class Preview
         foreach (var side in new[] { -1, 1 })
         {
             var post = house.X + side * (opening + 0.15);
-            blocks.Box(post - 0.15, floor + 0.025, front - 0.036, 0.30, TownBuilding.DoorHeight, 0.195, oak);
+            blocks.Box(post - 0.15, floor + 0.025, front - 0.036, 0.30, TownBuilding.ArchSpring - 0.02, 0.195, oak);
             blocks.Box(post - 0.17, floor + 0.025, front + 0.005, 0.34, 0.39, 0.17, stones[1]);
 
             var window = house.X + side * 2.13;
@@ -64,9 +63,27 @@ internal sealed partial class Preview
             }
         }
 
-        Arch(floor + TownBuilding.DoorHeight, opening, opening + 0.28, front + 0.16, oak);
-        Arch(floor + TownBuilding.DoorHeight, opening + 0.22, opening + 0.29, front + 0.172, trim);
-        Arch(floor + house.WallHeight - 0.53, 1.18, 1.31, front + 0.35, oak, 0.72);
+        Arch(floor + TownBuilding.ArchSpring, opening, opening + 0.28, front + 0.16, oak);
+        Arch(floor + TownBuilding.ArchSpring, opening + 0.22, opening + 0.29, front + 0.172, trim);
+        var attic = floor + house.WallHeight + 0.22;
+        const double atticRadius = 0.94;
+        var atticFace = front + 0.352;
+        Arch(attic + 0.28, atticRadius, atticRadius + 0.13, atticFace + 0.018, oak, 0.74);
+        blocks.Box(house.X - atticRadius - 0.13, attic - 0.11, atticFace - 0.08,
+            2 * (atticRadius + 0.13), 0.13, 0.20, oak);
+        foreach (var side in new[] { -1, 1 })
+            blocks.Box(house.X + side * atticRadius - 0.055, attic, atticFace - 0.045, 0.11, 0.30, 0.10, trim);
+        for (var panel = 0; panel < 18; panel++)
+        {
+            var start = -atticRadius + panel * 2 * atticRadius / 18;
+            var end = start + 2 * atticRadius / 18;
+            double Top(double x) => attic + 0.28 + 0.74 * Math.Sqrt(Math.Max(0, atticRadius * atticRadius - x * x));
+            carving.Quad(new(house.X + start, attic, atticFace), new(house.X + end, attic, atticFace),
+                new(house.X + end, Top(end), atticFace), new(house.X + start, Top(start), atticFace),
+                panel < 9 ? "#987356" : "#AB8563");
+        }
+        blocks.Box(house.X - 0.042, attic, atticFace + 0.008, 0.084, 0.97, 0.06, trim);
+        blocks.Box(house.X - atticRadius, attic + 0.25, atticFace + 0.008, 2 * atticRadius, 0.066, 0.06, oak);
 
         var lantern = WillowbankLantern;
         var lanternY = lantern.Y - 0.12;
@@ -101,8 +118,11 @@ internal sealed partial class Preview
         if (frame == 0)
         {
             StartPlay(false);
-            var x = cabin.X - 4.2;
-            var z = cabin.DoorZ + 3.9;
+            if (cabin.Solid(cabin.X, cabin.Floor + 2.42, cabin.DoorZ - 0.08, 0) ||
+                !cabin.Solid(cabin.X + 0.66, cabin.Floor + 2.42, cabin.DoorZ - 0.08, 0))
+                throw new InvalidOperationException("The arched entry did not match the cottage collision.");
+            var x = cabin.X - 4.8;
+            var z = cabin.DoorZ + 4.5;
             position = new Point3D(x, GroundAt(x, z), z);
             var face = new Point3D(cabin.X, cabin.Floor + cabin.TotalHeight * 0.49, cabin.DoorZ) - CombatEye();
             yaw = Math.Atan2(face.X, face.Z);

@@ -3,7 +3,7 @@ namespace Lostshard.Protocol;
 public readonly record struct TownFurniture(double X, double Z, double Width, double Depth, double Height);
 public enum TownBuildingKind : byte { House, Bank, Watchtower, Workshop, Tavern }
 public readonly record struct TownBuilding(float X, float Z, float Width, float Depth,
-    TownBuildingKind Kind, bool Ashwatch, byte Roof, bool NorthFacing = false, bool UpperStory = false)
+    TownBuildingKind Kind, bool Ashwatch, byte Roof, bool NorthFacing = false, bool UpperStory = false, bool ArchedEntry = false)
 {
     public double WallHeight => UpperStory ? 5.52 : Kind switch
     {
@@ -12,6 +12,9 @@ public readonly record struct TownBuilding(float X, float Z, float Width, float 
         _ => Ashwatch ? 3.55 : 3.89
     };
     public const double Wall = 0.27, DoorWidth = 1.71, DoorHeight = 2.48;
+    public const double ArchSpring = DoorHeight - DoorWidth / 2;
+    public double EntryHeight(double offset) => ArchedEntry ? ArchSpring +
+        Math.Sqrt(Math.Max(0, DoorWidth * DoorWidth / 4 - offset * offset)) : DoorHeight;
     public double RoofRise => Kind == TownBuildingKind.Watchtower ? 1.50 :
         Ashwatch ? Math.Clamp(ChaosCavern.Roof(X, Z) - Floor - WallHeight - 0.035, 0.13, 1.65) : 1.65;
     public double TotalHeight => WallHeight + RoofRise;
@@ -54,7 +57,7 @@ public readonly record struct TownBuilding(float X, float Z, float Width, float 
         if (HasInterior && (WithinFurniture(LeftFurnishing) || WithinFurniture(RightFurnishing)))
             return true;
         return across >= Width / 2 - Wall - margin || depth <= -Depth / 2 + Wall + margin ||
-            depth >= Depth / 2 - Wall - margin && (across >= DoorWidth / 2 - margin || height >= DoorHeight);
+            depth >= Depth / 2 - Wall - margin && (across >= DoorWidth / 2 - margin || height >= EntryHeight(across + margin));
 
         bool WithinFurniture(TownFurniture furnishing) => height < furnishing.Height &&
             Math.Abs(x - furnishing.X) < furnishing.Width / 2 + margin &&
@@ -110,7 +113,7 @@ public static class TownLayout
     public const float ShrineX = WorldSites.OutlawX + 0.35f, ShrineZ = WorldSites.OutlawZ - 2.65f;
     public const float AshBenchX = 30.9f, AshBenchZ = -23.7f;
 
-    public static TownBuilding WillowbankCabin { get; } = new(6.5f, 3f, 6.85f, 6.20f, TownBuildingKind.House, false, 1);
+    public static TownBuilding WillowbankCabin { get; } = new(6.5f, 3f, 6.85f, 6.20f, TownBuildingKind.House, false, 1, ArchedEntry: true);
 
     public static TownBuilding OrderLonghouse { get; } = new(
         (float)(OrderPlan.CenterX - 45 * TownLandmarks.OrderWidth), (float)(OrderPlan.CenterZ + 25.5 * TownLandmarks.OrderDepth),
