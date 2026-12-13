@@ -109,6 +109,11 @@ internal sealed partial class Preview : Window
             preview.CaptureWilderness(wildernessDirectory);
             return;
         }
+        if (args is ["--capture-streaming", var streamingDirectory])
+        {
+            preview.CaptureTerrainStreaming(streamingDirectory);
+            return;
+        }
         if (args is ["--capture-justice", var justiceDirectory])
         {
             preview.CaptureJustice(justiceDirectory);
@@ -332,6 +337,7 @@ internal sealed partial class Preview : Window
             timer.Stop();
             networkEpoch++;
             ClosePresenceChannel();
+            CancelTerrainBuilds();
             StopSoloHost();
             CloseManagedHost();
             SaveProgress();
@@ -343,6 +349,7 @@ internal sealed partial class Preview : Window
         EndInventoryPointer(redraw: false);
         nameSight.Clear();
         playing = false;
+        CancelTerrainBuilds();
         SetWilderness(default);
         RefreshCoordinates();
         markedDestination = null;

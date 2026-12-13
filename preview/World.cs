@@ -12,20 +12,30 @@ internal sealed partial class Preview
     private readonly List<((int X, int Z) Key, Model3DGroup Mesh)> retainedTerrain = [];
 
     private const int TerrainWorkers = 2;
+    private const int TerrainAttachmentsPerUpdate = 2;
     private (int X, int Z)[] wantedTerrain = [];
-    private readonly Dictionary<(int X, int Z), (Task<Model3DGroup> Build, bool Invalidated)> preparingTerrain = [];
+    private readonly Dictionary<(int X, int Z), (Task<Model3DGroup> Build, CancellationTokenSource Lifetime)> preparingTerrain = [];
     private bool backgroundTerrainFailed;
     private bool renderingUnderworld;
 
     private bool NearChaosInterior => position.Y < -1.0 && (ChaosCavern.Contains(position.X, position.Z) || ChaosStairs.Contains(position.X, position.Z));
 
-    private void UpdateLandscape()
+    private void CancelTerrainBuilds()
     {
+        foreach (var pending in preparingTerrain.Values)
+            pending.Lifetime.Cancel();
+    }
+
+    private void UpdateLandscape(bool? streaming = null)
+    {
+        var stream = streaming ?? IsLoaded;
+        var room = stream ? TerrainAttachmentsPerUpdate : int.MaxValue;
         var center = ((int)Math.Floor(position.X / ChunkSize),
                       (int)Math.Floor(position.Z / ChunkSize));
         var underground = NearChaosInterior;
         if (center != activeChunk || underground != renderingUnderworld)
         {
+            var previousCenter = activeChunk ?? center;
             renderingUnderworld = underground;
             PresentChaosCavern();
             activeChunk = center;
@@ -37,7 +47,11 @@ internal sealed partial class Preview
                     needed.Add((x, z));
             wantedTerrain = needed.OrderBy(key => Math.Abs(key.X - center.Item1) + Math.Abs(key.Z - center.Item2)).ToArray();
 
-            foreach (var key in visibleTerrain.Keys.Where(key => !needed.Contains(key)).ToArray())
+            foreach (var (key, job) in preparingTerrain)
+                if (!wantedTerrain.Contains(key))
+                    job.Lifetime.Cancel();
+            foreach (var key in visibleTerrain.Keys.Where(key => !needed.Contains(key))
+                .OrderByDescending(key => Math.Abs(key.X - previousCenter.X) + Math.Abs(key.Z - previousCenter.Z)).ToArray())
             {
                 var mesh = visibleTerrain[key];
                 landscape.Children.Remove(mesh);
@@ -62,19 +76,25 @@ internal sealed partial class Preview
         var forestChanged = false;
         foreach (var key in preparingTerrain.Keys.ToArray())
         {
-            var (build, invalidated) = preparingTerrain[key];
+            var (build, lifetime) = preparingTerrain[key];
             if (!build.IsCompleted)
                 continue;
+            var invalidated = lifetime.IsCancellationRequested;
+            var visible = visibleTerrain.ContainsKey(key);
+            var needed = wantedTerrain.Contains(key);
+            if (build.IsCompletedSuccessfully && !invalidated && !visible && needed && room == 0)
+                continue;
             preparingTerrain.Remove(key);
-            if (!build.IsCompletedSuccessfully)
+            lifetime.Dispose();
+            if (build.IsFaulted)
             {
                 System.Diagnostics.Debug.WriteLine(build.Exception);
-                backgroundTerrainFailed = true;
+                backgroundTerrainFailed |= !invalidated;
                 continue;
             }
-            if (invalidated || visibleTerrain.ContainsKey(key))
+            if (invalidated || visible || build.IsCanceled)
                 continue;
-            if (wantedTerrain.Contains(key))
+            if (needed)
                 AttachTerrain(key, build.Result);
             else
                 RetainTerrain(key, build.Result);
@@ -85,21 +105,25 @@ internal sealed partial class Preview
             if (visibleTerrain.ContainsKey(key))
                 continue;
             var cachedIndex = retainedTerrain.FindIndex(entry => entry.Key == key);
-            if (cachedIndex >= 0)
+            if (cachedIndex >= 0 && room > 0)
             {
                 var mesh = retainedTerrain[cachedIndex].Mesh;
                 retainedTerrain.RemoveAt(cachedIndex);
                 AttachTerrain(key, mesh);
             }
-            else if (!IsLoaded || backgroundTerrainFailed || key == center || digsByChunk.ContainsKey(key))
+            else if ((!stream || backgroundTerrainFailed || digsByChunk.ContainsKey(key)) && room > 0)
             {
                 AttachTerrain(key, BuildTerrainChunk(key.X, key.Z));
             }
-            else if (preparingTerrain.Count < TerrainWorkers && !preparingTerrain.ContainsKey(key))
+            else if (stream && cachedIndex < 0 && !backgroundTerrainFailed && !digsByChunk.ContainsKey(key) &&
+                preparingTerrain.Count < TerrainWorkers && !preparingTerrain.ContainsKey(key))
             {
                 // Only untouched terrain is built here. Excavated chunks read the live world state on the UI thread.
                 var layout = wilderness;
-                preparingTerrain.Add(key, (Task.Run(() => BuildTerrainChunk(key.X, key.Z, pristine: true, layout: layout)), false));
+                var lifetime = new CancellationTokenSource();
+                var token = lifetime.Token;
+                preparingTerrain.Add(key, (Task.Run(
+                    () => BuildTerrainChunk(key.X, key.Z, pristine: true, layout: layout, token: token), token), lifetime));
             }
         }
 
@@ -111,6 +135,7 @@ internal sealed partial class Preview
         {
             visibleTerrain.Add(key, mesh);
             landscape.Children.Add(mesh);
+            room--;
             forestChanged = true;
         }
     }
@@ -122,7 +147,8 @@ internal sealed partial class Preview
             retainedTerrain.RemoveAt(0);
     }
 
-    private Model3DGroup BuildTerrainChunk(int chunkX, int chunkZ, bool pristine = false, WildernessLayout? layout = null)
+    private Model3DGroup BuildTerrainChunk(int chunkX, int chunkZ, bool pristine = false, WildernessLayout? layout = null,
+        CancellationToken token = default)
     {
         // Excavation faces use hard edges at the cut, and pristine ground shares its smooth corners.
         var model = new Shapes(shareVertices: pristine || !digsByChunk.ContainsKey((chunkX, chunkZ)));
@@ -131,6 +157,7 @@ internal sealed partial class Preview
         var startZ = chunkZ * ChunkSize;
         var terrainLayout = layout ?? wilderness;
         var trails = terrainLayout.Trails;
+        token.ThrowIfCancellationRequested();
         const double spacing = TerrainCell.Size;
         const int cells = (int)(ChunkSize / spacing);
         var grid = new Point3D[cells + 1, cells + 1];
@@ -205,12 +232,15 @@ internal sealed partial class Preview
 
         if (!pristine)
             DrawDigVoids(model, chunkX, chunkZ);
+        token.ThrowIfCancellationRequested();
         AddMeadowDetails(model, chunkX, chunkZ, pristine, trails);
         var rocks = model.Build();
         var floorMaterial = groundMaterials.GetOrAdd((terrainLayout.Generation, startX, startZ),
-            static (key, data) => MakeGroundBlend(key.X, key.Z, data.Lighting, data.Trails), (Lighting: lighting, Trails: trails));
+            static (key, data) => MakeGroundBlend(key.X, key.Z, data.Lighting, data.Trails, data.Token),
+            (Lighting: lighting, Trails: trails, Token: token));
         var floor = ground.Build(surfaceMaterial: _ => floorMaterial,
             project: point => GroundTextureCoordinate(point, startX, startZ));
+        token.ThrowIfCancellationRequested();
         var sites = BuildDistricts(chunkX, chunkZ);
         var riverbed = DrawRiver(startX, startZ);
         var district = new Model3DGroup { Children = { floor, rocks } };

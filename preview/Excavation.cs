@@ -51,7 +51,7 @@ internal sealed partial class Preview
         foreach (var key in affected)
         {
             if (preparingTerrain.TryGetValue(key, out var pending))
-                preparingTerrain[key] = (pending.Build, true);
+                pending.Lifetime.Cancel();
             if (!visibleTerrain.TryGetValue(key, out var previous))
                 continue;
             var replacement = BuildTerrainChunk(key.X, key.Z);

@@ -60,6 +60,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [WORLD-04] Generate reliable road crossings, bridges, wilderness alternatives, remote village placement and varied premium reward locations. The shared overland route from Willowbank reaches a Chaos entrance on foot. Validate the broader route network across a representative seed batch.
 - [ ] [WORLD-05] Keep chunk edges seamless for terrain height, rendering, collision, excavation and player construction. Blended ground samples match along tested north and west chunk edges, and the excavation regression passed. Cover the full corner edit and same-world reload matrix.
 - [ ] [WORLD-06] Stream and prefetch critical near terrain first, with cheaper midrange and horizon detail. Cancel stale work and cap frame uploads.
+  - Terrain workers cancel when their chunks leave view and the client attaches at most two ready chunks per update. A travel test checks cold loads and returning to a cached meadow chunk. Prefetching before portals and further midrange work remain open.
 - [ ] [WORLD-07] Persist original and new world edits, claims, deposits, NPC stocks and drops across restart and migration. Verify older saves load on a matching new build.
 - [ ] [WORLD-08] Limit simulation and replication to the active areas and events for each player. Verify two or more people travelling far apart and meeting again.
 - [ ] [WORLD-09] Profile frame times, memory, networking and server tick time on cold and warm travel, combat, excavation, and teleport. Tune budgets from recorded results.

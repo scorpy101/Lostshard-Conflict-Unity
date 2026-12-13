@@ -12,26 +12,30 @@ internal sealed partial class Preview
     private const int GroundTextureSize = 128;
     private readonly ConcurrentDictionary<(WorldGeneration World, int X, int Z), Material> groundMaterials = [];
 
-    private static Material MakeGroundBlend(int startX, int startZ, float[]? shadows, WildernessTrails trails)
+    private static Material MakeGroundBlend(int startX, int startZ, float[]? shadows, WildernessTrails trails,
+        CancellationToken token = default)
     {
         const int size = GroundTextureSize;
         var pixels = new byte[size * size * 4];
         for (var row = 0; row < size; row++)
-        for (var column = 0; column < size; column++)
         {
-            var u = column / (double)(size - 1);
-            var v = row / (double)(size - 1);
-            var x = startX + u * ChunkSize;
-            var z = startZ + v * ChunkSize;
-            var color = GroundTint(x, z, trails);
-            var texture = Math.Sin(x * 4.4 - z * 4.3) * Math.Cos(z * 7.1 + x * 2.6) * 0.071 +
-                Math.Sin(x * 15.1 + z * 13.4) * Math.Cos(z * 12.6 - x * 14.2) * 0.052;
-            var shade = 1 + texture - 0.21 * SampleGroundShadow(shadows, u, v);
-            var pixel = (row * size + column) * 4;
-            pixels[pixel] = Channel(color.B, shade);
-            pixels[pixel + 1] = Channel(color.G, shade);
-            pixels[pixel + 2] = Channel(color.R, shade);
-            pixels[pixel + 3] = 255;
+            token.ThrowIfCancellationRequested();
+            for (var column = 0; column < size; column++)
+            {
+                var u = column / (double)(size - 1);
+                var v = row / (double)(size - 1);
+                var x = startX + u * ChunkSize;
+                var z = startZ + v * ChunkSize;
+                var color = GroundTint(x, z, trails);
+                var texture = Math.Sin(x * 4.4 - z * 4.3) * Math.Cos(z * 7.1 + x * 2.6) * 0.071 +
+                    Math.Sin(x * 15.1 + z * 13.4) * Math.Cos(z * 12.6 - x * 14.2) * 0.052;
+                var shade = 1 + texture - 0.21 * SampleGroundShadow(shadows, u, v);
+                var pixel = (row * size + column) * 4;
+                pixels[pixel] = Channel(color.B, shade);
+                pixels[pixel + 1] = Channel(color.G, shade);
+                pixels[pixel + 2] = Channel(color.R, shade);
+                pixels[pixel + 3] = 255;
+            }
         }
         var bitmap = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
         var material = new DiffuseMaterial(new ImageBrush(bitmap));

@@ -9,7 +9,9 @@ namespace Lostshard.Preview;
 internal sealed partial class Preview
 {
     private readonly ModelVisual3D distantTerrain = new();
-    private readonly Dictionary<(int X, int Z, bool Night), Model3D> distantMeshes = [];
+    private const int DistantMeshCacheLimit = 240;
+    private readonly Dictionary<(int X, int Z, bool Night), (Model3D Mesh, long Used)> distantMeshes = [];
+    private long distantUse;
     private ((int X, int Z) Center, int Radius, bool Night)? distantView;
 
     private void PresentDistantTerrain((int X, int Z) center, bool underground, bool tilesChanged = false)
@@ -28,7 +30,7 @@ internal sealed partial class Preview
         distantView = view;
 
         var shown = new Model3DGroup();
-        var retained = new HashSet<(int X, int Z, bool Night)>();
+        var used = ++distantUse;
         for (var dx = -radius; dx <= radius; dx++)
         for (var dz = -radius; dz <= radius; dz++)
         {
@@ -41,17 +43,17 @@ internal sealed partial class Preview
                 continue;
 
             var key = (x, z, night);
-            if (!distantMeshes.TryGetValue(key, out var mesh))
-                distantMeshes[key] = mesh = MakeDistantTerrain(x, z, night);
+            var mesh = distantMeshes.TryGetValue(key, out var cached) ? cached.Mesh : MakeDistantTerrain(x, z, night);
+            distantMeshes[key] = (mesh, used);
             shown.Children.Add(mesh);
             if (DistantOrderSector(x, z) is { } skyline)
                 shown.Children.Add(skyline);
-            retained.Add(key);
         }
         shown.Freeze();
         distantTerrain.Content = shown;
-        foreach (var key in distantMeshes.Keys.ToArray())
-            if (!retained.Contains(key))
+        if (distantMeshes.Count > DistantMeshCacheLimit)
+            foreach (var key in distantMeshes.OrderBy(entry => entry.Value.Used)
+                .Take(distantMeshes.Count - DistantMeshCacheLimit).Select(entry => entry.Key).ToArray())
                 distantMeshes.Remove(key);
     }
 

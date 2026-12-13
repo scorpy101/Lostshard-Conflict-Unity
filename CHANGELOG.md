@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_14-21-45.192
+
+- `~` The distant-terrain cache keeps recently used horizon meshes so a return trip can reuse them alongside nearby chunks. [WORLD-06] [WORLD-09]
+
+## Playtest-2026-12-13_14-20-55.047
+
+- `~` Leaving an area cancels unneeded terrain jobs. The client adds at most two detailed chunks per update, fills the view with distant terrain while waiting, and favors retaining the area a player just left. [WORLD-06] [WORLD-09]
+
 ## Playtest-2026-12-13_10-12-07.751
 
 - `+` Player-built planks have wood grain and board seams. Stone and terracotta have textured joints, and doors and chests have wood grain. The first shelter reopens with the new material treatment on existing blocks. [ART-08] [PLOT-01]

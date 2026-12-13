@@ -40,8 +40,7 @@ internal sealed partial class Preview
             landscape.Children.Remove(mesh);
         visibleTerrain.Clear();
         retainedTerrain.Clear();
-        foreach (var chunk in preparingTerrain.Keys.ToArray())
-            preparingTerrain[chunk] = (preparingTerrain[chunk].Build, true);
+        CancelTerrainBuilds();
         activeChunk = null;
         distantView = null;
     }
