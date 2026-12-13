@@ -161,12 +161,16 @@ internal sealed partial class Preview
         }
         else
         {
-            shapes.Roof(left - 0.30, left + house.Width + 0.30, front - house.Depth - 0.32, front + 0.32,
-                floor + height - 0.015, floor + height + house.RoofRise, roof.Item1, roof.Item2, wall);
+            if (cabin)
+                DrawWillowbankRoof(shapes, house, roof, wall);
+            else
+                shapes.Roof(left - 0.30, left + house.Width + 0.30, front - house.Depth - 0.32, front + 0.32,
+                    floor + height - 0.015, floor + height + house.RoofRise, roof.Item1, roof.Item2, wall);
             if (!house.Ashwatch)
             {
                 DrawRoofTiles(shapes, x, house.Width / 2 + 0.30, front - house.Depth - 0.32, front + 0.32,
-                    floor + height - 0.015, house.RoofRise, roof);
+                    floor + height - 0.015, house.RoofRise, roof,
+                    cabin ? sample => floor + house.RoofHeightAt(sample, 0.30) : null);
                 blocks.Box(x + 0.74, floor + height + 0.42, z - 0.51, 0.54, 1.53, 0.45, foundation);
             }
         }
@@ -197,7 +201,7 @@ internal sealed partial class Preview
     }
 
     private static void DrawRoofTiles(Shapes shapes, double center, double run, double back, double front,
-        double eave, double rise, (string Dark, string Light) roof)
+        double eave, double rise, (string Dark, string Light) roof, Func<double, double>? roofHeight = null)
     {
         const int courses = 9;
         const double length = 0.58;
@@ -234,7 +238,7 @@ internal sealed partial class Preview
             }
         }
 
-        double Height(double x) => eave + rise * (1 - Math.Abs(x - center) / run);
+        double Height(double x) => roofHeight?.Invoke(x) ?? eave + rise * (1 - Math.Abs(x - center) / run);
     }
 
     private static Model3D DrawOrderMerchant(OrderVendor vendor)

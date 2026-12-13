@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-37-01.975
+
+- `~` The night capture checks the cottage lantern from within its light radius and keeps the wider daylight view for comparison. [ART-09]
+
+## Playtest-2026-12-13_09-36-02.947
+
+- `~` Closed the curved roof's underside with a timber soffit and framed the whole cottage in the in-game comparison capture. [ART-05] [ART-08]
+
+## Playtest-2026-12-13_09-35-10.630
+
+- `+` Willowbank's foreground now has a curved terracotta roof with a shaped timber edge and planted beds flanking the cottage door. Roof collision follows the curve. The beds sit on protected ground and leave the entrance open. [ART-05] [ART-08]
+
 ## Playtest-2026-12-13_09-31-32.784
 
 - `+` Nearby player loot piles display together. Recovering one removes its own model, and the smoke test checks a new death pile alongside an older saved pile before and after a restart. Multiplayer requires the matching client and server from this build. Existing saves keep their paths. [LAW-04]

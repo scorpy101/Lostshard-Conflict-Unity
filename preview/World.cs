@@ -233,7 +233,7 @@ internal sealed partial class Preview
                 TownLayout.Paving(x, z) is not null ||
                 (z < 16 && Math.Abs(x - (2.6 + Math.Sin(z * 0.13) * 2)) < 1.25))
                 continue;
-            if (TownLayout.WillowbankCabin.Contains(x, z, 0.75))
+            if (TownLayout.WillowbankCabin.Contains(x, z, 0.75) || TownLayout.InWillowbankGarden(x, z, 0.20))
                 continue;
             var cellX = TerrainCell.Index(x);
             var cellZ = TerrainCell.Index(z);

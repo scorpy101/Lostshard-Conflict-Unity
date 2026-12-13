@@ -18,6 +18,11 @@ public readonly record struct TownBuilding(float X, float Z, float Width, float 
     public double RoofRise => Kind == TownBuildingKind.Watchtower ? 1.50 :
         Ashwatch ? Math.Clamp(ChaosCavern.Roof(X, Z) - Floor - WallHeight - 0.035, 0.13, 1.65) : 1.65;
     public double TotalHeight => WallHeight + RoofRise;
+    public double RoofHeightAt(double x, double overhang = 0)
+    {
+        var span = Math.Clamp(Math.Abs(x - X) / (Width / 2 + overhang), 0, 1);
+        return WallHeight + RoofRise * (ArchedEntry ? Math.Cos(span * Math.PI / 2) : 1 - span);
+    }
     public bool HasInterior => Kind != TownBuildingKind.Watchtower;
     private int Direction => NorthFacing ? -1 : 1;
     public const double UpperRise = 2.56, StairWidth = 1.24;
@@ -40,8 +45,10 @@ public readonly record struct TownBuilding(float X, float Z, float Width, float 
         var height = y - floor;
         if (height < -0.15 || height > TotalHeight)
             return false;
-        if (!HasInterior || height >= WallHeight)
+        if (!HasInterior)
             return true;
+        if (height >= WallHeight)
+            return !ArchedEntry || height <= RoofHeightAt(x, 0.30) + 0.08;
         var across = Math.Abs(x - X);
         var depth = (z - Z) * Direction;
         var localX = (x - X) * Direction;
@@ -114,6 +121,23 @@ public static class TownLayout
     public const float AshBenchX = 30.9f, AshBenchZ = -23.7f;
 
     public static TownBuilding WillowbankCabin { get; } = new(6.5f, 3f, 6.85f, 6.20f, TownBuildingKind.House, false, 1, ArchedEntry: true);
+    private static readonly TownFurniture[] willowbankBeds =
+    [
+        new(4.49, 6.49, 1.63, 0.70, 0.47),
+        new(8.51, 6.54, 1.82, 0.76, 0.47)
+    ];
+    public static ReadOnlySpan<TownFurniture> WillowbankBeds => willowbankBeds;
+    public static double WillowbankBedBase(TownFurniture bed) => WorldTerrain.GroundAt(bed.X, bed.Z);
+    public static bool OnWillowbankBed(TownFurniture bed, double x, double z, double margin = 0) =>
+        Math.Abs(x - bed.X) < bed.Width / 2 + margin && Math.Abs(z - bed.Z) < bed.Depth / 2 + margin;
+
+    public static bool InWillowbankGarden(double x, double z, double margin = 0)
+    {
+        foreach (var bed in WillowbankBeds)
+            if (OnWillowbankBed(bed, x, z, margin))
+                return true;
+        return false;
+    }
 
     public static TownBuilding OrderLonghouse { get; } = new(
         (float)(OrderPlan.CenterX - 45 * TownLandmarks.OrderWidth), (float)(OrderPlan.CenterZ + 25.5 * TownLandmarks.OrderDepth),
@@ -163,6 +187,13 @@ public static class TownLayout
             ChaosStairs.Solid(x, y, z, margin) || WillowbankCabin.Solid(x, y, z, margin) ||
             PublicCrossing.Solid(x, y, z, margin) || (z > 0 && TownGates.Solid(x, y, z, margin)) || TownBanks.Solid(x, y, z, margin))
             return true;
+        foreach (var bed in WillowbankBeds)
+            if (OnWillowbankBed(bed, x, z, margin))
+            {
+                var bottom = WillowbankBedBase(bed);
+                if (y >= bottom - 0.12 && y < bottom + bed.Height)
+                    return true;
+            }
         if (!Reserved(x, z, margin + 1))
             return false;
         if (TownLandmarks.Solid(x, y, z, margin) || (z > 0 ? OrderGarden.Solid(x, y, z, margin) :
@@ -186,6 +217,9 @@ public static class TownLayout
     public static double BuildingSupport(double x, double z, double ceiling)
     {
         var support = double.NegativeInfinity;
+        foreach (var bed in WillowbankBeds)
+            if (OnWillowbankBed(bed, x, z) && WillowbankBedBase(bed) + bed.Height <= ceiling)
+                support = WillowbankBedBase(bed) + bed.Height;
         foreach (var building in Buildings)
             support = Math.Max(support, building.Support(x, z, ceiling));
         foreach (var building in OrderOuterWard.Buildings)

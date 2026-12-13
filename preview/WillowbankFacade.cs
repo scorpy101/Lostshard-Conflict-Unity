@@ -92,6 +92,7 @@ internal sealed partial class Preview
         blocks.Box(house.X - 0.145, lanternY + 0.21, front + 0.095, 0.29, 0.08, 0.21, iron);
         blocks.Box(house.X - 0.145, lanternY - 0.05, front + 0.095, 0.29, 0.075, 0.21, iron);
         lights.Ellipsoid(lantern.X, lantern.Y, lantern.Z, 0.112, 0.125, 0.088, "#FFE0A1", 10);
+        DrawWillowbankBeds(blocks, carving);
 
         return new Model3DGroup
         {
@@ -122,6 +123,110 @@ internal sealed partial class Preview
         }
     }
 
+    private static void DrawWillowbankRoof(Shapes shapes, TownBuilding house,
+        (string Dark, string Light) roof, string wall)
+    {
+        const int bays = 18;
+        var run = house.Width / 2 + 0.30;
+        var front = house.DoorZ + 0.32;
+        var back = house.DoorZ - house.Depth - 0.32;
+        var eave = house.Floor + house.WallHeight;
+        // Close the underside of the overhang so it reads as timber from the path and indoors.
+        shapes.Quad(new(house.X - run, eave - 0.02, back), new(house.X + run, eave - 0.02, back),
+            new(house.X + run, eave - 0.02, front), new(house.X - run, eave - 0.02, front), "#785034");
+        for (var bay = 0; bay < bays; bay++)
+        {
+            var left = house.X + (2.0 * bay / bays - 1) * run;
+            var right = house.X + (2.0 * (bay + 1) / bays - 1) * run;
+            var leftTop = house.Floor + house.RoofHeightAt(left, 0.30);
+            var rightTop = house.Floor + house.RoofHeightAt(right, 0.30);
+            shapes.Quad(new(left, leftTop, back), new(left, leftTop, front),
+                new(right, rightTop, front), new(right, rightTop, back), bay < bays / 2 ? roof.Dark : roof.Light);
+
+            Gable(front - 0.095, wall);
+            Gable(back + 0.095, wall);
+            var trim = front + 0.018;
+            shapes.Quad(new(left, leftTop - 0.16, trim), new(right, rightTop - 0.16, trim),
+                new(right, rightTop + 0.04, trim), new(left, leftTop + 0.04, trim), "#AB7448");
+            shapes.Quad(new(left, leftTop + 0.04, trim), new(right, rightTop + 0.04, trim),
+                new(right, rightTop + 0.04, front - 0.16), new(left, leftTop + 0.04, front - 0.16), "#785034");
+
+            void Gable(double z, string color)
+            {
+                var a = new Point3D(left, eave - 0.06, z);
+                var b = new Point3D(right, eave - 0.06, z);
+                var c = new Point3D(right, rightTop, z);
+                var d = new Point3D(left, leftTop, z);
+                if (z > house.Z)
+                    shapes.Quad(a, b, c, d, color);
+                else
+                    shapes.Quad(d, c, b, a, color);
+            }
+        }
+    }
+
+    private static void DrawWillowbankBeds(Blocks blocks, Shapes plants)
+    {
+        var random = new Random(751);
+        foreach (var bed in TownLayout.WillowbankBeds)
+        {
+            var left = bed.X - bed.Width / 2;
+            var back = bed.Z - bed.Depth / 2;
+            var bottom = TownLayout.WillowbankBedBase(bed);
+            var top = bottom + bed.Height;
+            const double rim = 0.085;
+            blocks.Box(left, bottom - 0.12, back, bed.Width, 0.24, bed.Depth, "#A59783");
+            blocks.Box(left, bottom + 0.12, back, bed.Width, 0.15, bed.Depth, "#785034");
+            blocks.Box(left, bottom + 0.287, back, bed.Width, 0.13, bed.Depth, "#AB7448");
+            blocks.Box(left, top - rim, back, bed.Width, rim, rim, "#AB7448");
+            blocks.Box(left, top - rim, back + bed.Depth - rim, bed.Width, rim, rim, "#AB7448");
+            blocks.Box(left + rim, top - 0.15, back + rim, bed.Width - 2 * rim, 0.08, bed.Depth - 2 * rim, "#534238");
+            foreach (var post in new[] { left, left + bed.Width - 0.12 })
+                blocks.Box(post, bottom + 0.10, back, 0.12, bed.Height - 0.10, bed.Depth, "#785034");
+
+            for (var bloom = 0; bloom < 19; bloom++)
+            {
+                var x = left + 0.15 + random.NextDouble() * (bed.Width - 0.30);
+                var z = back + 0.14 + random.NextDouble() * (bed.Depth - 0.28);
+                var y = top - 0.072;
+                var height = 0.15 + random.NextDouble() * 0.32;
+                var turn = random.NextDouble() * Math.Tau;
+                var direction = new Vector3D(Math.Cos(turn), 0, Math.Sin(turn));
+                var root = new Point3D(x, y, z);
+                var end = root + direction * 0.035 + new Vector3D(0, height, 0);
+                var across = new Vector3D(-direction.Z, 0, direction.X);
+                plants.Triangle(root - across * 0.015, root + across * 0.015, end, "#668246");
+                plants.Triangle(root + across * 0.015, root - across * 0.015, end, "#668246");
+                GardenLeaf(plants, root + new Vector3D(0, height * 0.40, 0), direction, 0.12, "#6D8648");
+                GardenLeaf(plants, root + new Vector3D(0, height * 0.58, 0), -direction, 0.09, "#879B53");
+
+                if (bloom % 4 == 0)
+                {
+                    for (var bud = 0; bud < 4; bud++)
+                        plants.Ellipsoid(end.X, end.Y + bud * 0.040, end.Z,
+                            0.042 - bud * 0.006, 0.028, 0.044 - bud * 0.006, bud % 2 == 0 ? "#9170BC" : "#B78BCD", 7);
+                    continue;
+                }
+                for (var petal = 0; petal < 5; petal++)
+                {
+                    var a = turn + petal * Math.Tau / 5;
+                    plants.Ellipsoid(end.X + Math.Cos(a) * 0.043, end.Y, end.Z + Math.Sin(a) * 0.043,
+                        0.031, 0.017, 0.031, bloom % 3 == 0 ? "#E6BB52" : "#F4E9CB", 6);
+                }
+                plants.Ellipsoid(end.X, end.Y + 0.008, end.Z, 0.033, 0.024, 0.033, "#B97D34", 7);
+            }
+        }
+    }
+
+    private static void GardenLeaf(Shapes plants, Point3D root, Vector3D direction, double length, string color)
+    {
+        var across = new Vector3D(-direction.Z, 0, direction.X) * (length * 0.24);
+        var center = root + direction * (length * 0.5) + new Vector3D(0, 0.025, 0);
+        var tip = root + direction * length + new Vector3D(0, 0.044, 0);
+        plants.Quad(root, center - across, tip, center + across, color);
+        plants.Quad(center + across, tip, center - across, root, color);
+    }
+
     private void CaptureWillowbankFrame(int frame)
     {
         var cabin = TownLayout.WillowbankCabin;
@@ -131,15 +236,24 @@ internal sealed partial class Preview
             if (cabin.Solid(cabin.X, cabin.Floor + 2.42, cabin.DoorZ - 0.08, 0) ||
                 !cabin.Solid(cabin.X + 0.66, cabin.Floor + 2.42, cabin.DoorZ - 0.08, 0))
                 throw new InvalidOperationException("The arched entry did not match the cottage collision.");
-            var x = cabin.X - 4.8;
-            var z = cabin.DoorZ + 4.5;
-            position = new Point3D(x, GroundAt(x, z), z);
-            var face = new Point3D(cabin.X, cabin.Floor + cabin.TotalHeight * 0.49, cabin.DoorZ) - CombatEye();
-            yaw = Math.Atan2(face.X, face.Z);
-            pitch = Math.Atan2(face.Y, Math.Sqrt(face.X * face.X + face.Z * face.Z));
+            var outerRoof = cabin.X + cabin.Width * 0.44;
+            var roofHeight = cabin.Floor + cabin.RoofHeightAt(outerRoof, 0.30);
+            if (!cabin.Solid(outerRoof, roofHeight - 0.10, cabin.Z, 0) ||
+                cabin.Solid(outerRoof, roofHeight + 0.18, cabin.Z, 0))
+                throw new InvalidOperationException("The curved roof did not match cottage collision.");
+            foreach (var bed in TownLayout.WillowbankBeds)
+            {
+                var floor = TownLayout.WillowbankBedBase(bed);
+                if (!TownLayout.SolidStructure(bed.X, floor + 0.22, bed.Z) ||
+                    Math.Abs(TownLayout.BuildingSupport(bed.X, bed.Z, floor + 0.60) - (floor + bed.Height)) > 0.01 ||
+                    !ExcavationRules.Reserved(TerrainCell.At(bed.X, floor - 0.10, bed.Z)))
+                    throw new InvalidOperationException("The Willowbank planting bed needs solid, protected footing.");
+            }
+            FrameCottage(5.4, 5.5);
         }
         if (frame == 16)
         {
+            FrameCottage(4.8, 4.5);
             skyPhase = 192;
             nextLightUpdate = 0;
         }
@@ -161,5 +275,13 @@ internal sealed partial class Preview
         ViewPlayer();
         if (frame == 16 && (nearbyLamp.Content != willowbankGlow || willowbankGlow.Color.R < 200))
             throw new InvalidOperationException("The Willowbank lantern did not illuminate the cottage at night.");
+
+        void FrameCottage(double west, double forward)
+        {
+            position = GroundPoint(cabin.X - west, cabin.DoorZ + forward);
+            var face = new Point3D(cabin.X, cabin.Floor + cabin.TotalHeight * 0.49, cabin.DoorZ) - CombatEye();
+            yaw = Math.Atan2(face.X, face.Z);
+            pitch = Math.Atan2(face.Y, Math.Sqrt(face.X * face.X + face.Z * face.Z));
+        }
     }
 }

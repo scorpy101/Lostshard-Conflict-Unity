@@ -16,6 +16,7 @@ public static class WorldSites
 
     public static bool HasPublicClaim(double x, double z) =>
         TownLayout.Reserved(x, z) || TownLayout.WillowbankCabin.Contains(x, z, 0.1) ||
+        TownLayout.InWillowbankGarden(x, z) ||
         Within((float)x, (float)z, ClanRules.HillX, ClanRules.HillZ, 3.25f);
 
     public static bool InWillowbankShelter(double x, double y, double z) =>
@@ -39,6 +40,7 @@ public static class WorldSites
     {
         var (x, z) = PlotCenter(cellX, cellZ);
         return !ValidPlotCenter(cellX, cellZ) || TownLayout.Reserved(x, z, PlotMargin) || PublicCrossing.Reserved(x, z, PlotMargin) ||
+            TownLayout.InWillowbankGarden(x, z, PlotMargin) ||
             wilderness.Reserved(x, z, PlotMargin) ||
             Within((float)playerX, (float)playerZ, ClanRules.HillX, ClanRules.HillZ, 10.5f);
     }
