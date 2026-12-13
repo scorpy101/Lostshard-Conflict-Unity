@@ -19,7 +19,9 @@ internal sealed class ImportedMotion
 
     public Model3DGroup Model { get; } = new();
     public Point3D RightShoulder => Pivot(1);
-    public Point3D RightGrip => new(-profile.ArmJoin * 1.65 * scale, (profile.Shoulder - 0.21) * scale, 0.11);
+    public Point3D RightElbow => Elbow(1);
+    public Point3D RightGrip => new(-(profile.ArmEdge + 0.09) * scale,
+        (profile.Shoulder - 0.19) * scale, 0.11);
 
     public static ImportedMotion? Create(Model3DGroup source, AdventurerSpecies species, bool vividEffects = false) =>
         source.Children.Count > 0 && source.Bounds.SizeY > 0 ? new ImportedMotion(source, species, vividEffects) : null;
@@ -31,10 +33,10 @@ internal sealed class ImportedMotion
         scale = source.Bounds.SizeY;
         profile = species switch
         {
-            AdventurerSpecies.FlameSkull => new(0.44, 0.40, 0.16, 0.13, 0.20),
-            AdventurerSpecies.Lizard => new(0.43, 0.40, 0.17, 0.15, 0.22),
-            AdventurerSpecies.Ghost => new(0.46, 0.48, 0.19, 0.15, 0.17),
-            _ => new(0.44, 0.40, 0.16, 0.13, 0.20)
+            AdventurerSpecies.FlameSkull => new(0.41, 0.35, 0.17, 0.10, 0.20),
+            AdventurerSpecies.Lizard => new(0.46, 0.43, 0.22, 0.14, 0.22),
+            AdventurerSpecies.Ghost => new(0.46, 0.43, 0.21, 0.13, 0.17),
+            _ => new(0.48, 0.43, 0.20, 0.11, 0.20)
         };
         var output = new List<Surface>();
         foreach (var surface in source.Children.OfType<GeometryModel3D>())
@@ -84,9 +86,11 @@ internal sealed class ImportedMotion
         var head = Ramp(y, profile.Neck - 0.02, profile.Neck + 0.07);
         if (head > 0.5)
             return new Vertex(point, normal, head, 0);
-        var arm = Ramp(x, profile.ArmJoin, profile.ArmEdge + 0.075) *
-                  Ramp(y, profile.Hip - 0.10, profile.Hip - 0.015) * (1 - head);
-        if (arm > 0.14)
+        var shoulder = Ramp(y, profile.Shoulder - 0.14, profile.Shoulder);
+        var arm = Ramp(x, profile.ArmJoin - 0.020 + (1 - shoulder) * 0.035,
+                      profile.ArmEdge + (1 - shoulder) * 0.035) *
+                  Ramp(y, profile.Hip - 0.11, profile.Hip - 0.025) * (1 - head);
+        if (arm > 0.045)
             return new Vertex(point, normal, arm, point.X < 0 ? 1 : 2);
         if (species == AdventurerSpecies.Ghost)
             return new Vertex(point, normal, 1 - Ramp(y, 0.08, 0.43), 5);
@@ -104,13 +108,16 @@ internal sealed class ImportedMotion
         _ => new Point3D(0, profile.Hip * scale, 0)
     };
 
-    public void Pose(double time, double headNod, double headTilt, double rightArm, double leftArm,
+    private Point3D Elbow(int joint) => new((joint == 1 ? -1 : 1) * (profile.ArmJoin + 0.065) * scale,
+        (profile.Shoulder - 0.10) * scale, 0.045);
+
+    public void Pose(double time, double headNod, double headTilt, ArmPose rightArm, ArmPose leftArm,
         FootPose rightFoot, FootPose leftFoot)
     {
         if (time >= lastFrame && time - lastFrame < 1.0 / 32)
             return;
         lastFrame = time;
-        Span<double> angles = [headNod, rightArm, leftArm, rightFoot.Pitch, leftFoot.Pitch, Math.Sin(time * 3.4) * 11];
+        Span<double> angles = [headNod, 0, 0, rightFoot.Pitch, leftFoot.Pitch, Math.Sin(time * 3.4) * 11];
         Span<Matrix3D> rotations = stackalloc Matrix3D[angles.Length];
         for (var joint = 0; joint < angles.Length; joint++)
         {
@@ -122,6 +129,10 @@ internal sealed class ImportedMotion
                 matrix.RotateAt(new Quaternion(new Vector3D(0, 0, 1), headTilt), pivot);
             rotations[joint] = matrix;
         }
+        rotations[1] = rightArm.AtShoulder(RightShoulder);
+        rotations[2] = leftArm.AtShoulder(Pivot(2));
+        var rightForearm = rightArm.AtForearm(RightShoulder, RightElbow);
+        var leftForearm = leftArm.AtForearm(Pivot(2), Elbow(2));
         var rightAdjust = Plant(3, rightFoot, rotations[3]);
         var leftAdjust = Plant(4, leftFoot, rotations[4]);
         foreach (var surface in surfaces)
@@ -131,7 +142,16 @@ internal sealed class ImportedMotion
             foreach (var (point, normal, weight, joint) in surface.Vertices)
             {
                 var rotation = rotations[joint];
-                var posed = point + (rotation.Transform(point) - point) * weight;
+                var jointPoint = rotation.Transform(point);
+                var jointNormal = rotation.Transform(normal);
+                if (joint is 1 or 2)
+                {
+                    var forearm = joint == 1 ? rightForearm : leftForearm;
+                    var distal = 1 - Ramp(point.Y / scale, profile.Shoulder - 0.18, profile.Shoulder - 0.07);
+                    jointPoint += (forearm.Transform(point) - jointPoint) * distal;
+                    jointNormal += (forearm.Transform(normal) - jointNormal) * distal;
+                }
+                var posed = point + (jointPoint - point) * weight;
                 if (joint is 3 or 4)
                 {
                     var sole = 1 - Ramp(point.Y / scale, 0.045, profile.Hip + 0.025);
@@ -148,7 +168,7 @@ internal sealed class ImportedMotion
                 points.Add(posed);
                 if (surface.HasNormals)
                 {
-                    var bent = normal + (rotation.Transform(normal) - normal) * weight;
+                    var bent = normal + (jointNormal - normal) * weight;
                     if (bent.LengthSquared > 0)
                         bent.Normalize();
                     normals.Add(bent);

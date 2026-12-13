@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_09-48-05.272
+
+- `~` F5 melee now starts at the shoulder, bends at the elbow, and follows through forward and down with a torso turn. The local and remote player rigs use the same strike poses. [CHAR-07]
+
 ## Playtest-2026-12-13_09-40-31.005
 
 - `~` Assaulting a lawful clanmate follows the standard crime rules. Only killing a lawful target adds a murder. Temporary criminal flags retain their expiration across a restart, including time spent offline. [LAW-01] [LAW-02]

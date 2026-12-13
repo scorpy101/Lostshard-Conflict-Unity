@@ -533,14 +533,14 @@ internal sealed partial class Preview
             var swordTime = networked ? sparringSwing : attackTime;
             var held = HeldAppearance();
             var swordPose = harvestSwing <= 0 && (networked ? IsSword(held) : !buildMode);
-            var punching = networked && (harvestSwing > 0 ? harvestTool == bareHand : held == EquipmentLook.Empty);
-            var directedStroke = punching ? PunchStroke(harvestSwing > 0
-                ? harvestSwing * MeleeSwingDuration / 0.48 : swordTime) * 0.68
-                : swordPose ? SwordStroke(swordTime) : (double?)null;
+            var punching = harvestSwing > 0 ? harvestTool == bareHand : held == EquipmentLook.Empty && !swordPose;
+            var remaining = harvestSwing > 0 ? harvestSwing * MeleeSwingDuration / 0.48 : swordTime;
+            StrikePose? strike = (punching || swordPose) && remaining > 0
+                ? StrikePose.Sample(1 - remaining / MeleeSwingDuration, swordPose) : null;
             if (held == EquipmentLook.Bow)
                 swing *= 0.13;
             playerRig?.Pose(animationTime, gait, !grounded, stridePhase, swing, swimming,
-                directedStroke, strideDirection, crouching, LocalFootSupport);
+                strike, strideDirection, crouching, LocalFootSupport);
         }
 
         if (thirdPerson)

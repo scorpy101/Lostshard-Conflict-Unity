@@ -530,6 +530,7 @@ internal sealed partial class Preview : Window
             "--capture-combat" => CaptureCombatFrame,
             "--capture-atlas" => CaptureAtlasFrame,
             "--capture-punch" => CapturePunchFrame,
+            "--capture-third-person-strike" => CaptureThirdPersonStrikeFrame,
             "--capture-sparring" => CaptureSparringFrame,
             "--capture-law" => CaptureLawFrame,
             "--capture-plots" => CapturePlotFrame,

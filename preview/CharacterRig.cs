@@ -4,19 +4,66 @@ using Lostshard.Protocol;
 namespace Lostshard.Preview;
 
 internal readonly record struct FootPose(Vector3D Offset, double Pitch);
+internal readonly record struct ArmPose(double Pitch, double Sweep = 0, double Bend = 0)
+{
+    internal Matrix3D AtShoulder(Point3D pivot)
+    {
+        var matrix = Matrix3D.Identity;
+        matrix.RotateAt(new Quaternion(new Vector3D(1, 0, 0), Pitch), pivot);
+        matrix.RotateAt(new Quaternion(new Vector3D(0, 1, 0), Sweep), pivot);
+        return matrix;
+    }
+
+    internal Matrix3D AtForearm(Point3D shoulder, Point3D elbow)
+    {
+        var matrix = Matrix3D.Identity;
+        matrix.RotateAt(new Quaternion(new Vector3D(1, 0, 0), Bend), elbow);
+        matrix.Append(AtShoulder(shoulder));
+        return matrix;
+    }
+}
+
+internal readonly record struct StrikePose(ArmPose Arm, double Turn, double Lean)
+{
+    internal static StrikePose Sample(double phase, bool sword)
+    {
+        var windup = new StrikePose(new ArmPose(sword ? -122 : -112, -26, -21), -16, -6);
+        var impact = new StrikePose(new ArmPose(sword ? -65 : -76, 29, -4), 17, 12);
+        var finish = new StrikePose(new ArmPose(sword ? -28 : -37, 39, -12), 20, 15);
+        return phase switch
+        {
+            < 0.20 => Between(default, windup, phase / 0.20),
+            < 0.43 => Between(windup, impact, (phase - 0.20) / 0.23),
+            < 0.56 => Between(impact, finish, (phase - 0.43) / 0.13),
+            _ => Between(finish, default, (phase - 0.56) / 0.44)
+        };
+
+        static StrikePose Between(StrikePose a, StrikePose b, double progress)
+        {
+            var t = Math.Clamp(progress, 0, 1);
+            t = t * t * (3 - 2 * t);
+            return new StrikePose(new ArmPose(Mix(a.Arm.Pitch, b.Arm.Pitch), Mix(a.Arm.Sweep, b.Arm.Sweep),
+                Mix(a.Arm.Bend, b.Arm.Bend)), Mix(a.Turn, b.Turn), Mix(a.Lean, b.Lean));
+            double Mix(double start, double end) => start + (end - start) * t;
+        }
+    }
+}
 
 internal sealed class CharacterRig
 {
     internal const double StrideRadiansPerMeter = 7.2;
     internal static double StrideRate(bool crouching) => StrideRadiansPerMeter / (crouching ? 0.75 : 1);
     private readonly Model3DGroup body = new();
-    private readonly List<(AxisAngleRotation3D Rotation, int Side)> hands = [];
+    private readonly List<(MatrixTransform3D Transform, Point3D Pivot, int Side)> hands = [];
     private readonly List<(TranslateTransform3D Offset, int Side)> feet = [];
     private readonly TranslateTransform3D bob = new();
     private readonly ScaleTransform3D landing = new(1, 1, 1);
     private readonly AxisAngleRotation3D swimTilt = new(new Vector3D(1, 0, 0), 0);
     private readonly AxisAngleRotation3D headTilt = new(new Vector3D(0, 0, 1), 0);
     private readonly AxisAngleRotation3D headNod = new(new Vector3D(1, 0, 0), 0);
+    private readonly AxisAngleRotation3D strikeTurn = new(new Vector3D(0, 1, 0), 0);
+    private readonly AxisAngleRotation3D strikeLean = new(new Vector3D(1, 0, 0), 0);
+    private readonly MatrixTransform3D gripJoint = new();
     private readonly ScaleTransform3D flameMotion = new(0.88, 0.75, 0.86, 0, 1.75, 0);
     private readonly bool floating, flaming;
     private readonly ImportedMotion? importedMotion;
@@ -57,7 +104,9 @@ internal sealed class CharacterRig
         Model.Children.Add(body);
         body.Transform = new Transform3DGroup
         {
-            Children = { landing, new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
+            Children = { landing, new RotateTransform3D(strikeTurn, new Point3D(0, 0.85, 0)),
+                new RotateTransform3D(strikeLean, new Point3D(0, 0.72, 0)),
+                new RotateTransform3D(swimTilt, new Point3D(0, 0.72, 0)),
                 preserveProportions ? Transform3D.Identity : new ScaleTransform3D(1.12, 0.86, 1.10), bob }
         };
         var headPivot = new Point3D(0, 1.03, 0);
@@ -79,10 +128,10 @@ internal sealed class CharacterRig
 
     public void AttachHand(Model3D? model, Point3D pivot, int side, Point3D? grip = null)
     {
-        var rotation = new AxisAngleRotation3D(new Vector3D(1, 0, 0), 0);
+        var rotation = new MatrixTransform3D();
         var joint = new Model3DGroup
         {
-            Transform = new RotateTransform3D(rotation, pivot)
+            Transform = rotation
         };
         if (model is not null)
             joint.Children.Add(model);
@@ -90,10 +139,13 @@ internal sealed class CharacterRig
         {
             if (grip is { } point && rightHand.Transform is Transform3DGroup mount)
                 mount.Children[2] = new TranslateTransform3D(point.X, point.Y, point.Z);
-            joint.Children.Add(rightHand);
+            if (importedMotion is not null)
+                body.Children.Add(new Model3DGroup { Transform = gripJoint, Children = { rightHand } });
+            else
+                joint.Children.Add(rightHand);
         }
         body.Children.Add(joint);
-        hands.Add((rotation, side));
+        hands.Add((rotation, pivot, side));
     }
 
     public void AttachFoot(Model3D mesh, int side)
@@ -104,7 +156,7 @@ internal sealed class CharacterRig
     }
 
     public void Pose(double time, double gait, bool airborne, double stridePhase = 0, double swing = 0,
-        bool swimming = false, double? directedStroke = null, Vector3D? travel = null, bool crouching = false,
+        bool swimming = false, StrikePose? strike = null, Vector3D? travel = null, bool crouching = false,
         Func<Vector3D, double>? footSupport = null)
     {
         var stride = Math.Sin(stridePhase);
@@ -126,10 +178,14 @@ internal sealed class CharacterRig
         }
         headTilt.Angle = stride * gait * 3.2 + Math.Sin(time * 1.41) * 2.4;
         headNod.Angle = swimming ? -12 : airborne ? -5 : Math.Sin(time * 2.6 + stride) * 2.2;
-        var rightArm = ArmAngle(-1);
-        var leftArm = ArmAngle(1);
-        foreach (var (rotation, side) in hands)
-            rotation.Angle = side == -1 ? rightArm : leftArm;
+        strikeTurn.Angle = strike?.Turn ?? 0;
+        strikeLean.Angle = strike?.Lean ?? 0;
+        var rightArm = strike?.Arm ?? new ArmPose(ArmAngle(-1) - swing * 94);
+        var leftArm = new ArmPose(ArmAngle(1) + strikeLean.Angle * 1.55, -strikeTurn.Angle * 0.42);
+        foreach (var (transform, pivot, side) in hands)
+            transform.Matrix = (side == -1 ? rightArm : leftArm).AtShoulder(pivot);
+        if (importedMotion is not null)
+            gripJoint.Matrix = rightArm.AtForearm(importedMotion.RightShoulder, importedMotion.RightElbow);
         var rightFoot = Foot(-1);
         var leftFoot = Foot(1);
         importedMotion?.Pose(time, headNod.Angle, headTilt.Angle, rightArm, leftArm, rightFoot, leftFoot);
@@ -166,7 +222,7 @@ internal sealed class CharacterRig
                 : -side * stride * gait * 28 + Math.Sin(time * 2.2 + side) * (1 - Math.Min(gait, 1)) * 3;
             if (swimming)
                 angle = -25 + Math.Sin(time * 8 + side * Math.PI / 2) * 54;
-            return side == -1 ? angle + (directedStroke is { } stroke ? stroke * 74 : -swing * 112) : angle;
+            return angle;
         }
     }
 

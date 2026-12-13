@@ -32,6 +32,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [CHAR-06] Check the full idle, walk, sprint, jump, crouch, swim and landing set for each species. Prevent foot sliding, floating feet or limb distortion on slopes.
   - The client tour exercises walk, sprint, crouch, jump, landing, and swim across all four species. Local steps sample support height and remote steps follow interpolated travel distance. Final slope, deformation, and multiplayer visual review remain open.
 - [ ] [CHAR-07] Give swings, casts, chopping, mining and gathering distinct startup, impact and recovery frames in first and third person.
+  - Third-person melee has a shoulder-led forward and downward arc, an elbow bend, and a torso turn. The first-person hand path has its own capture. Movement during a strike, tool-specific actions, casting and multiplayer visual review remain open.
 - [ ] [CHAR-08] Add clear hit reaction, knockback and defeat motions for players and creatures.
 - [ ] [CHAR-09] Add subtle lawful, criminal and murderer expression variants. Verify identification relies on alignment cues.
 - [ ] [CHAR-10] Check player-scale NPC silhouettes, iron guard protection and visual profession markers and titles for guards, vendors and bankers.

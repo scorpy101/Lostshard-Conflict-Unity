@@ -606,7 +606,7 @@ internal sealed partial class Preview
             actorLean.Angle = gait * (activeSpecies == AdventurerSpecies.Ghost ? 2.1 : 5.2);
             // The Ghost drifts over the ground while the other species take weighted steps.
             actor.Pose(now, activeSpecies == AdventurerSpecies.Ghost ? gait * 0.42 : gait, false, travelStride,
-                directedStroke: swing > 0 ? swing * 1.25 : null);
+                strike: swing > 0 ? StrikePose.Sample(swingAge / 0.36, sword: true) : null);
             DrawExpedition(now);
             effects.Update(now, gait);
             handheldGlow.Position = new Point3D(x, floor + 1.94, z);

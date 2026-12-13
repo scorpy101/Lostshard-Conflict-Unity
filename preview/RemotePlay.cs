@@ -404,11 +404,13 @@ internal sealed partial class Preview
                 lightAura.Transform = Located(SpiritLightOffset(elapsed), elapsed * 90);
             AnimateScreechPulse(screech, (Target.Flags & PlayerPose.Screeching) != 0, elapsed - screechStarted, new Point3D());
             swingTime = Math.Max(0, swingTime - seconds);
+            var sword = IsSword(Target.Held);
+            StrikePose? strike = swingTime > 0 && (sword || Target.Held == EquipmentLook.Empty)
+                ? StrikePose.Sample(1 - swingTime / MeleeSwingDuration, sword) : null;
             rig.Pose(elapsed, gait, (Target.Flags & PlayerPose.Airborne) != 0, phase,
                 Math.Sin(swingTime / MeleeSwingDuration * Math.PI) * (Target.Held == EquipmentLook.Bow ? 0.13 : 1),
                 (Target.Flags & PlayerPose.Swimming) != 0,
-                IsSword(Target.Held) ? SwordStroke(swingTime) :
-                Target.Held == EquipmentLook.Empty ? PunchStroke(swingTime) * 0.68 : null,
+                strike,
                 travel, crouched);
 
         }
