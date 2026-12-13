@@ -104,7 +104,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - [ ] [SKILL-01] Verify all ten original skill families in normal play. Cover per-skill progress, shared cap, lowering, balance and effects.
 - [ ] [SKILL-02] Verify Survivalism tracks recent local traces with appropriate range, age, clues and privacy.
 - [ ] [SKILL-03] Complete Blacksmithy, Fishing, Taming and Lumberjacking mechanical parity using the original source audit.
-- [ ] [MAGIC-01] Audit every legacy spell and alias from the handoff against its original implementation. Record effect, tier, target, timing, costs, fizzle, cooldown and slot behavior.
+- [ ] [MAGIC-01] Audit every legacy spell and alias from the handoff against its original implementation. Record effect, tier, target, timing, costs, fizzle, cooldown and slot behavior. The implemented Fireball, Heal Self, Light, Screech, Teleport, Mark, Recall, and Gate Travel equivalents accept their original aliases. The remaining effects and parity checks are tracked in the handoff.
   - Moon Jump is playable with the audited aliases, Magery requirement, mana, timing, and duration. Its Conflict reagent mapping and remaining parity differences are recorded in the spell migration table.
 - [ ] [MAGIC-02] Verify that chat casting and stick binding resolve the same rules. Test saved bindings and learned scrolls in a real client.
 - [ ] [MAGIC-03] Verify open-air directional Teleport, destination clipping, safe arrivals, interrupted Recall, Gate eligibility, and clan travel.

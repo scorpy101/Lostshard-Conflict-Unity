@@ -53,7 +53,7 @@ internal sealed partial class Preview
                         break;
                     case 22:
                         ToggleInventory();
-                        HandleCommand("/cast gate 1");
+                        HandleCommand("/cast Gatius Teleportus");
                         ExchangeCaptureAction(CombatNotice.GateCasting);
                         position.Z += 0.85;
                         var cancelled = ExchangeCaptureAction(CombatNotice.RecallInterrupted).Combat;
@@ -61,7 +61,7 @@ internal sealed partial class Preview
                             throw new InvalidOperationException("An interrupted Gate Travel cast cost reagents.");
                         position = PositionAt(origin);
                         ExchangeCaptureAction();
-                        HandleCommand("/bind gate 1");
+                        HandleCommand("/bind GT 1");
                         if (quickSlots[0].Spell != "Gate 1" || !TryUseHeldItem(System.Windows.Input.MouseButton.Right))
                             throw new InvalidOperationException("A stick did not cast the bound gate spell.");
                         ExchangeCaptureAction(CombatNotice.GateCasting);

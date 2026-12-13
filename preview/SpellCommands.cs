@@ -265,21 +265,21 @@ internal sealed partial class Preview
         var value = input.Trim().ToLowerInvariant();
         return value switch
         {
-            "firebolt" or "fireball" => ("Firebolt", CombatIntent.Firebolt),
-            "mend" or "heal" => ("Mend", CombatIntent.Mend),
-            "light" => ("Light", CombatIntent.Light),
-            "screech" => ("Screech", CombatIntent.Screech),
-            "teleport" => ("Teleport", CombatIntent.Teleport),
+            "firebolt" or "fireball" or "charmanderous ballicus" => ("Firebolt", CombatIntent.Firebolt),
+            "mend" or "heal" or "heal self" or "self heal" or "selfishius healicus" => ("Mend", CombatIntent.Mend),
+            "light" or "lightus emiticus" => ("Light", CombatIntent.Light),
+            "screech" or "fearius mobicus" => ("Screech", CombatIntent.Screech),
+            "teleport" or "tp" or "nearius porticus" => ("Teleport", CombatIntent.Teleport),
             "moon jump" or "moonjump" or "jump" or "leapius soarius" => ("Moon Jump", CombatIntent.MoonJump),
-            "gate travel" or "gate" or "gate 1" or "gate travel 1" => ("Gate 1", CombatIntent.Gate1),
-            "gate 2" or "gate travel 2" => ("Gate 2", CombatIntent.Gate2),
-            "gate 3" or "gate travel 3" => ("Gate 3", CombatIntent.Gate3),
-            "mark" or "mark 1" => ("Mark 1", CombatIntent.Mark1),
-            "mark 2" => ("Mark 2", CombatIntent.Mark2),
-            "mark 3" => ("Mark 3", CombatIntent.Mark3),
-            "recall" or "recall 1" => ("Recall 1", CombatIntent.Recall1),
-            "recall 2" => ("Recall 2", CombatIntent.Recall2),
-            "recall 3" => ("Recall 3", CombatIntent.Recall3),
+            "gate travel" or "gate" or "gt" or "gatius teleportus" or "gate 1" or "gate travel 1" or "gt 1" or "gatius teleportus 1" => ("Gate 1", CombatIntent.Gate1),
+            "gate 2" or "gate travel 2" or "gt 2" or "gatius teleportus 2" => ("Gate 2", CombatIntent.Gate2),
+            "gate 3" or "gate travel 3" or "gt 3" or "gatius teleportus 3" => ("Gate 3", CombatIntent.Gate3),
+            "mark" or "runus markius" or "mark 1" or "runus markius 1" => ("Mark 1", CombatIntent.Mark1),
+            "mark 2" or "runus markius 2" => ("Mark 2", CombatIntent.Mark2),
+            "mark 3" or "runus markius 3" => ("Mark 3", CombatIntent.Mark3),
+            "recall" or "runus teleporticus" or "recall 1" or "runus teleporticus 1" => ("Recall 1", CombatIntent.Recall1),
+            "recall 2" or "runus teleporticus 2" => ("Recall 2", CombatIntent.Recall2),
+            "recall 3" or "runus teleporticus 3" => ("Recall 3", CombatIntent.Recall3),
             _ => null
         };
     }

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## Playtest-2026-12-13_15-02-10.592
+
+- `+` Restored legacy spell names and incantations for the implemented Fireball, Heal Self, Light, Screech, Teleport, Mark, Recall, and Gate Travel equivalents. Chat and bound sticks use the same spell rules, including numbered mark slots. [MAGIC-01] [MAGIC-02]
+
 ## Playtest-2026-12-13_14-58-45.254
 
 - `~` Grounded trunks, stumps, and roots into the hillside. Root segments now follow the local ground instead of bridging across the slopes. [ART-06] [HUB-05]

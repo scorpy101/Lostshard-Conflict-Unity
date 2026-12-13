@@ -61,7 +61,7 @@ internal sealed partial class Preview
                     ToggleInventory();
                     AssignSlot(2, Item.Stick);
                     SetHotbarSlot(2);
-                    HandleCommand("/bind screech");
+                    HandleCommand("/bind Fearius Mobicus");
                     if (quickSlots[2].Spell != "Screech")
                         throw new InvalidOperationException("Screech did not bind to a stick.");
                 }
