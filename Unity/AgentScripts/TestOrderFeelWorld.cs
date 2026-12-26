@@ -1,0 +1,47 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UI;
+using Lostshard.UnityGame;
+var player=UnityEngine.Object.FindFirstObjectByType<PlayerMotor>();player.enabled=false;
+var body=player.GetComponent<CharacterController>();var game=UnityEngine.Object.FindFirstObjectByType<LostshardGameplay>();
+var ui=UnityEngine.Object.FindFirstObjectByType<PlaytestInterface>();ui.Close();
+var session=UnityEngine.Object.FindFirstObjectByType<GameplaySession>();
+var rig=Camera.main.GetComponent<PlayerCameraRig>();rig.enabled=true;
+void Place(Vector3 p){body.enabled=false;player.transform.position=p;body.enabled=true;Physics.SyncTransforms();}
+async Task Travel(Vector3 p){while(Vector3.Distance(player.transform.position,p)>1){Place(Vector3.MoveTowards(player.transform.position,p,1));await game.RefreshAsync();}Place(p);await game.RefreshAsync();}
+async Task Until(Func<bool> condition,string error){var end=DateTime.UtcNow.AddSeconds(7);while(!condition()){if(DateTime.UtcNow>end)throw new Exception(error);await Task.Delay(35);}}
+var town=GameObject.Find("Order - authored");
+var trunk=town.transform.Find("Upper garden trees/Garden tree 0/Solid trunk").GetComponent<CapsuleCollider>();
+var t=trunk.bounds.center;await Travel(new Vector3(t.x,14.65f,t.z-1.3f));
+for(var i=0;i<70;i++)body.Move(new Vector3(0,-.02f,.04f));
+if(player.transform.position.z>t.z-.30f)throw new Exception("Walked through upper garden trunk");
+var treeStop=player.transform.position;
+var view=UnityEngine.Object.FindObjectsByType<ResourceNodeView>(FindObjectsSortMode.None).First(v=>v.name.StartsWith("Stone node")&&v.GetComponentsInChildren<Collider>().Length>0);
+var rock=view.GetComponentInChildren<Collider>();var r=rock.bounds;
+await Travel(new Vector3(r.center.x,(float)WorldTerrain.Height(r.center.x,r.min.z-1.0f)+.04f,r.min.z-1.0f));
+for(var i=0;i<80;i++)body.Move(new Vector3(0,-.025f,.04f));
+if(player.transform.position.z>r.center.z)throw new Exception("Walked through resource stone");
+var rockStop=player.transform.position;
+var destination=new Vector3(7,(float)WorldTerrain.Height(7,-9.8f)+.04f,-9.8f);await Travel(destination);await Task.Delay(700);
+var tree=UnityEngine.Object.FindObjectsByType<HarvestableTree>(FindObjectsSortMode.None).First(x=>x.Id==13);
+var empty=Enumerable.Range(27,9).First(i=>ui.Inventory.Slots[i].Count==0);ui.Select(empty-27);
+var eye=player.transform.position+Vector3.up*1.41f;var target=tree.transform.position+Vector3.up*(tree.UpperCut*.35f);
+var direction=target-eye;player.transform.rotation=Quaternion.Euler(0,Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg,0);
+typeof(PlayerCameraRig).GetField("pitch",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(rig,-Mathf.Atan2(direction.y,new Vector2(direction.x,direction.z).magnitude)*Mathf.Rad2Deg);
+await game.RefreshAsync();await Task.Delay(100);
+var hands=UnityEngine.Object.FindFirstObjectByType<FirstPersonHands>();var hand=hands.transform.Find("Replaceable skeleton hand");
+var before=hand.localPosition;
+session.State.Trees.TryGetValue(13,out var packedBefore);var beforeHits=packedBefore&7;
+ui.UseSelected(false);await Task.Delay(65);
+if(!hand.gameObject.activeInHierarchy || Vector3.Distance(hand.localPosition,before)<.015f)throw new Exception("First-person hand did not swing");
+await Until(()=>session.State.Trees.TryGetValue(13,out var p)&&(p&7)>beforeHits,"Primary tree hit did not reach server");
+await Task.Delay(450);
+if(Vector3.Distance(hand.localPosition,before)>.012f)throw new Exception("Hand did not settle after swing");
+var gathering=UnityEngine.Object.FindFirstObjectByType<GatheringFeedback>();var data=new UnityEditor.SerializedObject(gathering);
+var panel=(GameObject)data.FindProperty("panel").objectReferenceValue;var label=(Text)data.FindProperty("label").objectReferenceValue;
+if(!panel.activeSelf || !label.text.Contains("/ 6 hits"))throw new Exception("Bottom-screen hit counter missing: "+label.text);
+if(tree.GetComponentsInChildren<Transform>().Any(x=>x.name.StartsWith("Chop marks")))throw new Exception("Blocky tree marks remain");
+return new{result="PASS",checks="CharacterController blocked by terrace trunk and stone, actual primary tree hit, animated first-person hand and settle, authoritative bottom HUD counter, no blocky marks",treeStop=treeStop.ToString(),rockStop=rockStop.ToString(),counter=label.text};

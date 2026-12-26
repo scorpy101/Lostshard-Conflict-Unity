@@ -1,0 +1,12 @@
+{
+  "town": "Order",
+  "name": "Lantern",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 0.6
+}

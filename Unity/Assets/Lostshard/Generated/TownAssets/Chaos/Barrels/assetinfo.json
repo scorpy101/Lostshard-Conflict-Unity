@@ -1,0 +1,12 @@
+{
+  "town": "Chaos",
+  "name": "Barrels",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 1.5
+}

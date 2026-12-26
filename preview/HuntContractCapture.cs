@@ -92,6 +92,8 @@ internal sealed partial class Preview
                         ExchangeCaptureAction(CombatNotice.TownPurchase);
                     }
                     PressCaptureButton("Mark hunting grounds");
+                    if (firstShelter)
+                        CheckHuntGateRoute(outbound: true);
                     if (!firstShelter)
                     {
                         AssignSlot(0, Item.Sword);
@@ -126,6 +128,8 @@ internal sealed partial class Preview
                         throw new InvalidOperationException("Recovering the Briarback did not credit gold and the contract.");
                     QueueCombat(CombatIntent.LootCreature);
                     ExchangeCaptureAction(CombatNotice.CreatureLootMissing);
+                    if (firstShelter)
+                        CheckHuntGateRoute(outbound: false);
                 }
                 if (frame == 60)
                 {
@@ -202,6 +206,21 @@ internal sealed partial class Preview
                 sessionServer = OpenSoloHost(save).GetAwaiter().GetResult();
                 QueueCombat(CombatIntent.RegisterName, "Other Adventurer");
                 ExchangeCaptureAction(CombatNotice.NameRejected);
+            }
+
+            void CheckHuntGateRoute(bool outbound)
+            {
+                var destination = markedDestination ?? throw new InvalidOperationException("The hunt has no waypoint.");
+                var expected = outbound ? HuntExitWaypoint : HuntReturnWaypoint;
+                var direction = outbound ? -1 : 1;
+                var start = HuntGate.At(-direction * 5.0);
+                var end = HuntGate.At(direction * 4.4);
+                position = GroundPoint(start.X, start.Z);
+                if (HuntRouteWaypoint(destination) != expected)
+                    throw new InvalidOperationException("The hunt marker did not lead through North Gate.");
+                WalkCaptureTrail([new(start.X, start.Z), new(end.X, end.Z)]);
+                if (HuntRouteWaypoint(destination) != destination)
+                    throw new InvalidOperationException("The hunt marker did not resume after crossing North Gate.");
             }
 
             void ObserveWildlife()

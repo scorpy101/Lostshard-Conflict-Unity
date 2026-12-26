@@ -21,7 +21,9 @@ namespace Lostshard.UnityGame
 
         public static double River(double x) => 13.0 + 1.8 * Math.Sin(x * 0.16);
 
-        public static double Height(double x, double z)
+        public static TerrainGrade[] Grades=Array.Empty<TerrainGrade>();
+        public static double Height(double x,double z)=>TerrainGrading.Height(x,z,Grades,BaseHeight);
+        private static double BaseHeight(double x, double z)
         {
             const double spacing = CellSize;
             var column = (int)Math.Floor(x / CellSize);
@@ -79,7 +81,8 @@ namespace Lostshard.UnityGame
             grade += distant * Math.Max(0, ridges);
             grade = TownTerrain.Flatten(x, z, grade);
             grade += ChaosHighlands.Uplift(x, z);
-            return -0.87 + (grade + 0.87) * bank * bank * (3 - 2 * bank) - 1.20 * channel;
+            grade = ChaosHighlands.FortressGrade(x, z, grade);
+            return OrderArea.Flatten(x, z, -0.87 + (grade + 0.87) * bank * bank * (3 - 2 * bank) - 1.20 * channel);
         }
 
         public static double GroundAt(double x, double z)

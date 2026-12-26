@@ -1,0 +1,11 @@
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+using Lostshard.UnityGame;
+UnityEngine.Object.FindFirstObjectByType<PlaytestInterface>().Close();
+var rig=Camera.main.GetComponent<PlayerCameraRig>();rig.enabled=true;
+typeof(PlayerCameraRig).GetField("mode",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(rig,2);
+typeof(PlayerCameraRig).GetField("pitch",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(rig,0f);
+UnityEngine.Object.FindFirstObjectByType<PlayerMotor>().enabled=true;
+var model=UnityEngine.Object.FindFirstObjectByType<GameplaySession>().Player.GetComponentInChildren<SkeletonCharacterVisual>();
+return new{variant=model.CurrentVariant,animator=model.ActiveAnimator.name,avatar=model.ActiveAnimator.isHuman,bounds=model.ActiveAnimator.GetComponentInChildren<SkinnedMeshRenderer>().bounds.ToString(),head=model.ActiveAnimator.GetBoneTransform(HumanBodyBones.Head).position.ToString(),particles=model.GetComponentsInChildren<ParticleSystem>().Select(p=>new{p.name,p.particleCount}).ToArray()};

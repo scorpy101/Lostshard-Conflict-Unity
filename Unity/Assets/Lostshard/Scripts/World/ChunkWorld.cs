@@ -11,6 +11,11 @@ namespace Lostshard.UnityGame
         [SerializeField] private Transform player;
         [SerializeField] private Material groundMaterial;
         [SerializeField] private GameObject wildernessProp;
+        [SerializeField] private EnvironmentProfile environment;
+        [SerializeField] private bool prototypeInventory = true;
+        [SerializeField] private bool authoredTerrain;
+        [SerializeField] private Material terrainMaterialOverride;
+        private Material authoredGround;
         [SerializeField] private int seed = 317;
         [SerializeField, Range(1, 4)] private int radius = 2;
         [SerializeField, Range(1, 5)] private int chunksPerFrame = 2;
@@ -19,15 +24,86 @@ namespace Lostshard.UnityGame
         private readonly List<Vector2Int> needed = new();
         private Vector2Int? center;
         private int next;
+        private Mesh riverMesh;
+        private Material riverMaterial;
+        private LostshardGameplay terrainGameplay;
+        private void Awake(){WorldTerrain.Grades=Array.Empty<TerrainGrade>();}
 
         public int Seed => seed;
         public int LoadedCount => loaded.Count;
+
+        private void Start()
+        {
+            if (authoredTerrain && terrainMaterialOverride == null)
+            {
+                authoredGround = new Material(Shader.Find("Lostshard/Authored District"));
+                authoredGround.SetFloat("_Terrain", 1);
+                var paving = Resources.Load<Texture2D>("StandaloneDistricts/TownPaving");
+                if (paving != null) authoredGround.SetTexture("_TownPaving", paving);
+            }
+            CreateRiverSurface();
+            if (player != null)
+                gameObject.AddComponent<ForestPresenter>().Configure(player, environment);
+            var gameplay = FindFirstObjectByType<LostshardGameplay>();
+            terrainGameplay=gameplay;
+            if(terrainGameplay!=null)terrainGameplay.PlotStateReceived+=ApplyGrades;
+            if (player != null && gameplay != null)
+                gameObject.AddComponent<WorldLootPresenter>().Configure(player, gameplay);
+            var camera = Camera.main;
+            if (prototypeInventory && gameplay != null && camera != null && camera.TryGetComponent<PlayerCameraRig>(out var rig))
+                gameObject.AddComponent<InventoryPanel>().Configure(gameplay, rig);
+        }
+
+        private void CreateRiverSurface()
+        {
+            var surface = new GameObject("River Surface", typeof(MeshFilter), typeof(MeshRenderer));
+            surface.transform.SetParent(transform, false);
+            const int segments = WorldTerrain.WorldEdge * 2;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var triangles = new int[segments * 6];
+            for (var i = 0; i <= segments; i++)
+            {
+                var x = i - WorldTerrain.WorldEdge;
+                var center = (float)WorldTerrain.River(x);
+                var width = (float)WorldTerrain.RiverHalfWidth;
+                vertices[i * 2] = new Vector3(x, (float)WorldTerrain.WaterLevel, center - width);
+                vertices[i * 2 + 1] = new Vector3(x, (float)WorldTerrain.WaterLevel, center + width);
+                if (i == segments) continue;
+                var v = i * 2;
+                var t = i * 6;
+                triangles[t] = v; triangles[t + 1] = v + 1; triangles[t + 2] = v + 2;
+                triangles[t + 3] = v + 1; triangles[t + 4] = v + 3; triangles[t + 5] = v + 2;
+            }
+            riverMesh = new Mesh { name = "River Surface", vertices = vertices, triangles = triangles };
+            riverMesh.RecalculateNormals();
+            surface.GetComponent<MeshFilter>().sharedMesh = riverMesh;
+            riverMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+            {
+                color = new Color(0.12f, 0.42f, 0.49f)
+            };
+            riverMaterial.SetFloat("_Smoothness", 0.75f);
+            surface.GetComponent<MeshRenderer>().sharedMaterial = riverMaterial;
+        }
 
         public void Configure(Transform target, Material material, GameObject prop = null)
         {
             player = target;
             groundMaterial = material;
             wildernessProp = prop;
+        }
+
+        private void ApplyGrades(PlotState state)
+        {
+            if(!state.HasChanges||state.Grades==null)return;
+            var prior=WorldTerrain.Grades;var incoming=state.Grades;
+            bool same=prior.Length==incoming.Length;
+            for(int i=0;same&&i<prior.Length;i++)same=prior[i].X==incoming[i].X&&prior[i].Z==incoming[i].Z&&prior[i].Height==incoming[i].Height;
+            if(same)return;WorldTerrain.Grades=incoming;
+            foreach(var pair in loaded)
+            {
+                var old=pair.Value.sharedMesh;var mesh=CreateMesh(pair.Key);pair.Value.sharedMesh=mesh;
+                pair.Value.GetComponent<MeshCollider>().sharedMesh=mesh;Destroy(old);
+            }
         }
 
         private void Update()
@@ -95,22 +171,44 @@ namespace Lostshard.UnityGame
             chunk.transform.localPosition = new Vector3(key.x * WorldTerrain.ChunkSize, 0, key.y * WorldTerrain.ChunkSize);
             var filter = chunk.AddComponent<MeshFilter>();
             filter.sharedMesh = CreateMesh(key);
-            chunk.AddComponent<MeshRenderer>().sharedMaterial = groundMaterial;
+            chunk.AddComponent<MeshRenderer>().sharedMaterial = terrainMaterialOverride != null ? terrainMaterialOverride : authoredGround != null ? authoredGround : environment != null && environment.groundMaterial != null ? environment.groundMaterial : groundMaterial;
             chunk.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
             loaded.Add(key, filter);
+            ScatterEnvironment(chunk.transform, key);
 
-            if (wildernessProp == null)
-                return;
-            var candidate = PropPosition(key, seed);
-            if (Math.Abs(candidate.z - WorldTerrain.River(candidate.x)) < 5 ||
-                candidate.z > 18 && candidate.z < 108 ||
-                Vector2.Distance(new Vector2(candidate.x, candidate.z), new Vector2(25.5f, -38.1f)) < 25)
-                return;
-            var prop = Instantiate(wildernessProp, candidate, Quaternion.identity, chunk.transform);
-            foreach (var collider in prop.GetComponentsInChildren<Collider>())
-                collider.enabled = false;
+            // RockFieldPresenter owns the harvestable rocks.
+
         }
 
+
+        private void ScatterEnvironment(Transform parent, Vector2Int key)
+        {
+            if (environment == null) return;
+            var hash = unchecked(seed * 73856093 ^ key.x * 19349663 ^ key.y * 83492791);
+            var random = new System.Random(hash);
+            for (var i = 0; i < environment.coverPerChunk; i++)
+            {
+                var x = key.x * WorldTerrain.ChunkSize + (float)random.NextDouble() * WorldTerrain.ChunkSize;
+                var z = key.y * WorldTerrain.ChunkSize + (float)random.NextDouble() * WorldTerrain.ChunkSize;
+                // Preserve the existing road and town corridors.
+                if (OrderArea.Contains(x,z) || Math.Abs(z - WorldTerrain.River(x)) < 5 ||
+                    Vector2.Distance(new Vector2(x, z), new Vector2(25.5f, -38.1f)) < 25 ||
+                    Mathf.Abs(x - 3.5f) < 3) continue;
+                var chaos = EnvironmentProfile.InChaos(x, z);
+                var tropical = EnvironmentProfile.InTropics(x, z);
+                var cover = i < environment.coverPerChunk;
+                if (cover && chaos) continue;
+                var choices = cover
+                    ? (tropical ? environment.tropicalCover : environment.groundCover)
+                    : (chaos ? environment.chaosRocks : tropical ? environment.tropicalRocks : environment.rocks);
+                var prefab = EnvironmentProfile.Pick(choices, random.Next());                if (prefab == null) continue;
+                var instance = Instantiate(prefab, new Vector3(x, (float)WorldTerrain.Height(x, z), z),
+                    Quaternion.Euler(0, (float)random.NextDouble() * 360, 0), parent);
+                if (cover)
+                    foreach (var collider in instance.GetComponentsInChildren<Collider>()) collider.enabled = false;
+                else EnvironmentCollision.MakeSolid(instance);
+            }
+        }
         public static Vector3 PropPosition(Vector2Int key, int worldSeed)
         {
             var hash = unchecked((uint)worldSeed + (uint)key.x * 0x9E3779B9u + (uint)key.y * 0x85EBCA6Bu);
@@ -186,6 +284,10 @@ namespace Lostshard.UnityGame
 
         private void OnDestroy()
         {
+            if(terrainGameplay!=null)terrainGameplay.PlotStateReceived-=ApplyGrades;
+            if (authoredGround != null) Destroy(authoredGround);
+            if (riverMesh != null) Destroy(riverMesh);
+            if (riverMaterial != null) Destroy(riverMaterial);
             foreach (var filter in loaded.Values)
                 if (filter != null)
                     Release(filter);

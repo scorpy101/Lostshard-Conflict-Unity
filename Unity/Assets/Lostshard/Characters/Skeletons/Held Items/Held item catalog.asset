@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d30b08593d9bb948b1ba14c2cf2af68, type: 3}
+  m_Name: Held item catalog
+  m_EditorClassIdentifier: Assembly-CSharp::Lostshard.UnityGame.HeldItemCatalog
+  entries:
+  - item: 1
+    prefab: {fileID: 5178063170992241347, guid: 1b189d8ab1bd8704fbfada8204b8bcca, type: 3}
+  - item: 2
+    prefab: {fileID: 7647969601103604799, guid: 798dcd835e7864b4bb21ae9d062f33f0, type: 3}
+  - item: 3
+    prefab: {fileID: 6800976805519683694, guid: c23c0d6004c65cb4cbe1b157d599adcd, type: 3}
+  - item: 4
+    prefab: {fileID: 3498031269863666924, guid: 6851bcadac11b49429edc25567a04b5a, type: 3}
+  - item: 5
+    prefab: {fileID: 411767244355858416, guid: 20e1eca1a2b21184f9da5c4dfed9c938, type: 3}
+  - item: 6
+    prefab: {fileID: 2363970123699772697, guid: 326347dd70dcc09419ab32303c99528c, type: 3}
+  - item: 7
+    prefab: {fileID: 246245574687957414, guid: 854604f7952781949b5edb5e47f2dd6d, type: 3}
+  - item: 12
+    prefab: {fileID: 6105878286249225723, guid: 0cd71e651ee49c84caf29ad84f779c62, type: 3}
+  - item: 16
+    prefab: {fileID: 2436818084663719343, guid: f7eead727a4f803459a5e3adccd3fd80, type: 3}
+  - item: 17
+    prefab: {fileID: 1112585628468159408, guid: c73541e0cbebc6e49b1f16ae498ea963, type: 3}

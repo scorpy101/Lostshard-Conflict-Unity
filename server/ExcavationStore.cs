@@ -6,7 +6,7 @@ internal sealed partial class ConstructionStore
     private readonly HashSet<TerrainCell> excavations = [];
 
     private bool IsNaturalSolid(double x, double y, double z) =>
-        Wilderness.Solid(x, y, z) || ExcavationRules.NaturalAt(x, y, z) && !excavations.Contains(TerrainCell.At(x, y, z));
+        Wilderness.Solid(x, y, z) || (WorldTerrain.OnBridge(x,z)&&y>=WorldTerrain.BridgeBottom&&y<=WorldTerrain.BridgeTop || y<=GroundHeight(x,z)&&!ChaosCavern.IsOpen(x,y,z)&&!ChaosStairs.IsOpen(x,y,z)) && !excavations.Contains(TerrainCell.At(x, y, z));
 
     private double NaturalSupportNear(TravelPoint point)
     {
@@ -18,7 +18,7 @@ internal sealed partial class ConstructionStore
         if (double.IsFinite(wall) && wall >= point.Y - 0.30)
             return wall;
         var natural = point.Y >= WorldTerrain.BridgeTop - 0.10 && WorldTerrain.OnBridge(point.X, point.Z)
-            ? WorldTerrain.GroundAt(point.X, point.Z) : WorldTerrain.Height(point.X, point.Z);
+            ? WorldTerrain.GroundAt(point.X, point.Z) : GroundHeight(point.X, point.Z);
         var surface = TerrainCell.At(point.X, natural - 0.02, point.Z);
         var standing = TerrainCell.At(point.X, point.Y + 0.02, point.Z);
         if (!excavations.Contains(surface) && point.Y >= natural - 0.28)
@@ -35,7 +35,7 @@ internal sealed partial class ConstructionStore
     private BuildNotice Dig(WorldBlock request, Guid player, PlayerPose actor, bool creative)
     {
         var cell = new TerrainCell(request.X, request.Y, request.Z);
-        if (!ExcavationRules.CanContainTerrain(cell) || excavations.Contains(cell))
+        if (!cell.IsValid || cell.Y*TerrainCell.Size >= Math.Max(Math.Max(GroundHeight(cell.X*.75,cell.Z*.75),GroundHeight((cell.X+1)*.75,cell.Z*.75)),Math.Max(GroundHeight(cell.X*.75,(cell.Z+1)*.75),GroundHeight((cell.X+1)*.75,(cell.Z+1)*.75))) || excavations.Contains(cell))
             return BuildNotice.AimAtTerrain;
         if (ExcavationRules.Reserved(cell) || Wilderness.Reserved((cell.X + 0.5) * TerrainCell.Size, (cell.Z + 0.5) * TerrainCell.Size) ||
             plots.Any(plot => plot.Contains(cell.X, cell.Z) && !CanEditPlot(plot, player)))

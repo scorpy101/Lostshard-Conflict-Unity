@@ -1,3 +1,37 @@
+# Lostshard: Conflict Unity
+
+The complete Unity project and C# source are in this repository. For a working development copy, install [Git LFS](https://git-lfs.com/) and clone with:
+
+```powershell
+git lfs install
+git -c core.longpaths=true clone https://github.com/scorpy101/Lostshard-Conflict-Unity.git
+cd Lostshard-Conflict-Unity
+git lfs pull
+```
+
+The GitHub **Code > Download ZIP** option includes code, but large art files may be LFS pointers. Use the clone above for editing the full game.
+
+The optional [Windows playtest](https://github.com/scorpy101/Lostshard-Conflict-Unity/releases/latest) lets you try the game without Unity: download **Lostshard-Conflict-Unity-Windows.zip**, extract the entire ZIP and run **Lostshard.exe**. Windows 64-bit and the [.NET 10 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) are required for the bundled local server. Keep Server and Lostshard_Data beside the executable. Create a character name and a singleplayer world from the title screen. Multiplayer Join needs a reachable server supplied by the host.
+
+This is a development playtest: manual visual/feel, long-session and graphical multiplayer acceptance remain open. The current checkpoint includes Order, skeleton variants, animated first-person arms, gathering, inventory/crafting, modular building and wildlife combat. See [current direction](docs/CURRENT-DIRECTION.md), [active tasks](docs/ACTIVE-TASKS.md) and [verification checkpoints](docs/IMPLEMENTATION-PHASES.md).
+
+## Open the Unity project
+
+1. Install [Git LFS](https://git-lfs.com/), run `git lfs install`, then clone this repository. On Windows, enable long paths with `git config --global core.longpaths true` before cloning. Large art files use LFS; GitHub's automatic source ZIP may contain pointers, so use a Git clone for development.
+2. Add the **Unity** subfolder to Unity Hub and open it with **Unity 6000.3.8f1**. Allow the assets and packages to import.
+3. Open **Assets/Lostshard/Scenes/Lostshard Playtest.unity**.
+4. Install the .NET 10 SDK and publish the matching server from the repository root before using singleplayer in the Editor:
+
+```powershell
+dotnet publish server/Lostshard.Server.csproj -c Release -o _codex_build/wildlife-feedback17/server
+```
+
+Press Play and use the saved title menu. Existing personal saves, Unity caches and generated Windows builds are excluded from Git. Editable scenes, prefabs, materials, original art sources, authoritative server and shared protocol are included. Third-party assets retain their respective licensing terms.
+
+## Earlier standalone documentation
+
+The material below describes the inherited standalone preview and historical systems. For the current Unity game, use the instructions and checkpoints above.
+
 # Lostshard: Conflict
 
 Open the published `Lostshard.Preview.exe` to explore a generated world. Use

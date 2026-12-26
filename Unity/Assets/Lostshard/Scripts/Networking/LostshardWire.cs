@@ -10,7 +10,7 @@ namespace Lostshard.UnityGame
     internal static class LostshardWire
     {
         internal const int DefaultPort = 26490;
-        internal const byte Version = 55;
+        internal const byte Version = 56;
 
         internal static async Task<T> ExchangeAsync<T>(string host, int port, byte[] request,
             Func<Stream, CancellationToken, Task<T>> read, CancellationToken cancellation)

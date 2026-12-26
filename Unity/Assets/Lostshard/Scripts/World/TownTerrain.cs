@@ -6,7 +6,7 @@ namespace Lostshard.UnityGame
     internal static class TownTerrain
     {
         private const double CenterX = 2.5, CenterZ = 44.3;
-        private const double WidthScale = 1.32, DepthScale = 1.22;
+        private const double WidthScale = 1.68, DepthScale = 1.58;
 
         private static readonly (double X, double Z, double HalfWidth, double HalfDepth)[] Wards =
         {

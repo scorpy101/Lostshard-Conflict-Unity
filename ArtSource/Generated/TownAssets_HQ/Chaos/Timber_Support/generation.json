@@ -1,0 +1,11 @@
+{
+  "preset": {
+    "resolution": 1024,
+    "steps": 18,
+    "mesh": 80,
+    "texture": 2048,
+    "runtime": 60000
+  },
+  "seed": 317,
+  "image_sha256": "1401d09d0571850151cb564458c7601bf5fca857254424d5edf80f6172cc8dc8"
+}

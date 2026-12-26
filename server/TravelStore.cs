@@ -113,7 +113,7 @@ internal sealed partial class ConstructionStore
         for (var xx = Cell(point.X - 0.23f); xx <= Cell(point.X + 0.23f); xx++)
         for (var yy = Cell(point.Y + 0.075f); yy <= Cell(point.Y + 1.45f); yy++)
         for (var zz = Cell(point.Z - 0.23f); zz <= Cell(point.Z + 0.23f); zz++)
-            if (HasSolidPlacedBlock(xx, yy, zz) ||
+            if (PlacedSolidAt(Math.Clamp(point.X,xx*WorldBlock.CellSize+.01,(xx+1)*WorldBlock.CellSize-.01),Math.Max(point.Y+.075,yy*WorldBlock.CellSize+.02),Math.Clamp(point.Z,zz*WorldBlock.CellSize+.01,(zz+1)*WorldBlock.CellSize-.01)) ||
                 (IsNaturalSolid(Math.Clamp(point.X, xx * TerrainCell.Size + 0.02, (xx + 1) * TerrainCell.Size - 0.02),
                     Math.Max(point.Y + 0.075, yy * TerrainCell.Size + 0.02),
                     Math.Clamp(point.Z, zz * TerrainCell.Size + 0.02, (zz + 1) * TerrainCell.Size - 0.02)) &&
@@ -127,8 +127,15 @@ internal sealed partial class ConstructionStore
     {
         var natural = NaturalSupportNear(point);
         var ceiling = point.Y + 0.15;
-        var built = Math.Max(TownLandmarks.Support(point.X, point.Z, ceiling),
-            TownLayout.BuildingSupport(point.X, point.Z, ceiling));
+        var built = OrderGeometry.ReplacesLegacy(point.X, point.Z) ? OrderGeometry.Support(point.X, point.Z, ceiling) :
+            Math.Max(TownLandmarks.Support(point.X, point.Z, ceiling), TownLayout.BuildingSupport(point.X, point.Z, ceiling));
+        for(int y=Cell(point.Y+.3f);y>=Cell(point.Y)-4;y--)
+            if(blocks.TryGetValue((Cell(point.X),y,Cell(point.Z)),out var block)&&!DoorBlock.IsOpen(block.Material))
+            {
+                var surface=(y+(BuildingPlan.IsSlope(block.Material)?BuildingPlan.Surface(block.Material,point.X/WorldBlock.CellSize-block.X,point.Z/WorldBlock.CellSize-block.Z):1))*WorldBlock.CellSize;
+                if(surface<=ceiling+.15)built=Math.Max(built,surface);
+            }
+        built=Math.Max(built,ModuleSupport(point.X,point.Z,ceiling));
         return double.IsFinite(natural) ? Math.Max(natural, built) : built;
     }
 
@@ -139,8 +146,20 @@ internal sealed partial class ConstructionStore
 
     private bool ReplaceProfiles(IEnumerable<TravelProfile> replacements)
     {
+        var prepared = new List<TravelProfile>();
+        foreach (var replacement in replacements)
+        {
+            var (slots, overflow) = ReconcileInventory(replacement);
+            if (overflow)
+            {
+                var before = InventoryTotals(Profile(replacement.Player));
+                if (InventoryTotals(replacement).Any(entry => entry.Value > before.GetValueOrDefault(entry.Key)))
+                    return false;
+            }
+            prepared.Add(replacement with { Inventory = slots });
+        }
         var previous = new Dictionary<Guid, TravelProfile?>();
-        foreach (var item in replacements)
+        foreach (var item in prepared)
         {
             previous.Add(item.Player, travel.GetValueOrDefault(item.Player));
             travel[item.Player] = item;
@@ -163,5 +182,5 @@ internal sealed partial class ConstructionStore
         string? CharacterName = null, DateTimeOffset CharacterNamedAt = default, CreatureKind? Companion = null,
         VendorShelf VendorShelf = default, byte GateScrolls = 0, bool KnowsGate = false,
         HuntContractStage BriarbackContract = HuntContractStage.Available, byte RecoveredRelics = 0,
-        bool BoughtFirstShelter = false);
+        bool BoughtFirstShelter = false, InventorySlot[]? Inventory = null, bool HasBuildingPlan = false);
 }

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67571cac8ab5cb7488661926bc12a2bb, type: 3}
+  m_Name: Lostshard Environment Profile
+  m_EditorClassIdentifier: Assembly-CSharp::Lostshard.UnityGame.EnvironmentProfile
+  groundMaterial: {fileID: 2100000, guid: 9add5ec8717a43d478cb22cbe0c1f8c6, type: 2}
+  resourceTreeVisuals:
+  - {fileID: 8948044270770906034, guid: f86829427db523543af27e224a2352fb, type: 3}
+  - {fileID: 4677064178027273186, guid: 19dac1fd59b35ec41b12d5f729bbb5fd, type: 3}
+  - {fileID: 3572224545615804721, guid: 7e7279ff75b96374ea4f23561df04b23, type: 3}
+  tropicalTrees:
+  - {fileID: 2257470112671577648, guid: 624c0cd0636a29f42acc25aae2d28dd0, type: 3}
+  groundCover:
+  - {fileID: 7527757087965635429, guid: 9754a93fc18f2fa489865cd7195fdb25, type: 3}
+  - {fileID: 7527757087965635429, guid: 9754a93fc18f2fa489865cd7195fdb25, type: 3}
+  - {fileID: 3415216700417267500, guid: 8149b69b6a637994096bacf0a7c540a8, type: 3}
+  - {fileID: 774582881858471251, guid: 7d90ecc6ff3a70c42ae66245102958f8, type: 3}
+  - {fileID: 118801190303516091, guid: 74ec821deedf082418486fdf349469fc, type: 3}
+  - {fileID: 6789402472341328070, guid: 1596ecfb63a769e429eb902280eeb680, type: 3}
+  tropicalCover:
+  - {fileID: 7505542538631655001, guid: 83177d5cac0ace04596e24711723cafc, type: 3}
+  - {fileID: 3001274810285183152, guid: 0856a34c83fc64d4db6b96ca87f89e04, type: 3}
+  rocks:
+  - {fileID: 6451219538191069030, guid: 3adf61b70b54b0845ae7fd5d962341c9, type: 3}
+  - {fileID: 5714862424703611788, guid: 6299844875039a14e97ddd2884d0a362, type: 3}
+  tropicalRocks:
+  - {fileID: 6451219538191069030, guid: 3adf61b70b54b0845ae7fd5d962341c9, type: 3}
+  - {fileID: 5714862424703611788, guid: 6299844875039a14e97ddd2884d0a362, type: 3}
+  chaosRocks:
+  - {fileID: 5614814705280191260, guid: d75bc84d4bae63f408c8e13043135d39, type: 3}
+  - {fileID: 2219023026922560902, guid: 853fb1061785bb241807b1ad7190c639, type: 3}
+  - {fileID: 5307314487367136042, guid: 012e8003a84e7d94c8778011af620bd5, type: 3}
+  coverPerChunk: 20
+  rocksPerChunk: 2

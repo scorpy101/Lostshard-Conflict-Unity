@@ -1,0 +1,44 @@
+{
+  "fingerprint": "365667ac515bd99337ac114b9188de8c10dbcf9f0c32ac25f4219945dbc62b4d",
+  "task_id": "01a2ae9a-1546-7670-8d86-a978294996fd",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 3789,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "2k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 4000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "Tunnel_Straight.png",
+      "sha256": "20181ac4500917d2e6e4ec16c25f2636756356d1a2b66df57e762042b44f2fa7"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "Chaos_Tunnel_Straight.fbx": "3f858791fc52804e1ad9b0e9509033833f7c03a4d304336de72c1b689481d34b",
+    "material_0.mat": "a9194b7f9691f8590e35643eb998bf9c514213bb54c47c04ef80c6dd683a1a88",
+    "texture_0_base_color.png": "79fcdb8600fdf2fc814b4c9ed16d12f2617147feb3efbcd54015b5068585bac6",
+    "texture_0_metallic.png": "80e85f01c22a652dd091aa7fa817924c5e0dbf1d03c231d2ed9bba81d4f2bd2e",
+    "texture_0_normal.png": "c2427d17e0dcc4cfe01d309d22607ff54dcaa65b09ba9ab84931d629525f9955",
+    "texture_0_roughness.png": "c87799d8f213eed0f9a247800d84a59ccf1b2d3a4bf9f093065d4ca8765bb96d",
+    "texture_0_unity_metallic_smoothness.png": "561bdd34553c0b63bca01de4522bb654756501af3a24df56bc07014bba6355e2"
+  }
+}

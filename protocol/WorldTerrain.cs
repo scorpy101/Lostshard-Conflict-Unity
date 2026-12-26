@@ -73,7 +73,8 @@ public static class WorldTerrain
         grade += distant * Math.Max(0, ridges);
         grade = TownLayout.FlattenTown(x, z, grade);
         grade += ChaosHighlands.Uplift(x, z);
-        return -0.87 + (grade + 0.87) * bank * bank * (3 - 2 * bank) - 1.20 * channel;
+        grade = ChaosHighlands.FortressGrade(x, z, grade);
+        return OrderGeometry.Flatten(x, z, -0.87 + (grade + 0.87) * bank * bank * (3 - 2 * bank) - 1.20 * channel);
     }
 
     public static double GroundAt(double x, double z)

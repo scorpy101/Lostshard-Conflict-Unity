@@ -1,14 +1,22 @@
 using System.Numerics;
 using Lostshard.Protocol;
 
-internal readonly record struct LawState(byte Murders, bool Criminal, DateTimeOffset? CriminalUntil = null);
+internal readonly record struct LawState(byte Murders, bool Criminal, DateTimeOffset? CriminalUntil = null,
+    DateTimeOffset? MurderDecayAt = null, bool PermanentRed = false);
 
 internal sealed partial class ConstructionStore
 {
     public LawState ReadLaw(Guid player)
     {
         lock (gate)
-            return Profile(player).Law;
+        {
+            var profile = Profile(player);
+            var law = profile.Law;
+            var progress = MurderRules.Advance(new(law.Murders, law.PermanentRed, law.MurderDecayAt), DateTimeOffset.UtcNow);
+            var next = law with { Murders = progress.Count, PermanentRed = progress.PermanentRed, MurderDecayAt = progress.DecayAt };
+            if (next != law && ReplaceProfile(profile with { Law = next })) return next;
+            return law;
+        }
     }
 
     public bool SaveLaw(Guid player, LawState law)
@@ -16,6 +24,7 @@ internal sealed partial class ConstructionStore
         lock (gate)
         {
             var profile = Profile(player);
+            law = law with { PermanentRed = law.PermanentRed || profile.Law.PermanentRed || law.Murders >= MurderRules.RedThreshold };
             return profile.Law == law || ReplaceProfile(profile with { Law = law });
         }
     }
@@ -27,7 +36,8 @@ internal sealed partial class PresenceRoster
     {
         var law = construction.ReadLaw(fighter.PublicId);
         fighter.Murders = law.Murders;
-        if (!law.Criminal || law.Murders >= OutlawThreshold)
+        fighter.PermanentRed = law.PermanentRed;
+        if (!law.Criminal || law.PermanentRed)
             return;
         if (offlineCrimeEnds.Remove(fighter.PublicId, out var expires))
         {
@@ -39,7 +49,7 @@ internal sealed partial class PresenceRoster
         var remaining = (long)Math.Clamp((deadline - utcNow).TotalMilliseconds, 0, CriminalDuration);
         if (remaining == 0)
         {
-            construction.SaveLaw(fighter.PublicId, new LawState(law.Murders, false));
+            construction.SaveLaw(fighter.PublicId, law with { Criminal = false, CriminalUntil = null });
             return;
         }
         fighter.CrimeEndsAt = now + remaining;
@@ -49,9 +59,12 @@ internal sealed partial class PresenceRoster
 
     private void RefreshCriminalFlag(Fighter fighter, long now)
     {
+        var law = construction.ReadLaw(fighter.PublicId);
+        fighter.Murders = law.Murders;
+        fighter.PermanentRed = law.PermanentRed;
         if (fighter.CrimeEndsAt == 0 || now < fighter.CrimeEndsAt)
             return;
-        if (construction.SaveLaw(fighter.PublicId, new LawState(fighter.Murders, false)))
+        if (construction.SaveLaw(fighter.PublicId, law with { Criminal = false, CriminalUntil = null }))
             fighter.CrimeEndsAt = 0;
     }
 
@@ -80,13 +93,16 @@ internal sealed partial class PresenceRoster
             return;
         if (flagged)
             attacker.CrimeEndsAt = now + CriminalDuration;
-        if (murder && attacker.Murders < byte.MaxValue)
-            attacker.Murders++;
-        if (attacker.Murders >= OutlawThreshold)
+        var law = construction.ReadLaw(attacker.PublicId);
+        var progress = new MurderProgress(law.Murders, law.PermanentRed, law.MurderDecayAt);
+        if (murder) progress = MurderRules.Add(progress, DateTimeOffset.UtcNow);
+        if (progress.PermanentRed)
             attacker.CrimeEndsAt = 0;
         var criminal = attacker.CrimeEndsAt > now;
-        construction.SaveLaw(attacker.PublicId, new LawState(attacker.Murders, criminal,
-            criminal ? DateTimeOffset.UtcNow.AddMilliseconds(CriminalDuration) : null));
+        if (construction.SaveLaw(attacker.PublicId, law with { Murders = progress.Count, PermanentRed = progress.PermanentRed,
+            MurderDecayAt = progress.DecayAt, Criminal = criminal,
+            CriminalUntil = criminal ? DateTimeOffset.UtcNow.AddMilliseconds(CriminalDuration) : null }))
+        { attacker.Murders = progress.Count; attacker.PermanentRed = progress.PermanentRed; }
     }
 
     private void CallGuards(Fighter caller, long now)

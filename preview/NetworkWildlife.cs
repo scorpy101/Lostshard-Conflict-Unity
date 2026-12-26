@@ -31,6 +31,24 @@ internal sealed partial class Preview
     private HuntStatus huntStatus;
     private static readonly MapLandmark BriarbackWaypoint =
         new("Briarback hunting grounds", HuntRules.MeadowBriarX, HuntRules.MeadowBriarZ, "#F9D69B");
+    private static readonly TownGate HuntGate = TownGates.Order.ToArray().Single(gate => gate.Direction == "North");
+    private static readonly MapLandmark HuntExitWaypoint =
+        new("Hunt route · North Gate", HuntGate.X, HuntGate.Z - 4.0, "#F9D69B");
+    private static readonly MapLandmark HuntReturnWaypoint =
+        new("Return route · North Gate", HuntGate.X, HuntGate.Z + 4.0, "#F9D69B");
+
+    private MapLandmark HuntRouteWaypoint(MapLandmark destination)
+    {
+        if (NearChaosInterior)
+            return destination;
+        if (destination == BriarbackWaypoint && huntStatus.Contract == HuntContractStage.Hunting &&
+            TownLayout.InBlue(position.X, position.Z) && position.Z > HuntExitWaypoint.Z + 0.25)
+            return HuntExitWaypoint;
+        if (destination.Name == "Chuck · contract turn-in" && huntStatus.Contract == HuntContractStage.ReadyToTurnIn &&
+            position.Z < HuntReturnWaypoint.Z - 0.25)
+            return HuntReturnWaypoint;
+        return destination;
+    }
 
     private void ClearWildlife()
     {

@@ -1,0 +1,44 @@
+{
+  "fingerprint": "9b1b19b0a449521ccceac7a5bf9c4667377beb364be3b7b1d1c6ff4d96ac70d4",
+  "task_id": "01a2ae99-18bb-706d-b327-bf9066a202da",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 14064,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "4k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 15000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "Skull_Entrance.png",
+      "sha256": "7acef1cebae8eb09a984e56a73c6a8fddae6427c41d667841f4c5fdc18493fe6"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "Chaos_Skull_Entrance.fbx": "e49e56614eeebd0fdfff74e89115264cb3191468f10e74758ecf63bca0b49dc1",
+    "material_0.mat": "0efb2c2bac2470a8df70e3780ec6a563b1c543967196a584a90443e2cafd55c7",
+    "texture_0_base_color.png": "9fd02f1524737edcfdd1067921be679dd8780b85f470fc4bc40daa0389f0dbe9",
+    "texture_0_metallic.png": "027e21aef052bf5b6845aa6aa417e7dc5ca2e5b7472e9587c4404dfd235e55c0",
+    "texture_0_normal.png": "b201fce7e6bf2ffcee8f1d3eac9e0cd9df5374ba0f6c825e405e07574f943be5",
+    "texture_0_roughness.png": "902e951b9a1b1d9dd9ab472785e6eecb85f4776857cf39018596e9c5952a29fe",
+    "texture_0_unity_metallic_smoothness.png": "11f6f9890b0d64bde10ebfdb003b37bfb28016878646f8700c5a1afc498cb818"
+  }
+}

@@ -1,0 +1,8 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UI;
+using Lostshard.UnityGame;
+var login=UnityEngine.Object.FindFirstObjectByType<LocalLoginView>();var flags=BindingFlags.Instance|BindingFlags.NonPublic;typeof(LocalLoginView).GetField("localProfileSlot",flags).SetValue(login,"MenuReview13");typeof(LocalLoginView).GetField("worldStorageFolder",flags).SetValue(login,"MenuReview13Worlds");var name=(InputField)typeof(LocalLoginView).GetField("characterName",flags).GetValue(login);name.text="MenuReview13";var world=(InputField)typeof(LocalLoginView).GetField("worldName",flags).GetValue(login);world.text="Review world 13";login.ShowSingleplayer();ScreenCapture.CaptureScreenshot("../_codex_build/mob-integration13/singleplayer.png");login.CreateWorldAndPlay();var until=DateTime.UtcNow.AddSeconds(18);var session=UnityEngine.Object.FindFirstObjectByType<GameplaySession>();while(login.Connecting&&DateTime.UtcNow<until)await Task.Delay(80);if(!session.Connected)throw new Exception("Create world failed: "+login.LastError);var files=Directory.GetFiles(login.WorldDirectory,"world.json",SearchOption.AllDirectories);if(files.Length==0)throw new Exception("World not saved");if(PlayerPrefs.GetString("lostshard.menu.name.MenuReview13")!="MenuReview13")throw new Exception("Name not remembered");var result=new{result="PASS",connected=session.Connected,worldCount=login.WorldCount,save=files[0],name=session.GetComponent<LostshardGameplay>().RegisteredName};File.WriteAllText("../_codex_build/mob-integration13/menu-create-results.json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));return result;

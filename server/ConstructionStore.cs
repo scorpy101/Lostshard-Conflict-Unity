@@ -63,6 +63,9 @@ internal sealed partial class ConstructionStore
                 (purse.Gold > 0 || purse.Supplies is { Empty: false }))
                 purses.TryAdd(purse.Id, purse);
         }
+        foreach (var module in saved.Modules ?? [])
+            if(ModularBuilding.Valid(module) && module.Id>0 && module.Health>0){modules.TryAdd(module.Id,module);nextModuleId=Math.Max(nextModuleId,module.Id+1);}
+        grades.AddRange((saved.Grades??[]).Where(g=>Math.Abs(g.X)<190&&Math.Abs(g.Z)<190&&float.IsFinite(g.Height)).Take(TerrainGrading.MaxPatches));
         LoadClans(saved.Clans);
         LoadChests(saved.Chests ?? []);
         UpdateSnapshot();
@@ -72,7 +75,7 @@ internal sealed partial class ConstructionStore
     {
         lock (gate)
         {
-            if (ForestRules.Aim(source, direction, forestCuts, distance) is not null)
+            if (RockBlocks(source,direction,distance) || ForestRules.Aim(source, direction, forestCuts, distance) is not null)
                 return true;
             for (var along = 0.15f; along < distance; along += 0.15f)
             {
@@ -81,7 +84,7 @@ internal sealed partial class ConstructionStore
                     return false;
                 if (WorldSites.InWillowbankShelter(point.X, point.Y, point.Z) || TownLayout.SolidStructure(point.X, point.Y, point.Z) ||
                     IsNaturalSolid(point.X, point.Y, point.Z) ||
-                    HasSolidPlacedBlock(Cell(point.X), Cell(point.Y), Cell(point.Z)))
+                    PlacedSolidAt(point.X,point.Y,point.Z))
                     return true;
             }
         }
@@ -99,9 +102,13 @@ internal sealed partial class ConstructionStore
     {
         lock (gate)
         {
+            if(action==BuildAction.LevelTerrain)return Reply(knownRevision,LevelTerrain(block,owner,actor,occupants,creative));
+            if(action==BuildAction.ReadModules)return ReadModules(knownRevision);
+            if(ModuleAction(action))return ReadModules(knownRevision,EditModule(action,block,owner,actor,occupants,creative));
             var result = action switch
             {
                 BuildAction.Place or BuildAction.Remove or BuildAction.ToggleDoor => EditBlock(action, block, owner, actor, occupants, creative),
+                BuildAction.PlacePlan=>PlacePlan(block,owner,actor,occupants,creative),
                 BuildAction.Dig => Dig(block, owner, actor, creative),
                 BuildAction.Claim or BuildAction.Release or BuildAction.TrustNearest or BuildAction.ClearTrust =>
                     EditPlot(action, owner, actor, nearbyBuilder),
@@ -116,7 +123,7 @@ internal sealed partial class ConstructionStore
 
     private BuildSnapshot Reply(long knownRevision, BuildNotice notice) => knownRevision == revision
         ? new(notice, revision, null, null, null, Wilderness.Generation)
-        : new(notice, revision, snapshot.Blocks, snapshot.Plots, snapshot.Excavations, Wilderness.Generation);
+        : new(notice, revision, snapshot.Blocks, snapshot.Plots, snapshot.Excavations, Wilderness.Generation, Grades:grades.ToArray());
 
     private BuildNotice EditBlock(BuildAction action, WorldBlock block, Guid actorId, PlayerPose actor, PlayerPose[] occupants, bool creative)
     {
@@ -132,6 +139,7 @@ internal sealed partial class ConstructionStore
             return BuildNotice.Protected;
         var key = (block.X, block.Y, block.Z);
         var existed = blocks.TryGetValue(key, out var old);
+        if(action==BuildAction.Place&&ModuleIntersectsCell(block))return BuildNotice.Overlap;
         if (action == BuildAction.Place && DoorBlock.IsDoor(block.Material))
             return PlaceDoor(block, actorId, actor, occupants, creative);
         if (action == BuildAction.ToggleDoor || existed && DoorBlock.IsDoor(old.Material))
@@ -247,12 +255,20 @@ internal sealed partial class ConstructionStore
         var candidate = new SavedWorld(constructionChanged ? blocks.Values.ToArray() : snapshot.Blocks,
             constructionChanged ? plots.ToArray() : snapshot.Plots, travel.Values.ToArray(),
             constructionChanged ? excavations.ToArray() : snapshot.Excavations, purses.Values.ToArray(), clans.Values.ToArray(), chests.Values.ToArray(),
-            Wilderness.Generation);
+            Wilderness.Generation,modules.Values.ToArray(),grades.ToArray());
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(candidate, saveOptions));
-            File.Move(path + ".tmp", path, overwrite: true);
+            // Windows scanners can briefly hold the destination without delete sharing.
+            // Retry only that rename; the candidate and in-memory transaction stay intact.
+            for(int attempt=0;;attempt++)
+            {
+                try{File.Move(path + ".tmp", path, overwrite: true);break;}
+                catch(Exception error) when(attempt<4 && OperatingSystem.IsWindows() &&
+                    error is IOException or UnauthorizedAccessException && (error.HResult & 65535) is 5 or 32 or 33)
+                {System.Threading.Thread.Sleep(10 << attempt);}
+            }
             snapshot = candidate;
             if (constructionChanged)
             {
@@ -269,5 +285,5 @@ internal sealed partial class ConstructionStore
     }
 
     private sealed record SavedWorld(WorldBlock[] Blocks, LandPlot[] Plots, TravelProfile[]? Travel = null, TerrainCell[]? Excavations = null,
-        DroppedPurse[]? Purses = null, ClanRecord[]? Clans = null, ChestState[]? Chests = null, WorldGeneration Generation = default);
+        DroppedPurse[]? Purses = null, ClanRecord[]? Clans = null, ChestState[]? Chests = null, WorldGeneration Generation = default, BuildingModule[]? Modules = null, TerrainGrade[]? Grades = null);
 }

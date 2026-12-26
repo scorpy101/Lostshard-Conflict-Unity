@@ -20,6 +20,8 @@ namespace Lostshard.UnityGame
         public event Action<PresenceState> PresenceReceived;
         public event Action<PlotState> PlotStateReceived;
         public bool IsRegistered => identity != Guid.Empty;
+        public Guid ProfileIdentity => identity;
+        public string RegisteredName => playerName;
         public Func<PlayerPose> ReadPlayerPose { get; set; }
 
         public void Configure(Transform playerRoot, string host = "127.0.0.1", int port = LostshardWire.DefaultPort)
@@ -43,6 +45,16 @@ namespace Lostshard.UnityGame
                     throw new ArgumentException("A saved profile identity and a character name are required.");
                 var state = await PresenceClient.ExchangeAsync(serverHost, serverPort, profileIdentity, CurrentPose(),
                     CombatIntent.RegisterName, name.Trim(), request.Token);
+                // Recover this profile's existing server name without renaming it or changing identity.
+                if(state.Notice==CombatNotice.NameRejected)
+                {
+                    var own=await ClanClient.ExchangeAsync(serverHost,serverPort,profileIdentity,ClanSocialAction.ReadNames,name.Trim(),"",Guid.Empty,request.Token);
+                    if(!string.IsNullOrWhiteSpace(own.CharacterName))
+                    {
+                        name=own.CharacterName;
+                        state=await PresenceClient.ExchangeAsync(serverHost,serverPort,profileIdentity,CurrentPose(),CombatIntent.RegisterName,name,request.Token);
+                    }
+                }
                 if (state.Notice == CombatNotice.NameRegistered)
                 {
                     identity = profileIdentity;
@@ -68,7 +80,16 @@ namespace Lostshard.UnityGame
             finally { presenceQueue.Release(); }
         }
 
+        internal void ClearRegistration()
+        {
+            identity = Guid.Empty;
+            playerName = "";
+        }
+
         public Task<PresenceState> RefreshAsync() => ActAsync(CombatIntent.None);
+
+        public Task<InventoryState> InventoryAsync(InventoryAction action = InventoryAction.Read, int slot = 0) =>
+            InventoryClient.ExchangeAsync(serverHost, serverPort, RegisteredIdentity(), action, slot, lifetime.Token);
 
         public Task<PresenceState> CastAsync(string spell)
         {
@@ -79,9 +100,15 @@ namespace Lostshard.UnityGame
 
         public Task<PresenceState> FoundClanAsync(string name) => ActAsync(CombatIntent.ClanFound, name);
 
+        public Task<PlotState> ModulesAsync(BuildAction action,WorldBlock request=default,long revision=0)=>
+            PlotClient.ExchangeAsync(serverHost,serverPort,action,request,revision,RegisteredIdentity(),lifetime.Token);
+
         public Task<PlotState> ReadPlotsAsync(long revision = 0) => SendPlotAsync(BuildAction.Read, default, revision);
+        public Task<PlotState> LevelTerrainAsync(WorldBlock location)=>SendPlotAsync(BuildAction.LevelTerrain,location);
         public Task<PlotState> ClaimPlotAsync() => SendPlotAsync(BuildAction.Claim, default);
         public Task<PlotState> PlaceBlockAsync(WorldBlock block) => SendPlotAsync(BuildAction.Place, block);
+        public Task<PlotState> PlacePlanAsync(WorldBlock origin)=>SendPlotAsync(BuildAction.PlacePlan,origin);
+        public Task<PlotState> ToggleDoorAsync(WorldBlock door)=>SendPlotAsync(BuildAction.ToggleDoor,door);
         public Task<PlotState> RemoveBlockAsync(WorldBlock block) => SendPlotAsync(BuildAction.Remove, block);
 
         public Task<ClanState> ReadClanAsync() => ExchangeClanAsync(ClanSocialAction.Read);

@@ -12,7 +12,7 @@ internal sealed partial class Preview
         districtMeshes.GetOrAdd((chunkX, chunkZ),
             static key => new Lazy<Model3DGroup?>(() => MakeDistrict(key.X, key.Z))).Value;
 
-    private static Model3DGroup? MakeDistrict(int chunkX, int chunkZ)
+    private static Model3DGroup? MakeDistrict(int chunkX, int chunkZ, bool includeGardenTrees = true, bool includeSkull = true)
     {
         var district = new Model3DGroup();
         if (chunkX == 0 && chunkZ == 0)
@@ -45,7 +45,7 @@ internal sealed partial class Preview
         {
             district.Children.Add(DrawImportedLandmark(TownLandmarks.Order));
             district.Children.Add(DrawOrderSpiralWalk());
-            district.Children.Add(DrawCrownTrees());
+            if (includeGardenTrees) district.Children.Add(DrawCrownTrees());
         }
         AddOrderSector(TownLandmarks.OrderPerimeter);
         AddOrderSector(TownLandmarks.OrderDistrict);
@@ -53,7 +53,7 @@ internal sealed partial class Preview
         foreach (var vendor in OrderVendors.All)
             if (WithinChunk(vendor.X, vendor.Z, chunkX, chunkZ))
                 district.Children.Add(DrawOrderMerchant(vendor));
-        if (WithinChunk(ChaosRelics.SkullX, ChaosRelics.SkullZ, chunkX, chunkZ))
+        if (includeSkull && WithinChunk(ChaosRelics.SkullX, ChaosRelics.SkullZ, chunkX, chunkZ))
             district.Children.Add(DrawChaosSkull());
         if (WithinChunk(TownLayout.AshBankX, TownLayout.AshBankZ, chunkX, chunkZ))
         {
@@ -63,7 +63,7 @@ internal sealed partial class Preview
             district.Children.Add(HallMerchant(ChaosHall.MagicShop, smith: false));
             district.Children.Add(AtTownPoint(WorkbenchModel(), TownLayout.AshBenchX, TownLayout.AshBenchZ, floor: ChaosCavern.Floor));
         }
-        foreach (var tree in OrderGarden.Trees)
+        if (includeGardenTrees) foreach (var tree in OrderGarden.Trees)
         {
             if (!WithinChunk(tree.X, tree.Z, chunkX, chunkZ))
                 continue;

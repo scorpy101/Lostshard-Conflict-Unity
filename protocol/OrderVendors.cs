@@ -23,7 +23,7 @@ public static class OrderVendors
     public static float MarketZ => reagentZ + 0.225f;
     private static readonly OrderVendor[] vendors =
     [
-        new("David", MarketX, MarketZ, OrderTrade.Reagents),
+        new("David", -17f, 60.3f, OrderTrade.Reagents),
         new("Harry", reagentX + 0.66f, MarketZ, OrderTrade.Reagents),
         new("Chuck", OrderPlan.X(-5.49f), OrderPlan.Z(58.715f), OrderTrade.Equipment),
         new("Stewie", stewX + 0.09f, stewZ - 0.195f, OrderTrade.Meals)

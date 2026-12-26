@@ -20,6 +20,7 @@ var generateWorld = false;
 var worldSeed = 0;
 Guid? soloOwner = null;
 var operators = new HashSet<Guid>();
+var ownerPublicIds = new HashSet<Guid>();
 var bind = IPAddress.Loopback;
 
 for (var i = 0; i < args.Length; i++)
@@ -38,6 +39,8 @@ for (var i = 0; i < args.Length; i++)
     else if (args[i] == "--solo-host" && i + 1 < args.Length &&
         Guid.TryParse(args[++i], out var owner) && owner != Guid.Empty)
         soloOwner = owner;
+    else if (args[i] == "--owner-public-id" && i + 1 < args.Length && Guid.TryParse(args[++i],out var ownerPublicId) && ownerPublicId!=Guid.Empty)
+        ownerPublicIds.Add(ownerPublicId);
     else if (args[i] == "--operator" && i + 1 < args.Length)
     {
         var profile = args[++i];
@@ -93,6 +96,7 @@ var generation = generateWorld ? new WorldGeneration(worldSeed == 0
 var construction = new ConstructionStore(savePath, generation);
 
 var roster = new PresenceRoster(construction, hillSeconds: hillSeconds, operators: operators, soloOperator: soloOwner);
+roster.ConfigureOwners(ownerPublicIds);
 
 using var lan = enableLan ? new LanHost() : null;
 var listener = new TcpListener(bind, soloOwner.HasValue ? 0 : Handshake.Port);
@@ -255,6 +259,9 @@ async Task ServeClient(TcpClient client)
             }
             else if (request[0] == ChestWire.Command)
                 await ChestWire.ServeAsync(stream, roster.Chest, timeout.Token);
+
+            else if (request[0] == InventoryWire.Command)
+                await InventoryWire.ServeAsync(stream, roster.Inventory, timeout.Token);
 
             else if (request[0] == ClanSocialWire.Command)
 

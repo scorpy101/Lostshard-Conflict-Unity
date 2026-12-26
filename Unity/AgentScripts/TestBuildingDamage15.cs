@@ -1,0 +1,39 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
+using Lostshard.UnityGame;
+var session=UnityEngine.Object.FindFirstObjectByType<GameplaySession>();var game=session.GetComponent<LostshardGameplay>();var ui=session.GetComponent<PlaytestInterface>();var plan=session.GetComponent<ModularBuildingController>();var presenter=session.GetComponent<ModularBuildingPresenter>();var motor=session.Player;var body=motor.GetComponent<CharacterController>();var rig=Camera.main.GetComponent<PlayerCameraRig>();var flags=BindingFlags.NonPublic|BindingFlags.Instance;
+void Assert(bool ok,string why){if(!ok)throw new Exception(why);}
+async Task Travel(Vector3 p){motor.enabled=false;while(Vector3.Distance(motor.transform.position,p)>1.3f){body.enabled=false;motor.transform.position=Vector3.MoveTowards(motor.transform.position,p,1.2f);body.enabled=true;await game.RefreshAsync();}body.enabled=false;motor.transform.position=p;body.enabled=true;await game.RefreshAsync();}
+async Task Aim(Vector3 p){var d=p-(motor.transform.position+Vector3.up*1.38f);motor.transform.rotation=Quaternion.Euler(0,Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg,0);typeof(PlayerCameraRig).GetField("pitch",flags).SetValue(rig,Mathf.Atan2(-d.y,new Vector2(d.x,d.z).magnitude)*Mathf.Rad2Deg);await Task.Delay(80);}
+async Task Click(){rig.SetUiMode(false);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=new Vector2(Screen.width/2f,Screen.height/2f)}.WithButton(MouseButton.Left,true));await Task.Delay(160);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=new Vector2(Screen.width/2f,Screen.height/2f)});await Task.Delay(80);}
+WorldBlock Encode(BuildingModule m)=>new WorldBlock{X=Mathf.RoundToInt(m.X*1000),Y=Mathf.RoundToInt(m.Y*1000),Z=Mathf.RoundToInt(m.Z*1000),Material=(int)m.Kind+((int)m.Tier<<5)+(Mathf.RoundToInt(m.Yaw/30)%12<<7)};
+int Total(InventoryState s,InventoryItem item)=>s.Slots.Where(i=>i.Item==item).Sum(i=>i.Count);
+ui.Close();var on=await game.ActAsync(CombatIntent.Operator,"/buildmode on");Assert(on.Creative&&on.OperatorReply.StartsWith("Unlimited building ON"),"Admin command did not enable free build: "+on.OperatorReply);
+var inventory=await game.InventoryAsync();foreach(var item in new[]{InventoryItem.BuildingPlan,InventoryItem.StoneAxe,InventoryItem.CopperPick})Assert(inventory.Slots.Any(s=>s.Item==item),"Kit missing "+item);
+ui.Open(4);await Task.Delay(80);var buttons=UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Include,FindObjectsSortMode.None);var offButton=buttons.Single(b=>b.name=="Normal costs / survival");offButton.onClick.Invoke();await Task.Delay(180);Assert(!(await game.RefreshAsync()).Creative,"Saved survival button did not turn costs on");ui.Close();
+await game.ActAsync(CombatIntent.Operator,"/give UIReview planks 64");
+BuildingModule foundation=null;foreach(float x in new[]{-111f,-117f,-123f,111f})
+{
+ float z=-90;var m=new BuildingModule{Kind=BuildingKind.Foundation,X=x,Y=(float)WorldTerrain.Height(x,z)+.75f,Z=z};await Travel(new Vector3(x-3.4f,(float)WorldTerrain.Height(x-3.4f,z-3.2f)+.04f,z-3.2f));var r=await game.ModulesAsync(BuildAction.PlaceModule,Encode(m));if(r.Notice==BuildNotice.Changed){presenter.Apply(r);foundation=presenter.Modules.OrderByDescending(v=>v.Id).First();break;}
+}
+Assert(foundation!=null,"No legal damage test site");var candidate=ModularBuilding.Attachments(foundation,BuildingKind.Wall,BuildingTier.Wood).First();var placed=await game.ModulesAsync(BuildAction.PlaceModule,Encode(candidate));Assert(placed.Notice==BuildNotice.Changed,"Paid wall failed "+placed.Notice);presenter.Apply(placed);var wall=presenter.Modules.OrderByDescending(m=>m.Id).First();
+inventory=await game.InventoryAsync();int source=Array.FindIndex(inventory.Slots,s=>s.Item==InventoryItem.StoneAxe);if(source!=28)await game.InventoryAsync((InventoryAction)(96+28),source);inventory=await game.InventoryAsync();source=Array.FindIndex(inventory.Slots,s=>s.Item==InventoryItem.CopperPick);if(source!=29)await game.InventoryAsync((InventoryAction)(96+29),source);await Task.Delay(1700);ui.Select(1);
+await Travel(new Vector3(wall.X,wall.Y+.02f,wall.Z-1.6f));await Aim(new Vector3(wall.X,wall.Y+1.4f,wall.Z));await Click();presenter.Apply(await game.ModulesAsync(BuildAction.ReadModules));Assert(presenter.Modules.Single(m=>m.Id==wall.Id).Health==400,"Actual axe click did not damage wall");
+ScreenCapture.CaptureScreenshot(Path.GetFullPath("../_codex_build/building-damage15/wall-hit.png"));await Task.Delay(80);
+for(int i=0;i<4;i++){await Task.Delay(510);await Click();}presenter.Apply(await game.ModulesAsync(BuildAction.ReadModules));Assert(presenter.Modules.All(m=>m.Id!=wall.Id),"Wood wall not destroyed");await Task.Delay(300);await game.RefreshAsync();Assert(session.State.LootPiles.Length>0,"Refund bag not projected");
+int before=Total(await game.InventoryAsync(),InventoryItem.Planks);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(Key.E));await Task.Delay(160);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());await Task.Delay(80);Assert(Total(await game.InventoryAsync(),InventoryItem.Planks)==before+10,"E did not recover the wall's ten paid planks");
+ui.Open(4);var freeButton=buttons.Single(b=>b.name=="Unlimited building ON");freeButton.onClick.Invoke();await Task.Delay(180);Assert((await game.RefreshAsync()).Creative,"Saved unlimited button failed");ui.Close();
+candidate=ModularBuilding.Attachments(foundation,BuildingKind.Wall,BuildingTier.Metal).First();int iron=Total(await game.InventoryAsync(),InventoryItem.Iron);var free=await game.ModulesAsync(BuildAction.PlaceModule,Encode(candidate));Assert(free.Notice==BuildNotice.Changed,"Unlimited metal placement failed: "+free.Notice);presenter.Apply(free);var metal=presenter.Modules.OrderByDescending(m=>m.Id).First();Assert(Total(await game.InventoryAsync(),InventoryItem.Iron)==iron,"Unlimited mode consumed iron");
+ui.Select(2);await Aim(new Vector3(metal.X,metal.Y+1.4f,metal.Z));await Task.Delay(510);await Click();presenter.Apply(await game.ModulesAsync(BuildAction.ReadModules));Assert(presenter.Modules.All(m=>m.Id!=metal.Id),"Creative pick did not break metal");await game.RefreshAsync();Assert(session.State.LootPiles.All(p=>Vector3.Distance(p.Position,new Vector3(wall.X,wall.Y,wall.Z))>3),"Free metal created salvage");await game.ActAsync(CombatIntent.Operator,"/buildmode off");
+// Persisted camera setting, saved UI entry points and modal input restoration.
+await game.ActAsync(CombatIntent.Operator,"/tp self -90 0.954 -75");await Task.Delay(120);motor.transform.rotation=Quaternion.identity;typeof(PlayerCameraRig).GetField("pitch",flags).SetValue(rig,0f);rig.SetUiMode(false);ui.Open(0);buttons.Single(b=>b.name=="View / FOV").onClick.Invoke();await Task.Delay(80);
+var settings=UnityEngine.Object.FindFirstObjectByType<PlayerViewSettings>();var settingsData=new UnityEditor.SerializedObject(settings);var slider=(Slider)settingsData.FindProperty("slider").objectReferenceValue;Assert(settings.IsOpen,"Backpack View button not wired");slider.value=90;await Task.Delay(80);Assert(Mathf.Abs(rig.FieldOfView-90)<.01f,"Slider did not update camera");
+ScreenCapture.CaptureScreenshot(Path.GetFullPath("../_codex_build/building-damage15/fov-settings.png"));await Task.Delay(80);settings.Close();Assert(PlayerPrefs.GetFloat(PlayerCameraRig.FovPreference)==90,"FOV not saved");ui.Close();
+var result=new{result="PASS",axeClick=true,paidRefund=10,lootRecoveredWithE=true,adminButtons=true,freeMetalPlacement=true,creativePickBreak=true,noFreeSalvage=true,fovSlider=90,savedPreference=true};File.WriteAllText("../_codex_build/building-damage15/live-results.json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));return result;

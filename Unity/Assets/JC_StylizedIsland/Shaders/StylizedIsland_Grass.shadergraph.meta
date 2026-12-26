@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: 25d66feca71de814ebcbd6135b30479f
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 625f186215c104763be7675aa2d941aa, type: 3}
+AssetOrigin:
+  serializedVersion: 1
+  productId: 274389
+  packageName: Stylized Tropical Island with Ruins
+  packageVersion: 1.02
+  assetPath: Assets/JC_StylizedIsland/Shaders/StylizedIsland_Grass.shadergraph
+  uploadId: 659726

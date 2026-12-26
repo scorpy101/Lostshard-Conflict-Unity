@@ -1,0 +1,12 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using Lostshard.UnityGame;
+var actors=GameObject.Find("Skeleton variant review").GetComponentsInChildren<SkeletonCharacterVisual>();
+var first=actors.Select(v=>v.ActiveAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).localRotation).ToArray();
+foreach(var actor in actors)actor.PresentRemote(new RemotePose{Pose=new PlayerPose{Outfit=actor.CurrentVariant,Flags=1}});
+await Task.Delay(220);var middle=actors.Select(v=>v.ActiveAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).localRotation).ToArray();await Task.Delay(220);
+for(var i=0;i<actors.Length;i++)if(Quaternion.Angle(first[i],middle[i])<1||Quaternion.Angle(middle[i],actors[i].ActiveAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).localRotation)<1)throw new Exception("Variant locomotion is static: "+i);
+foreach(var actor in actors)actor.PresentRemote(new RemotePose{Pose=new PlayerPose{Outfit=actor.CurrentVariant}});
+return new{result="PASS",checks="All three supplied humanoid variants animate distinct walk poses, rather than moving rigid meshes"};

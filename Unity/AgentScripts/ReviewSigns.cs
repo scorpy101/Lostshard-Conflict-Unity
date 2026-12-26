@@ -1,0 +1,10 @@
+using UnityEngine;
+using Lostshard.UnityGame;
+UnityEngine.Object.FindFirstObjectByType<GameplayUIController>().CloseChat();
+UnityEngine.Object.FindFirstObjectByType<PlayerMotor>().enabled=false;
+var camera=Camera.main;camera.GetComponent<PlayerCameraRig>().enabled=false;
+UnityEngine.Object.FindFirstObjectByType<FirstPersonHands>().gameObject.SetActive(false);
+foreach(var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))canvas.enabled=false;
+var sign=GameObject.Find("Order - authored").transform.Find("Editable signs/Order gate 2");
+camera.transform.position=sign.position - sign.forward*10 + Vector3.up*.6f;camera.transform.LookAt(sign.position);camera.fieldOfView=51;
+return new{sign=sign.position.ToString(),front=(-sign.forward).ToString()};

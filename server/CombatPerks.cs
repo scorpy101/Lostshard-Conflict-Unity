@@ -24,7 +24,7 @@ internal sealed partial class PresenceRoster
                 break;
             case CombatNotice.ArrowHit when RollPerk(SkillTiers.ArrowKnockbackChance(attacker.Skills.Archery)):
                 var direction = Position(target.Pose) - Position(attacker.Pose);
-                if (target.Relocation is not null || construction.KnockbackLanding(target.Pose, direction) is not { } pushed)
+                if ((target.Relocation is not null && !target.DamageKnockback) || construction.KnockbackLanding(target.Pose, direction) is not { } pushed)
                     return;
                 target.Relocation = pushed;
                 target.Pose = target.Pose with { X = pushed.X, Y = pushed.Y, Z = pushed.Z };
@@ -50,7 +50,12 @@ internal sealed partial class PresenceRoster
 
 internal sealed partial class ConstructionStore
 {
-    internal TravelPoint? KnockbackLanding(PlayerPose pose, Vector3 direction)
+    internal bool WildlifeHomeClear(float x, float z)
+    {
+        lock (gate) return CanLand(new TravelPoint(x, (float)WorldTerrain.GroundAt(x, z), z));
+    }
+
+    internal TravelPoint? KnockbackLanding(PlayerPose pose, Vector3 direction, float distance = .93f)
     {
         direction.Y = 0;
         if (direction.LengthSquared() < 0.001f)
@@ -59,13 +64,17 @@ internal sealed partial class ConstructionStore
         lock (gate)
         {
             var body = new Vector3(pose.X, pose.Y + 0.55f, pose.Z);
-            if (BlocksSight(body, direction, 1.24f))
-                return null;
-            var x = pose.X + direction.X * 0.93f;
-            var z = pose.Z + direction.Z * 0.93f;
-            var support = (float)DestinationSupport(new TravelPoint(x, pose.Y + 0.22f, z));
-            var landing = new TravelPoint(x, support, z);
-            return Math.Abs(support - pose.Y) <= 0.36f && CanLand(landing) ? landing : null;
+            foreach (var fraction in new[] { 1f, .7f, .4f })
+            {
+                var step = distance * fraction;
+                if (BlocksSight(body, direction, step + .31f)) continue;
+                var x = pose.X + direction.X * step;
+                var z = pose.Z + direction.Z * step;
+                var support = (float)DestinationSupport(new TravelPoint(x, pose.Y + 0.22f, z));
+                var landing = new TravelPoint(x, support, z);
+                if (Math.Abs(support - pose.Y) <= 0.36f && CanLand(landing)) return landing;
+            }
+            return null;
         }
     }
 }

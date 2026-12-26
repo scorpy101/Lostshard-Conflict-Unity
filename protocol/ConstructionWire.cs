@@ -20,7 +20,7 @@ public readonly record struct WorldBlock(int X, int Y, int Z, int Material)
     public const float CellSize = 0.75f;
     public const int GlassMaterial = 13;
     public bool ValidLocation => X is >= -191 and <= 191 && Z is >= -191 and <= 191 && Y is >= TerrainCell.MinimumY and <= TerrainCell.MaximumY;
-    public bool ValidMaterial => Material is >= 0 and <= 2 or ChestBlock.Material or CampfireBlock.Material or GlassMaterial || DoorBlock.IsDoor(Material);
+    public bool ValidMaterial => Material is >= 0 and <= 2 or ChestBlock.Material or CampfireBlock.Material or GlassMaterial || DoorBlock.IsDoor(Material)||BuildingPlan.IsWindow(Material)||BuildingPlan.IsSlope(Material);
 }
 
 public readonly record struct LandPlot(int X, int Z, Guid Owner, Guid TrustedBuilder)
@@ -32,12 +32,12 @@ public readonly record struct LandPlot(int X, int Z, Guid Owner, Guid TrustedBui
     public bool CanEdit(Guid id) => id == Owner || id != Guid.Empty && id == TrustedBuilder;
 }
 
-public enum BuildAction : byte { Read, Place, Remove, Claim = 4, Release, TrustNearest, ClearTrust, Dig, ToggleDoor = 10 }
+public enum BuildAction : byte { Read, Place, Remove, Claim = 4, Release, TrustNearest, ClearTrust, Dig, ToggleDoor = 10, PlacePlan=11, ReadModules=40, PlaceModule, ToggleModule, UpgradeModule, RemoveModule, CraftBuildingPlan, StrikeModule, LevelTerrain }
 public enum BuildNotice : byte { None, Changed, NeedActivePlayer, OutOfReach, Protected, AlreadyOwnPlot,
-    Overlap, Reserved, NeedOwnedPlot, NoBuilderNearby, LimitReached, SaveFailed, Invalid, NeedMaterial, PackFull, NeedPick, AimAtTerrain, DoorNeedsSpace, DoorwayOccupied, ChestNotEmpty, Breaking }
+    Overlap, Reserved, NeedOwnedPlot, NoBuilderNearby, LimitReached, SaveFailed, Invalid, NeedMaterial, PackFull, NeedPick, AimAtTerrain, DoorNeedsSpace, DoorwayOccupied, ChestNotEmpty, Breaking, NeedAxe, HitCooldown }
 
 public sealed record BuildSnapshot(BuildNotice Notice, long Revision, WorldBlock[]? Blocks, LandPlot[]? Plots, TerrainCell[]? Excavations,
-    WorldGeneration Generation = default, byte BreakProgress = 0)
+    WorldGeneration Generation = default, byte BreakProgress = 0, TerrainGrade[]? Grades = null)
 {
     public bool Accepted => Notice is BuildNotice.None or BuildNotice.Changed;
 }
@@ -50,7 +50,7 @@ public static class ConstructionWire
     private const int PlotBytes = 40;
     public const int MaxExcavations = 12000;
     private const int DigBytes = 12;
-    private const int HeaderBytes = 27;
+    private const int HeaderBytes = 31;
 
     public static async Task<BuildSnapshot> RequestAsync(BuildAction action, WorldBlock block = default,
         long knownRevision = 0, Guid identity = default, ServerTarget? server = null)
@@ -76,6 +76,8 @@ public static class ConstructionWire
         var revision = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(5));
         var plotCount = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(13));
         var digCount = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(17));
+        var gradeCount=BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(27));
+        if(gradeCount<0||gradeCount>TerrainGrading.MaxPatches)throw new IOException("Invalid terrain grades.");
         var notice = (BuildNotice)header[0];
         var generation = new WorldGeneration(BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(21)), header[25]);
         if (!generation.Valid)
@@ -85,7 +87,7 @@ public static class ConstructionWire
         if (blockCount is < 0 or > MaxBlocks || plotCount is < 0 or > MaxPlots || digCount is < 0 or > MaxExcavations)
             throw new IOException("Invalid construction snapshot size.");
 
-        var payload = new byte[BlockBytes * blockCount + PlotBytes * plotCount + DigBytes * digCount];
+        var payload = new byte[BlockBytes * blockCount + PlotBytes * plotCount + DigBytes * digCount + gradeCount*12];
         await stream.ReadExactlyAsync(payload, token);
         var blocks = new WorldBlock[blockCount];
         var plots = new LandPlot[plotCount];
@@ -101,7 +103,9 @@ public static class ConstructionWire
                 BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(offset + 4)),
                 BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(offset + 8)));
         }
-        return new BuildSnapshot(notice, revision, blocks, plots, excavations, generation, header[26]);
+        var grades=new TerrainGrade[gradeCount];
+        for(int i=0;i<grades.Length;i++){int offset=BlockBytes*blockCount+PlotBytes*plotCount+DigBytes*digCount+i*12;grades[i]=new TerrainGrade{X=BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(offset)),Z=BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(offset+4)),Height=BinaryPrimitives.ReadSingleLittleEndian(payload.AsSpan(offset+8))};}
+        return new BuildSnapshot(notice, revision, blocks, plots, excavations, generation, header[26],grades);
     }
 
     public static async Task ServeAsync(Stream stream, BuildAction action,
@@ -116,7 +120,11 @@ public static class ConstructionWire
         var digs = snapshot.Excavations;
         var blockBytes = (blocks?.Length ?? 0) * BlockBytes;
         var plotBytes = (plots?.Length ?? 0) * PlotBytes;
-        var response = new byte[HeaderBytes + blockBytes + plotBytes + (digs?.Length ?? 0) * DigBytes];
+        var grades=snapshot.Grades??[];
+        var gradeStart=HeaderBytes+blockBytes+plotBytes+(digs?.Length??0)*DigBytes;
+        var response = new byte[gradeStart+grades.Length*12];
+        BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(27),grades.Length);
+        for(int i=0;i<grades.Length;i++){int off=gradeStart+i*12;BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(off),grades[i].X);BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(off+4),grades[i].Z);BinaryPrimitives.WriteSingleLittleEndian(response.AsSpan(off+8),grades[i].Height);}
         response[0] = (byte)snapshot.Notice;
         BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(1), blocks?.Length ?? -1);
         BinaryPrimitives.WriteInt64LittleEndian(response.AsSpan(5), snapshot.Revision);

@@ -4,7 +4,9 @@ using Lostshard.Protocol;
 internal sealed partial class PresenceRoster
 {
     private bool IsOperator(Fighter fighter) =>
-        soloOperator == fighter.PublicId || operators?.Contains(fighter.Pose.Id) == true;
+        soloOperator == fighter.PublicId || ownerPublicIds.Contains(fighter.PublicId) || operators?.Contains(fighter.Pose.Id) == true;
+    private readonly HashSet<Guid> ownerPublicIds = [];
+    public void ConfigureOwners(IEnumerable<Guid> ids) { lock(gate) foreach(var id in ids) ownerPublicIds.Add(id); }
 
     private string ExecuteOperator(Fighter actor, string command, long now)
     {
@@ -28,6 +30,15 @@ internal sealed partial class PresenceRoster
 
         switch (parts[0])
         {
+            case "/buildmode" when parts.Length==2 && parts[1] is "on" or "off":
+                if(parts[1]=="on"&&!construction.GrantBuildingTestKit(actor.PublicId))return "Make room for the Building Plan, stone axe and copper pickaxe.";
+                actor.Creative=parts[1]=="on";
+                return actor.Creative?"Unlimited building ON. Plan, stone axe and copper pickaxe ready; placement/upgrades cost nothing. Free pieces drop no materials. /buildmode off restores survival.":"Unlimited building OFF. Normal resource costs and tool damage restored.";
+            case "/testmurders" when parts.Length == 2:
+                if(parts[1]=="clear") { actor.ReputationPreview=null;return "Reputation preview cleared. Actual reputation restored."; }
+                if(!byte.TryParse(parts[1],out var count))return "Preview count must be 0–255, or clear.";
+                actor.ReputationPreview=count;
+                return $"TEST: previewing {count} murders. Not saved; Clear restores actual reputation.";
             case "/gamemode" when parts.Length == 2 && parts[1] is "creative" or "survival":
                 actor.Creative = parts[1] == "creative";
                 return $"Mode set to {parts[1]}.";
@@ -50,7 +61,7 @@ internal sealed partial class PresenceRoster
                 var destination = new TravelPoint(x, y, z);
                 return MoveOperatorTraveler(traveler, destination);
             default:
-                return "Use /gamemode <creative|survival>, /give <player> <item> [amount], or /tp <player> <x> <y> <z>.";
+                return "Use /buildmode <on|off>, /gamemode <creative|survival>, /give <player> <item> [amount], or /tp <player> <x> <y> <z>.";
         }
     }
 
@@ -129,6 +140,9 @@ internal sealed partial class ConstructionStore
         {
             switch (key)
             {
+                case "buildingplan":
+                    delta=quantity>0?(profile.HasBuildingPlan?0:1):(profile.HasBuildingPlan?-1:0);
+                    profile=profile with{HasBuildingPlan=quantity>0};break;
                 case "sticks": pack = pack with { Branches = Add(pack.Branches) }; break;
                 case "planks": pack = pack with { TimberBlocks = Add(pack.TimberBlocks) }; break;
                 case "stoneblocks": pack = pack with { StoneBlocks = Add(pack.StoneBlocks) }; break;
@@ -163,6 +177,13 @@ internal sealed partial class ConstructionStore
                     {
                         pack = pack with { Armor = ArmorState.Packed };
                         delta = 1;
+                    }
+                    break;
+                case "armor" when quantity < 0:
+                    if (pack.Armor != ArmorState.None)
+                    {
+                        pack = pack with { Armor = ArmorState.None };
+                        delta = -1;
                     }
                     break;
                 default:

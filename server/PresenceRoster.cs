@@ -7,7 +7,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
 {
     private const long CriminalDuration = 300_000;
     private const long AtonementDelay = 45_000;
-    private const byte OutlawThreshold = 5;
+    private const byte OutlawThreshold = MurderRules.RedThreshold;
     private readonly Dictionary<Guid, long> offlineCrimeEnds = [];
     private long nextLawSweep;
     private readonly Lock gate = new();
@@ -86,7 +86,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 .Select(other => other.Pose with
                 {
                     Id = other.PublicId,
-                    Alignment = GetAlignment(other, now),
+                    Alignment = DisplayAlignment(other, now),
+                    Outfit = MurderRules.Appearance(other.ReputationPreview ?? other.Murders, other.ReputationPreview.HasValue ? false : other.PermanentRed),
                     ImpactSequence = other.ImpactSequence,
                     Down = other.Health <= 0,
                     Flags = (byte)((other.Pose.Flags & ~(PlayerPose.WearingArmor | PlayerPose.Radiant | PlayerPose.Screeching)) |
@@ -96,7 +97,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 }).ToArray();
             var status = new CombatStatus((byte)fighter.Health, (byte)fighter.Mana,
                 (byte)fighter.Stamina, construction.ReadEmbers(fighter.PublicId), fighter.Sparring, fighter.Notice,
-                fighter.Skills.Swordsmanship, fighter.Skills.Magery, GetAlignment(fighter, now), fighter.Murders, fighter.Respawn,
+                fighter.Skills.Swordsmanship, fighter.Skills.Magery, DisplayAlignment(fighter, now), fighter.ReputationPreview ?? fighter.Murders, fighter.Respawn,
                 construction.ReadTravel(fighter.PublicId, fighter.Relocation) with { Gate = VisibleGate(Location(fighter.Pose)) },
                 construction.ReadMarket(fighter.PublicId, Location(fighter.Pose)),
                 construction.ReadSurvival(fighter.PublicId, Location(fighter.Pose), now),
@@ -105,13 +106,15 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 construction.ReadClan(fighter.PublicId, now), HillFor(fighter, now), fighter.Skills.Brawling,
                 IsOperator(fighter), fighter.Creative, fighter.OperatorReply, now < fighter.LightUntil,
                 now < fighter.ScreechUntil, construction.ReadTradeSkills(fighter.PublicId), OutdoorFor(fighter, now),
-                fighter.SkillReply, HasMoonJump: now < fighter.MoonJumpUntil);
+                fighter.SkillReply, HasMoonJump: now < fighter.MoonJumpUntil,
+                ImpactSequence: fighter.ImpactSequence, DamageKnockback: fighter.DamageKnockback && fighter.Relocation.HasValue);
             fighter.Notice = CombatNotice.None;
             if (fighter.OperatorReply.Length == 0)
                 fighter.SkillReply = "";
             fighter.OperatorReply = "";
+            if (fighter.DamageKnockback && fighter.Relocation.HasValue) fighter.KnockbackDelivered = true;
             return new PresenceUpdate(nearby, status, VisibleWildlife(fighter), construction.ReadForest(now),
-                construction.ReadVisibleLoot(Location(fighter.Pose)), skyPhase);
+                construction.ReadVisibleLoot(Location(fighter.Pose)), skyPhase, construction.ReadExhaustedRocks(now));
         }
     }
 
@@ -119,12 +122,16 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
     {
         if (action == BuildAction.Read)
             return construction.Read(revision);
+        if(action==BuildAction.ReadModules)return construction.Resolve(action,block,revision,Guid.Empty,default,Guid.Empty,[],false);
 
         lock (gate)
         {
             var now = time?.Invoke() ?? Environment.TickCount64;
             if (!players.TryGetValue(identity, out var player) || player.Health <= 0 || now - player.Received > 2500)
-                return construction.Read(revision, BuildNotice.NeedActivePlayer);
+                return ModuleActionReply();
+            BuildSnapshot ModuleActionReply()=>action is >=BuildAction.ReadModules and <=BuildAction.StrikeModule
+                ? construction.Resolve(BuildAction.ReadModules,default,revision,Guid.Empty,default,Guid.Empty,[],false) with {Notice=BuildNotice.NeedActivePlayer}
+                : construction.Read(revision, BuildNotice.NeedActivePlayer);
 
             var nearby = action == BuildAction.TrustNearest
                 ? players.Values.Where(other => other != player && other.Health > 0 && now - other.Received <= 2500)
@@ -132,7 +139,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                     .Where(other => other.Distance <= 16).OrderBy(other => other.Distance)
                     .Select(other => other.PublicId).FirstOrDefault()
                 : Guid.Empty;
-            var occupants = action == BuildAction.ToggleDoor || action == BuildAction.Place && DoorBlock.IsNewDoor(block.Material)
+            var occupants = action is >=BuildAction.PlaceModule and <=BuildAction.LevelTerrain || action == BuildAction.ToggleDoor || action == BuildAction.PlacePlan || action == BuildAction.Place && DoorBlock.IsNewDoor(block.Material)
                 ? players.Values.Where(other => other != player && other.Health > 0 && now - other.Received <= 2500)
                     .Select(other => other.Pose).ToArray()
                 : [];
@@ -156,10 +163,13 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         }
         else if (fighter.Relocation is { } destination)
         {
-            if (Vector3.DistanceSquared(Position(pose), ToVector(destination)) <= 0.25f)
+            if ((!fighter.DamageKnockback || fighter.KnockbackDelivered) &&
+                Vector3.DistanceSquared(Position(pose), ToVector(destination)) <=
+                (fighter.DamageKnockback ? Math.Pow(2 + dt * 12, 2) : 0.25f))
             {
                 fighter.Pose = pose;
                 fighter.Relocation = null;
+                fighter.DamageKnockback = fighter.KnockbackDelivered = false;
             }
         }
         else if (Vector3.DistanceSquared(Position(fighter.Pose), Position(pose)) <= Math.Pow(2 + dt * 12, 2))
@@ -367,7 +377,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
                 fighter.Stamina -= 12;
                 fighter.ReadyAt = now + 460;
                 var force = held == ToolsOwned.StoneSword ? 18 : 13;
-                if (Hit(fighter, now, 2.65f, 0.78f, force + fighter.Skills.Swordsmanship, CombatNotice.SwordHit))
+                if (Hit(fighter, now, CombatAim.SwordReach, 0.78f, force + fighter.Skills.Swordsmanship, CombatNotice.SwordHit))
                     TrainCombatSkill(fighter, CombatSkill.Swordsmanship);
                 break;
             case CombatIntent.ToolStrike when fighter.CastAt == 0 && fighter.Stamina >= 11:
@@ -389,7 +399,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             case CombatIntent.Punch when fighter.CastAt == 0 && fighter.Stamina >= 8:
                 fighter.Stamina -= 8;
                 fighter.ReadyAt = now + 410;
-                if (Hit(fighter, now, 1.78f, 0.55f, 7 + fighter.Skills.Brawling / 2, CombatNotice.FistHit))
+                if (Hit(fighter, now, CombatAim.HandReach, 0.55f, 7 + fighter.Skills.Brawling / 2, CombatNotice.FistHit))
                     TrainCombatSkill(fighter, CombatSkill.Brawling);
                 break;
             case CombatIntent.Firebolt when fighter.CastAt == 0:
@@ -469,19 +479,21 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         }
         if (!practice && !attacker.Creative && !target.Creative)
             AdjudicateAttack(attacker, target, damage, now);
-        Hurt(target, now, damage, CombatNotice.Hit, !practice);
+        Hurt(target, now, damage, CombatNotice.Hit, !practice, Position(attacker.Pose));
         ApplyImpactPerk(attacker, target, notice, now);
         return true;
     }
 
     private static Alignment GetAlignment(Fighter fighter, long now) =>
-        fighter.Murders >= OutlawThreshold ? Alignment.Outlaw
-        : now < fighter.CrimeEndsAt ? Alignment.Criminal
+        fighter.PermanentRed || fighter.Murders >= OutlawThreshold ? Alignment.Outlaw
+        : fighter.Murders >= MurderRules.GrayThreshold || now < fighter.CrimeEndsAt ? Alignment.Criminal
         : Alignment.Lawful;
+    private static Alignment DisplayAlignment(Fighter fighter,long now) => fighter.ReputationPreview is { } count
+        ? count>=10?Alignment.Outlaw:count>=5?Alignment.Criminal:Alignment.Lawful : GetAlignment(fighter,now);
 
     private void CheckGuard(Fighter fighter, long now)
     {
-        if (fighter.Creative || fighter.Health <= 0 || GetAlignment(fighter, now) == Alignment.Lawful)
+        if (fighter.Creative || fighter.ReputationPreview.HasValue || fighter.Health <= 0 || GetAlignment(fighter, now) == Alignment.Lawful)
             return;
         foreach (var guard in OrderGuardPosts.All)
         {
@@ -504,6 +516,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         fighter.Recall = null;
         fighter.Rally = null;
         fighter.Relocation = null;
+        fighter.DamageKnockback = fighter.KnockbackDelivered = false;
         fighter.ReadyAt = now + 2600;
         fighter.Respawn = GetAlignment(fighter, now) == Alignment.Lawful
             ? RespawnSite.Blue : RespawnSite.Outlaw;
@@ -527,13 +540,15 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
             fighter.Notice = CombatNotice.AtonementWait;
             return;
         }
-        if (!construction.SaveLaw(fighter.PublicId, default))
+        var law = construction.ReadLaw(fighter.PublicId);
+        if (!construction.SaveLaw(fighter.PublicId, law with { Criminal = false, CriminalUntil = null }))
         {
             fighter.Notice = CombatNotice.TravelSaveFailed;
             return;
         }
         fighter.CrimeEndsAt = 0;
-        fighter.Murders = 0;
+        fighter.Murders = law.Murders;
+        fighter.PermanentRed = law.PermanentRed;
         fighter.Notice = CombatNotice.Atoned;
     }
 
@@ -573,6 +588,8 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public CombatNotice Notice;
         public RespawnSite Respawn;
         public byte Murders;
+        public bool PermanentRed;
+        public byte? ReputationPreview;
         public long CrimeEndsAt;
         public long NextRecall, NextGate;
         public long LightUntil, ScreechUntil;
@@ -588,6 +605,7 @@ internal sealed partial class PresenceRoster(ConstructionStore construction, Fun
         public long NextTrack;
         public bool Creative;
         public TravelPoint? Relocation;
+        public bool DamageKnockback, KnockbackDelivered;
 
         public void Restore()
         {

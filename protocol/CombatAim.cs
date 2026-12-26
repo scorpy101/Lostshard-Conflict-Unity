@@ -4,7 +4,7 @@ namespace Lostshard.Protocol;
 
 public static class CombatAim
 {
-    public const float ToolReach = 2.45f, ToolRadius = 0.73f;
+    public const float HandReach = 2.6f, SwordReach = 3.0f, ToolReach = 2.85f, ToolRadius = 0.73f;
 
     public static Vector3 Eye(PlayerPose pose) => new(pose.X, pose.Y + pose.EyeHeight, pose.Z);
 
@@ -15,7 +15,37 @@ public static class CombatAim
     }
 
     public static float WildlifeRadius(CreatureKind kind, float attackRadius) =>
-        HuntRules.IsPassive(kind) ? Math.Min(0.48f, attackRadius) : attackRadius;
+        HuntRules.IsPassive(kind) ? Math.Min(0.52f, attackRadius) : attackRadius;
+
+    public static float HitWildlife(Vector3 origin, Vector3 direction, Vector3 feet, CreatureKind kind, float attackRadius)
+    {
+        var bodyRadius = HuntRules.BodyRadius(kind);
+        return HitCapsule(origin, direction, feet + Vector3.UnitY * bodyRadius,
+            feet + Vector3.UnitY * (HuntRules.BodyHeight(kind) - bodyRadius),
+            Math.Max(bodyRadius, WildlifeRadius(kind, attackRadius)));
+    }
+
+    public static float HitCapsule(Vector3 origin, Vector3 direction, Vector3 from, Vector3 to, float radius)
+    {
+        var closest = Math.Min(HitSphere(origin, direction, from, radius), HitSphere(origin, direction, to, radius));
+        var axis = to - from;
+        var length = axis.Length();
+        if (length < .0001f) return closest;
+        axis /= length;
+        var offset = origin - from;
+        var axial = Vector3.Dot(offset, axis);
+        var perpendicular = offset - axis * axial;
+        var ray = direction - axis * Vector3.Dot(direction, axis);
+        var a = ray.LengthSquared();
+        var b = Vector3.Dot(perpendicular, ray);
+        var c = perpendicular.LengthSquared() - radius * radius;
+        if (c <= 0 && axial >= 0 && axial <= length) return 0;
+        var discriminant = b * b - a * c;
+        if (a < .000001f || discriminant < 0) return closest;
+        var hit = (-b - MathF.Sqrt(discriminant)) / a;
+        var height = axial + hit * Vector3.Dot(direction, axis);
+        return hit >= 0 && height >= 0 && height <= length ? Math.Min(closest, hit) : closest;
+    }
 
 
     public static float FirstWater(Vector3 source, Vector3 direction, float reach)

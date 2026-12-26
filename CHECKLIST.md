@@ -6,6 +6,22 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 - **Open** includes partial work. If a release changes part of an open item, record the same ID in the changelog and leave the box open.
 - Put the IDs of completed or changed items in the corresponding `Unreleased` bullets, such as `[ART-04]`. Publish files those bullets under a build ID and validates the checklist references.
 
+## Current feedback checkpoint (phase 13)
+
+- [x] Connect the four acquired Meshy rigs and a temporary chicken to server-driven movement, attacks, hurt, death and loot removal.
+- [x] Saved cover with Singleplayer/create/reopen, Multiplayer Join, remembered display name, canonical-name recovery and title return.
+- [x] Isolated-world scripted rig, live combat, menu lifecycle and regression checks; matching Windows client/server build.
+- [ ] Manual skin/contact/gait acceptance, two-client checks, full defeat/respawn loop and Steam identity/lobbies.
+
+## Earlier feedback checkpoint (phase 11)
+
+- [x] Running-reference first-person punch consistency and corrected tool orientation; manual feel remains open.
+- [x] Expand accepted stone/ore art and replace berry spheres with saved bushes.
+- [x] Named protected-area entry/exit notices; network claim renaming remains open.
+- [x] Prototype snapped building plan, eight pieces, atomic costs/persistence and walkable shaped stairs.
+- [x] Moving/chasing wildlife and hit recoil/flash without redundant hit text.
+- [ ] Full defeat/respawn loop, two-client action replication, richer construction art/stability and user acceptance. Broad PLOT-03/CHAR-08 remain open.
+
 ## Art, lighting, and camera
 
 - [x] [ART-01] Render nearby terrain and landmark masonry with world-space materials.
@@ -73,7 +89,7 @@ The design authority is `docs/LOSTSHARD-CONFLICT-HANDOFF.md`. Its supplied image
 
 - [x] [LOOP-01] Accept, fight, recover loot and turn in the repeatable Briarback contract in the normal client. Buy planks and place one on a claim. Verify contract persistence.
 - [x] [LOOP-02] Render distinct compact creature loot piles in the normal client and verify that picking them up satisfies the contract.
-- [ ] [LOOP-03] Run a clean named account through species selection, Order welcome, empty inventory, first encounter, gold, a basic home and saved reopen without operator help or fixtures. The first-shelter test starts at the title screen in a fresh generated solo world. It verifies name entry, species, lawful spawn, empty inventory, and the walk out of the Welcome Hall before the existing hunt, purchase, construction and restart checks. The continuous travel route between these stops remains open.
+- [ ] [LOOP-03] Run a clean named account through species selection, Order welcome, empty inventory, first encounter, gold, a basic home and saved reopen without operator help or fixtures. The first-shelter test starts at the title screen in a fresh generated solo world. It verifies name entry, species, lawful spawn, empty inventory, and the walk out of the Welcome Hall before the existing hunt, purchase, construction and restart checks. The hunt guidance now leads through North Gate and resumes the destination after the gate in each direction. Walking the full route between all stops remains open.
 - [x] [LOOP-04] A starter hunt pays for a small shelter without mining. The test began empty, crafted a wooden sword, bought 68 planks and a door with earned gold, then placed the floor, walls, roof and working door.
 - [ ] [LOOP-05] Expand hunts, ruins, bounties and milestone contracts with readable difficulty, loot and repeatability. Include optional rewards for exploring farther out. Seeded ruin relics pay once per character per world. The playtest checked range, guardian lock, combat, payout and duplicate rejection after reopening. Encounter variety and the wider reward audit remain open.
 - [ ] [LOOP-06] Sell common materials, including stone and glass, through both hubs and add themed finishes with balanced prices. Common stock is implemented in both towns. The Order hunt check verified buying all three bundles and placing glass. The Chaos market check verified all three prices and the insufficient-gold response. Both suppliers offer the one-time shelter bundle. Order purchase and duplicate denial passed. Themed stock and wider price balance remain open.

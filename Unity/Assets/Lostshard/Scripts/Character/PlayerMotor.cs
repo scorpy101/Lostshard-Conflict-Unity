@@ -13,6 +13,8 @@ namespace Lostshard.UnityGame
         [SerializeField] private float standingHeight = 1.55f;
         [SerializeField] private float crouchingHeight = 1.05f;
         [SerializeField] private float jumpHeight = 1.1f;
+        [SerializeField] private Vector3 lawfulRespawn=new(21.9208f,3.05f,23.033f);
+        [SerializeField] private Vector3 outlawRespawn=new(25,-8.2f,-17);
         [SerializeField] private PlayerCameraRig view;
 
         private CharacterController body;
@@ -20,6 +22,14 @@ namespace Lostshard.UnityGame
         private bool crouched;
         private bool walking, sprinting;
         private bool moonJump;
+        [SerializeField,Range(.08f,.3f)] private float hitPushSeconds=.16f;
+        private Vector3 hitVelocity;
+        private float hitTime;
+        private Vector3? appliedHitLanding;
+
+        public float VerticalVelocity => verticalSpeed;
+        public float LastJumpVelocity { get; private set; } = 6.55f;
+        public uint JumpSequence { get; private set; }
 
         public PlayerPose ReadPose(int outfit, EquipmentLook held)
         {
@@ -40,8 +50,22 @@ namespace Lostshard.UnityGame
         public void ApplyPresence(PresenceState state)
         {
             moonJump = state.HasMoonJump;
-            if (state.Relocation is not { } destination)
-                return;
+            if(state.DamageKnockback && state.Relocation is { } push && state.Respawn==RespawnSite.None)
+            {
+                if(appliedHitLanding is not { } previous || (previous-push).sqrMagnitude>.0001f)
+                {
+                    appliedHitLanding=push;
+                    var delta=push-transform.position;
+                    if(delta.magnitude<2.5f){hitTime=hitPushSeconds;hitVelocity=delta/Mathf.Max(.04f,hitPushSeconds);return;}
+                }
+                else return;
+            }
+            else appliedHitLanding=null;
+            Vector3 destination;
+            if(state.Relocation is { } relocation)destination=relocation;
+            else if(state.Respawn!=RespawnSite.None)destination=state.Respawn==RespawnSite.Outlaw?outlawRespawn:lawfulRespawn;
+            else return;
+            hitTime=0;hitVelocity=Vector3.zero;
             body.enabled = false;
             transform.position = destination;
             verticalSpeed = 0;
@@ -58,8 +82,15 @@ namespace Lostshard.UnityGame
 
         private void Update()
         {
+            // The server selects a collision-checked landing; the controller presents the short push smoothly.
+            if(hitTime>0)
+            {
+                var step=Mathf.Min(Time.deltaTime,hitTime);
+                if(body.enabled)body.Move(hitVelocity*step);
+                hitTime-=step;
+            }
             var keys = Keyboard.current;
-            if (keys == null || Cursor.lockState != CursorLockMode.Locked || view == null)
+            if (keys == null || (Cursor.lockState != CursorLockMode.Locked && !(ModularBuildingController.Instance!=null&&ModularBuildingController.Instance.PickerOpen)) || view == null)
             {
                 walking = sprinting = false;
                 return;
@@ -82,8 +113,12 @@ namespace Lostshard.UnityGame
             if (body.isGrounded && verticalSpeed < 0)
                 verticalSpeed = -2;
             if (body.isGrounded && !crouched && keys.spaceKey.wasPressedThisFrame)
+            {
                 verticalSpeed = moonJump ? 9.2f : Mathf.Sqrt(-2 * gravity * jumpHeight);
-            verticalSpeed += gravity * delta;
+                LastJumpVelocity=verticalSpeed;JumpSequence++;
+            }
+            bool climbing=ModularBuildingController.Instance!=null&&ModularBuildingController.Instance.TryClimb(transform.position,out _)&&!keys.spaceKey.isPressed;
+            if(climbing){verticalSpeed=input.y*2.2f;input.y=0;}else verticalSpeed += gravity * delta;
 
             sprinting = walking && !crouched && keys.leftShiftKey.isPressed;
             var speed = crouched ? crouchingSpeed : sprinting ? sprintingSpeed : walkingSpeed;

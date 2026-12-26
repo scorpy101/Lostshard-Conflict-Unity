@@ -1,0 +1,44 @@
+{
+  "fingerprint": "c388306c873a6100df5ab2017e19aa8079dda2e0cc7769b7ca9f0ee2ea19841a",
+  "task_id": "01a2ae9a-1e27-7262-9aea-08426abc91f4",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 3565,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "2k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 5000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "Garden_Tree.png",
+      "sha256": "5c4899b6233990ca07929d4c194a5da8b6915c21fa60d64b9bd6501daf95b3ec"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "material_0.mat": "f557b95318dc61591f73cb86551a89f3ed6291af1f8d72a7e98e874de7427530",
+    "Order_Garden_Tree.fbx": "921645c7506f3c3010dafa2b928a3324d3176ccb7e5735859c82515e91d150bf",
+    "texture_0_base_color.png": "9b5922d6615876ea0b41e9c02cf06087e6e958a56ffcc783de1ed26dc120f4c0",
+    "texture_0_metallic.png": "72a84e8c841093f5b5e699a164de9444ac3ef0f2a7b39621ecbbc7755b758e7e",
+    "texture_0_normal.png": "383b4a2ca7f78f86159d210a707b49e0d386ab09aa3d987773afef807ca53cce",
+    "texture_0_roughness.png": "c73c0a9b3ad304d002c72d2bdbc09cb80e69f7cc0cadf74fbe41a39150f95a6d",
+    "texture_0_unity_metallic_smoothness.png": "5dfdf24bcd18c04bdd3db740260fff28a9cfe6f4e8bb55567895c703db65b71f"
+  }
+}

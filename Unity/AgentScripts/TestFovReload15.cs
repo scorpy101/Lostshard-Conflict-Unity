@@ -1,0 +1,13 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Lostshard.UnityGame;
+var settings=UnityEngine.Object.FindFirstObjectByType<PlayerViewSettings>();var data=new UnityEditor.SerializedObject(settings);var slider=(Slider)data.FindProperty("slider").objectReferenceValue;settings.Open();Canvas.ForceUpdateCanvases();
+var point=slider.transform.TransformPoint(new Vector3(100,0,0));var pointer=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,point),button=PointerEventData.InputButton.Left};slider.OnPointerDown(pointer);slider.OnDrag(pointer);slider.OnPointerUp(pointer);float selected=Camera.main.fieldOfView;if(selected<80||selected>100)throw new Exception("Pointer drag did not change FOV: "+selected);settings.Close();
+UnityEngine.Object.FindFirstObjectByType<LocalLoginView>().ReturnToTitle();await Task.Delay(650);
+var rig=UnityEngine.Object.FindFirstObjectByType<PlayerCameraRig>();if(Mathf.Abs(rig.FieldOfView-selected)>.01f)throw new Exception("Saved FOV not applied after scene reload");
+var buttons=UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Include,FindObjectsSortMode.None);var menu=Array.Find(buttons,b=>b.name=="View settings");if(menu==null)throw new Exception("Title View settings missing");menu.onClick.Invoke();settings=UnityEngine.Object.FindFirstObjectByType<PlayerViewSettings>();if(!settings.IsOpen)throw new Exception("Title button did not open FOV settings");settings.ResetView();settings.Close();if(Mathf.Abs(rig.FieldOfView-75)>.01f)throw new Exception("FOV reset failed");
+var result=new{result="PASS",pointerSlider=true,reloadedFov=selected,titleSettingsButton=true,restoredDefault=75};File.WriteAllText("../_codex_build/building-damage15/fov-reload-results.json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));return result;

@@ -83,27 +83,39 @@ public static class SurvivalRules
                 return recipe;
         return default;
     }
-    public static ReadOnlySpan<HarvestNode> Nodes => nodes;
+    public static ReadOnlySpan<HarvestNode> Nodes => allNodes;
+    private static HarvestNode[] MakeNodes()
+    {
+        // Legacy 0-31 identifiers stay fixed for existing resources and old depletion bits.
+        var result=new List<HarvestNode>();
+        foreach(var node in nodes)
+            if(MiningHardness(node.Kind)==0||RockField.Find(node.Index)!=null)result.Add(node);
+        foreach(var rock in RockField.Deposits)
+            if(rock.Index>=32)result.Add(new HarvestNode(rock.Index,(ResourceKind)rock.Kind,rock.X,rock.Z));
+        return result.ToArray();
+    }
     private static readonly HarvestNode[] nodes =
     [
-        new(0, ResourceKind.Branches, -0.5f, 19.35f), new(1, ResourceKind.LooseStone, -2.2f, 18),
-        new(2, ResourceKind.Berries, -4.2f, 18.7f), new(3, ResourceKind.Timber, -5.7f, 15.2f),
-        new(4, ResourceKind.Stone, -8.5f, 18.8f), new(5, ResourceKind.Copper, -12.2f, 19.6f),
-        new(6, ResourceKind.Iron, -16.2f, 21), new(7, ResourceKind.Clay, -8.7f, 15.5f),
-        new(8, ResourceKind.Branches, -5, 9), new(9, ResourceKind.LooseStone, -6.8f, 8.3f),
-        new(10, ResourceKind.Timber, -9.4f, 8.5f), new(11, ResourceKind.Stone, -13, 6.2f),
-        new(12, ResourceKind.Copper, -16, 5.3f), new(13, ResourceKind.Berries, -8.6f, 5.4f),
+        new(0, ResourceKind.Branches, 47, -7), new(1, ResourceKind.LooseStone, 49, -6),
+        new(2, ResourceKind.Berries, 47, -10), new(3, ResourceKind.Timber, -5.7f, 15.2f),
+        new(4, ResourceKind.Stone, 52, -7), new(5, ResourceKind.Copper, 57, -10),
+        new(6, ResourceKind.Iron, 63, -13), new(7, ResourceKind.Clay, 52, -12),
+        new(8, ResourceKind.Branches, -49, 7), new(9, ResourceKind.LooseStone, -50, 10),
+        new(10, ResourceKind.Timber, -9.4f, 8.5f), new(11, ResourceKind.Stone, -54, 8),
+        new(12, ResourceKind.Copper, -59, 11), new(13, ResourceKind.Berries, -51, 5),
         new(14, ResourceKind.Branches, 29, -17), new(15, ResourceKind.LooseStone, 31.4f, -18),
         new(16, ResourceKind.Timber, 33, -20), new(17, ResourceKind.Stone, 36, -22),
         new(18, ResourceKind.Copper, 39, -22), new(19, ResourceKind.Iron, 43, -25),
-        new(20, ResourceKind.Berries, 32, -19), new(21, ResourceKind.Clay, 12, 16.8f),
-        new(22, ResourceKind.Stone, -26, 26), new(23, ResourceKind.Copper, -34, 31),
-        new(24, ResourceKind.Iron, -39, 36), new(25, ResourceKind.Timber, -30, 22),
-        new(26, ResourceKind.Berries, -29, 24), new(27, ResourceKind.Branches, 8.8f, 18.5f),
-        new(28, ResourceKind.LooseStone, 11.2f, 19.2f),
-        new(29, ResourceKind.Coal, 7.4f, 18.0f), new(30, ResourceKind.Coal, -15.5f, 8f),
+        new(20, ResourceKind.Berries, 32, -19), new(21, ResourceKind.Clay, -48, -8),
+        new(22, ResourceKind.Stone, -56, 42), new(23, ResourceKind.Copper, -60, 46),
+        new(24, ResourceKind.Iron, -64, 49), new(25, ResourceKind.Timber, -30, 22),
+        new(26, ResourceKind.Berries, -50, 38), new(27, ResourceKind.Branches, 49, 16),
+        new(28, ResourceKind.LooseStone, 51, 18),
+        new(29, ResourceKind.Coal, 55, -5), new(30, ResourceKind.Coal, -55, 4),
         new(31, ResourceKind.Coal, 36.0f, -17.1f)
     ];
+
+    private static readonly HarvestNode[] allNodes = MakeNodes();
 
     public static string ResourceName(ResourceKind kind) => kind switch
     {

@@ -34,6 +34,13 @@ public static class OrderGuardPosts
 
     private static GuardPost Place((string Name, double X, double Z, double Facing) guard)
     {
+        var corner = guard.Name switch { "Xavier" => 0, "Ted" => 1, "Vinny" => 2, "Samuel" => 3, _ => -1 };
+        if (corner >= 0)
+        {
+            var sx = corner is 0 or 2 ? -1 : 1; var sz = corner < 2 ? -1 : 1;
+            var gx = OrderGeometry.CenterX + sx * 35.7; var gz = OrderGeometry.CenterZ + sz * 35.7;
+            return new GuardPost(guard.Name, gx, OrderGeometry.Ground, gz, Math.Atan2(sx,sz)*180/Math.PI);
+        }
         if (guard.Name is "Isaac" or "John")
         {
             var bank = TownBanks.Order;
@@ -62,7 +69,7 @@ public static class OrderGuardPosts
             floor = WorldTerrain.GroundAt(x, z);
             var searchedHeight = guard.Name == "Niel" && Math.Abs(x - OrderWelcomeHall.X) < OrderWelcomeHall.Width / 2
                 ? OrderWelcomeHall.UpperFloor + 0.06 : floor + 0.50;
-            floor = Math.Max(floor, TownLandmarks.Support(x, z, searchedHeight));
+            floor = Math.Max(floor, OrderGeometry.ReplacesLegacy(x,z) ? OrderGeometry.Support(x,z,searchedHeight) : TownLandmarks.Support(x,z,searchedHeight));
             if (!TownLayout.SolidStructure(x, floor + 0.47, z, 0.22) &&
                 !TownLayout.SolidStructure(x, floor + 1.32, z, 0.22))
                 return new GuardPost(guard.Name, x, floor, z, yaw);

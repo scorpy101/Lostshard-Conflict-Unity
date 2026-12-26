@@ -14,15 +14,26 @@ public readonly record struct HuntStatus(byte MendScrolls, byte Petals, bool Kno
 
 public static class HuntRules
 {
-    public const int MaxCreatures = 16;
+    public const int MaxCreatures = 24;
     public const int LootRadius = 2;
     public const float CreatureScale = 0.88f;
     public const float MeadowBriarX = -16.4f, MeadowBriarZ = -5.4f;
-    public const float AshWispX = 46.5f, AshWispZ = -30.3f;
+    public const float AshWispX = 64.5f, AshWispZ = -30.3f;
     public const int BriarbackContractGold = 6;
     public const int BuilderBundleGold = 4, BuilderBundlePieces = 12;
 
     public static bool IsPassive(CreatureKind kind) => kind is CreatureKind.MeadowHare or CreatureKind.Fieldhen;
+
+    public static float BodyRadius(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Briarback => .38f, CreatureKind.Emberwisp => .42f,
+        CreatureKind.Cragwolf => .43f, CreatureKind.Fieldhen => .31f, _ => .30f
+    };
+    public static float BodyHeight(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Briarback => 1.35f, CreatureKind.Emberwisp => 1.65f,
+        CreatureKind.Cragwolf => 1.1f, CreatureKind.Fieldhen => .64f, _ => .60f
+    };
 
     public static float AimHeight(CreatureKind kind) => CreatureScale * (kind switch
     {
@@ -32,11 +43,11 @@ public static class HuntRules
 
     public static string Name(CreatureKind kind) => kind switch
     {
-        CreatureKind.Briarback => "Briarback",
-        CreatureKind.Emberwisp => "Emberwisp",
-        CreatureKind.Fieldhen => "Fieldhen",
-        CreatureKind.Cragwolf => "Cragwolf",
-        _ => "Meadow hare"
+        CreatureKind.Briarback => "Goblin",
+        CreatureKind.Emberwisp => "Zombie",
+        CreatureKind.Fieldhen => "Chicken",
+        CreatureKind.Cragwolf => "Wolf",
+        _ => "Rabbit"
     };
 
     public static byte MaxHealth(CreatureKind kind) => kind switch

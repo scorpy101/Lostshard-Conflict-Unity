@@ -24,7 +24,7 @@ internal sealed partial class ConstructionStore
                 var distance = step * TeleportStep;
                 var point = eye + look * distance;
                 var cell = TerrainCell.At(point.X, point.Y, point.Z);
-                var solidBlock = HasSolidPlacedBlock(cell.X, cell.Y, cell.Z);
+                var solidBlock = PlacedSolidAt(point.X,point.Y,point.Z);
                 var wall = TownLayout.SolidStructure(point.X, point.Y, point.Z, 0.12) ||
                     WorldSites.InWillowbankShelter(point.X, point.Y, point.Z);
                 if (!wall && !solidBlock && !IsNaturalSolid(point.X, point.Y, point.Z))
@@ -33,7 +33,8 @@ internal sealed partial class ConstructionStore
                     continue;
                 }
 
-                var top = solidBlock ? (float)((cell.Y + 1) * TerrainCell.Size) : SupportBelow(point);
+                var top = solidBlock&&blocks.TryGetValue((cell.X,cell.Y,cell.Z),out var built)&&BuildingPlan.IsSlope(built.Material)?(built.Y+BuildingPlan.Surface(built.Material,point.X/WorldBlock.CellSize-built.X,point.Z/WorldBlock.CellSize-built.Z))*WorldBlock.CellSize:solidBlock ? (float)((cell.Y + 1) * TerrainCell.Size) : SupportBelow(point);
+                if(ModuleSolidAt(point.X,point.Y,point.Z))top=(float)ModuleSupport(point.X,point.Z,point.Y+.83f);
                 var destination = new TravelPoint(point.X, top, point.Z);
                 if (!wall && distance >= 0.85f && top <= point.Y + 0.83f && Reachable(destination))
                     landing = destination;

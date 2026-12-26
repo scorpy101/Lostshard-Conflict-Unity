@@ -8,7 +8,7 @@ namespace Lostshard.Protocol;
 
 
 
-public enum ClanSocialAction : byte { Read, Speak, Rally, ToggleRally, ReadPublic, SpeakPublic }
+public enum ClanSocialAction : byte { Read, Speak, Rally, ToggleRally, ReadPublic, SpeakPublic, ReadNames }
 
 public enum ClanSocialResult : byte { Ready, NoSession, NoClan, Sent, InvalidText, TooFast, Unavailable,
 
@@ -24,7 +24,10 @@ public sealed record ClanLine(long Sequence, string Speaker, string Text);
 
 public sealed record ClanSocialSnapshot(ClanSocialResult Result, Guid ClanId, bool AcceptsRally,
 
-    ClanMate[] Mates, ClanLine[] Messages);
+    ClanMate[] Mates, ClanLine[] Messages)
+{
+    public string? CharacterName { get; init; }
+}
 
 
 

@@ -1,0 +1,44 @@
+{
+  "fingerprint": "a66aacb569f2ac8e30e786267b068982be75a628304df6bba239b70c4f11fbe5",
+  "task_id": "01a2ae9a-16d1-76f6-ad9d-2ac652b872fc",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 10857,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "4k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 12000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "Bank.png",
+      "sha256": "5e65b9c44738c5d75b2a42c80cfa1ce9f609ce71fec51ffed3436d019e83ee6a"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "material_0.mat": "2a235c7c52298827e0a2466fb3459835f5accf038265c0e3dfc073c71cc6d525",
+    "Order_Bank.fbx": "33846e4b337a3e85f5cb5894f5ee35c4ffbfb95399c78128fe0034bce106dfe9",
+    "texture_0_base_color.png": "e4deeed03ff2f5c71ec3b778bc80b9d5f05e859bc4e797ef34bf8e5fdbb36280",
+    "texture_0_metallic.png": "6c75d0f439970eae4a9f521be6a7322e84daf2f017e662acc49df4bd9af4f915",
+    "texture_0_normal.png": "c5e0599e365bd49e39a9a4d4038485026c354565898c30f72bc0017e5898d840",
+    "texture_0_roughness.png": "963aa8c558f9e7d7a7e9648d61e44fcce81385b7fa5c0e5d9af7d80c953bf876",
+    "texture_0_unity_metallic_smoothness.png": "8e1de2697822b03c78e0af328fefbe4af616216e79386f809aa8a7752427f1c3"
+  }
+}

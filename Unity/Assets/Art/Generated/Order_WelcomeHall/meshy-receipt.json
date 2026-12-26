@@ -1,0 +1,44 @@
+{
+  "fingerprint": "c35731790265d3ac16dfbf5a39c35ed27deaa4df8f934a4af231ff4d67908839",
+  "task_id": "01a2ae9a-b9da-7145-a0c5-271cef1cefa6",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 11510,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "4k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 15000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "WelcomeHall.png",
+      "sha256": "07a30abd5d485b5053ef3f693e760e7d4004f8aff9d8598cf96ad44c959e60ba"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "material_0.mat": "384bac60c1722dd61c04d7ca5fc0c67d0e4743ee4f76a8455ebb894099676b5e",
+    "Order_WelcomeHall.fbx": "9a058b4d5a3501556948891a3573a4417c10f6abd9b6a8eeca357193e62f3e7e",
+    "texture_0_base_color.png": "0c549cb1638a53558bc316d345d009f4b630d0e60f54e06a0dc613e7d58d12dd",
+    "texture_0_metallic.png": "9e403641ccfc37e8f8b55413f7c6b05737b30231846dc1132f4ae5ed985878a5",
+    "texture_0_normal.png": "24f504cd4e65e4bb5ad0710b6cb5d24adc61328353e82e678cb6b0a4ff0f4ac9",
+    "texture_0_roughness.png": "3c0f4afecb8ff332757e4e85aaaddb5a004c52e7e97e2a513bc7343ab3565657",
+    "texture_0_unity_metallic_smoothness.png": "0cd093ea24ec12a5b351a9d30e79bd288214d76132ad73e50502fc346b3af09a"
+  }
+}

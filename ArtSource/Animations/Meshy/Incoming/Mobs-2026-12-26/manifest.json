@@ -1,0 +1,84 @@
+{
+  "provider": "Meshy web workspace",
+  "credit_balance_before": 1325,
+  "credit_balance_after": 1325,
+  "credits_spent": 0,
+  "source_models": "Unity/Mobs (original files preserved)",
+  "verification": "Blender 4.4.1 FBX import: triangles, bone/action counts, weighted mesh presence and nonzero action ranges; no Unity gameplay acceptance",
+  "bundles": [
+    {
+      "mob": "Goblin",
+      "archive": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Goblin-animated.zip",
+      "sha256": "6943469163e7260af81895a59c707869c59d10f669cdfacac24d4c7a57d99fbc",
+      "fbx": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Goblin/Meshy_AI_Grimbuckle_20261225_animated_unity_humanoid_All_animation/Meshy_AI_Grimbuckle_20261225_animated_unity_humanoid_All_animation.fbx",
+      "triangles": 10000,
+      "bones": 46,
+      "clips": [
+        "SmartRigArmature|Dead|BaseLayer",
+        "SmartRigArmature|Hit_Reaction|BaseLayer",
+        "SmartRigArmature|Idle|BaseLayer",
+        "SmartRigArmature|Right_Jab_from_Guard|BaseLayer",
+        "SmartRigArmature|Running|BaseLayer",
+        "SmartRigArmature|Walking|BaseLayer"
+      ],
+      "skeleton_export": "Unity Humanoid"
+    },
+    {
+      "mob": "Rabbit",
+      "archive": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Rabbit-animated.zip",
+      "sha256": "bee6ad483f441bb72ffe60bc384455747fa60578eacb2e12a0c64baf6de18e8b",
+      "fbx": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Rabbit/Meshy_AI_Brave_Bunny_20261225_animated_All_animation/Meshy_AI_Brave_Bunny_20261225_animated_All_animation.fbx",
+      "triangles": 10000,
+      "bones": 26,
+      "clips": [
+        "purebind_armature|rabbit_ANIM_Rabbit_1Hop|BaseLayer",
+        "purebind_armature|rabbit_ANIM_Rabbit_Death|BaseLayer",
+        "purebind_armature|rabbit_ANIM_Rabbit_Gallop|BaseLayer",
+        "purebind_armature|rabbit_ANIM_Rabbit_IdleSniffleAround|BaseLaye",
+        "purebind_armature|rabbit_Idle|BaseLayer"
+      ],
+      "skeleton_export": "Meshy quadruped"
+    },
+    {
+      "mob": "Wolf",
+      "archive": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Wolf-animated.zip",
+      "sha256": "91b7c121256b6183bd23a429b5306dcce5c5c36225a7390a7de0a28f166054ac",
+      "fbx": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Wolf/Meshy_AI_Low_Poly_Wolf_20261225_animated_All_animation/Meshy_AI_Low_Poly_Wolf_20261225_animated_All_animation.fbx",
+      "triangles": 10000,
+      "bones": 32,
+      "clips": [
+        "purebind_armature|wolf_alert|BaseLayer",
+        "purebind_armature|wolf_dead|BaseLayer",
+        "purebind_armature|wolf_idle|BaseLayer",
+        "purebind_armature|wolf_run_fight_forward|BaseLayer",
+        "purebind_armature|wolf_walk_fight_forward|BaseLayer"
+      ],
+      "skeleton_export": "Meshy quadruped"
+    },
+    {
+      "mob": "Zombie",
+      "archive": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Zombie-animated.zip",
+      "sha256": "fb75c80d2255ec570d2b8dd653dc06105ecb560613390539370dc8b3565d2d5e",
+      "fbx": "ArtSource/Animations/Meshy/Incoming/Mobs-2026-12-26/Zombie/Meshy_AI_Low_Poly_Zombie_20261226_animated_unity_humanoid_All_animation/Meshy_AI_Low_Poly_Zombie_20261226_animated_unity_humanoid_All_animation.fbx",
+      "triangles": 10000,
+      "bones": 46,
+      "clips": [
+        "SmartRigArmature|Attack|BaseLayer",
+        "SmartRigArmature|Dead|BaseLayer",
+        "SmartRigArmature|Hit_Reaction|BaseLayer",
+        "SmartRigArmature|Idle|BaseLayer",
+        "SmartRigArmature|Running|BaseLayer",
+        "SmartRigArmature|Walking|BaseLayer",
+        "SmartRigArmature|Zombie_Scream|BaseLayer"
+      ],
+      "skeleton_export": "Unity Humanoid"
+    }
+  ],
+  "gaps": [
+    "Chicken: no suitable Meshy bird preset acquired; original unrigged source preserved.",
+    "Wolf: bite attack and dedicated hit reaction remain missing.",
+    "Rabbit: dedicated hit reaction remains missing.",
+    "Zombie: generic walk/run and attack are candidates, not accepted bespoke undead motion.",
+    "Unity import, clip settings, final scale, Animator controllers and existing mob AI integration remain pending."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "town": "Chaos",
+  "name": "Skull_Jaw",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 8.0
+}

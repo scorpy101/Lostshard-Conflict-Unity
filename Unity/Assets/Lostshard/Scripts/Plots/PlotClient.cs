@@ -33,6 +33,7 @@ namespace Lostshard.UnityGame
         public WorldBlock[] Blocks;
         public LandPlot[] Plots;
         public ExcavatedCell[] Excavations;
+        public TerrainGrade[] Grades;
         public bool HasChanges => Blocks != null;
     }
 
@@ -54,10 +55,12 @@ namespace Lostshard.UnityGame
 
         private static async Task<PlotState> ReadAsync(Stream stream, CancellationToken token)
         {
-            var header = await LostshardWire.Read(stream, 27, token).ConfigureAwait(false);
+            var header = await LostshardWire.Read(stream, 31, token).ConfigureAwait(false);
             var blocks = LostshardWire.Int(header, 1);
             var plots = LostshardWire.Int(header, 13);
             var digs = LostshardWire.Int(header, 17);
+            var gradeCount=LostshardWire.Int(header,27);
+            if(gradeCount<0||gradeCount>TerrainGrading.MaxPatches)throw new IOException("Invalid terrain grades.");
             var state = new PlotState
             {
                 Notice = (BuildNotice)header[0],
@@ -70,7 +73,7 @@ namespace Lostshard.UnityGame
                 return state;
             if (blocks is < 0 or > 8000 || plots is < 0 or > 64 || digs is < 0 or > 12000)
                 throw new IOException("Invalid Lostshard construction snapshot size.");
-            var payload = await LostshardWire.Read(stream, blocks * 16 + plots * 40 + digs * 12, token).ConfigureAwait(false);
+            var payload = await LostshardWire.Read(stream, blocks * 16 + plots * 40 + digs * 12 + gradeCount*12, token).ConfigureAwait(false);
             state.Blocks = new WorldBlock[blocks];
             state.Plots = new LandPlot[plots];
             state.Excavations = new ExcavatedCell[digs];
@@ -83,6 +86,8 @@ namespace Lostshard.UnityGame
             for (int i = 0, offset = blocks * 16 + plots * 40; i < digs; i++, offset += 12)
                 state.Excavations[i] = new ExcavatedCell { X = LostshardWire.Int(payload, offset), Y = LostshardWire.Int(payload, offset + 4),
                     Z = LostshardWire.Int(payload, offset + 8) };
+            state.Grades=new TerrainGrade[gradeCount];
+            for(int i=0;i<gradeCount;i++){int off=blocks*16+plots*40+digs*12+i*12;state.Grades[i]=new TerrainGrade{X=LostshardWire.Int(payload,off),Z=LostshardWire.Int(payload,off+4),Height=LostshardWire.Float(payload,off+8)};}
             return state;
         }
     }

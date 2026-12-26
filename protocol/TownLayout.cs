@@ -160,7 +160,7 @@ public static class TownLayout
     public static ReadOnlySpan<TownBuilding> Buildings => buildings;
 
     public static bool Reserved(double x, double z, double margin = 0) =>
-        OrderOuterWard.Contains(x, z, margin) || ChaosStairs.Contains(x, z, margin) || OrderPlan.Contains(x, z, margin) ||
+        OrderGeometry.Contains(x, z, margin) || OrderOuterWard.Contains(x, z, margin) || ChaosStairs.Contains(x, z, margin) || OrderPlan.Contains(x, z, margin) ||
         x >= ChaosCavern.Left - margin && x <= ChaosCavern.Right + margin && z >= ChaosCavern.Near - margin && z <= -5.5 + margin;
 
     public static bool InBlue(double x, double z) => OrderOuterWard.Contains(x, z) || OrderPlan.Contains(x, z);
@@ -183,6 +183,8 @@ public static class TownLayout
 
     public static bool SolidStructure(double x, double y, double z, double margin = 0)
     {
+        if (OrderGeometry.Contains(x, z)) return OrderGeometry.Solid(x, y, z, margin);
+        if (OrderGeometry.ReplacesLegacy(x, z)) return false;
         if (z > 0 && (OrderWelcomeHall.Solid(x, y, z, margin) || OrderVendors.Solid(x, y, z, margin)) ||
             ChaosStairs.Solid(x, y, z, margin) || WillowbankCabin.Solid(x, y, z, margin) ||
             PublicCrossing.Solid(x, y, z, margin) || (z > 0 && TownGates.Solid(x, y, z, margin)) || TownBanks.Solid(x, y, z, margin))
@@ -216,6 +218,8 @@ public static class TownLayout
 
     public static double BuildingSupport(double x, double z, double ceiling)
     {
+        if (OrderGeometry.Contains(x, z)) return OrderGeometry.Support(x, z, ceiling);
+        if (OrderGeometry.ReplacesLegacy(x, z)) return double.NegativeInfinity;
         var support = double.NegativeInfinity;
         foreach (var bed in WillowbankBeds)
             if (OnWillowbankBed(bed, x, z) && WillowbankBedBase(bed) + bed.Height <= ceiling)

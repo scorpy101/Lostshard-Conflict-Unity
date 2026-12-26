@@ -4,6 +4,7 @@
 /Checkpoints/
 /Logs/
 /.launcher-build/
+/_codex_build/
 /.vs/
 
 # Unity generated files and local session state
@@ -24,3 +25,16 @@
 /Unity/*.svd
 /Unity/.idea/
 /UnityPrototypeWorld.json*
+
+# Meshy downloads in progress; completed generated art remains versionable.
+/Unity/.meshy-staging/
+
+# Local reviews, logs, backup files and credentials
+/UnityBuildingTest.json*
+/unity_batch_check*.log
+/ArtSource/Automation/Logs/
+*.blend1
+*.blend2
+.env
+.env.*
+!.env.example

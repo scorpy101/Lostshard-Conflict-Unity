@@ -2,7 +2,7 @@ namespace Lostshard.Protocol;
 
 public static class OrderPlan
 {
-    public const double WidthScale = 1.32, DepthScale = 1.22;
+    public const double WidthScale = 1.68, DepthScale = 1.58;
     public const double CenterX = OrderSpiralWalk.CenterX, CenterZ = OrderSpiralWalk.CenterZ;
 
     public static double X(double x) => CenterX + (x - CenterX) * WidthScale;

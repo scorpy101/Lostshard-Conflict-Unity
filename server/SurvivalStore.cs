@@ -5,8 +5,8 @@ internal sealed partial class ConstructionStore
 {
     private const byte MaterialLimit = 100;
     private const int HarvestRecoveryMs = 45_000;
-    private readonly long[] depletedUntil = new long[32];
-    private readonly (int Damage, long LastStrike)[] miningCuts = new (int, long)[32];
+    private readonly long[] depletedUntil = new long[RockField.Capacity];
+    private readonly (int Damage, long LastStrike)[] miningCuts = new (int, long)[RockField.Capacity];
 
     private static readonly SurvivalPack EmptyPack = new();
 
@@ -43,8 +43,8 @@ internal sealed partial class ConstructionStore
         {
             var pack = Profile(id).Survival ?? EmptyPack;
             uint exhausted = 0;
-            for (var i = 0; i < depletedUntil.Length; i++)
-                if (depletedUntil[i] > now)
+            for (var i = 0; i < 32; i++)
+                if (depletedUntil[i] > now || RockField.Find(i) is {} rock && RockSuppressed(rock))
                     exhausted |= 1u << i;
             return new SurvivalStatus(pack.Branches, pack.Stone, pack.Timber, pack.Copper, pack.Iron, pack.Clay,
                 pack.Berries, pack.TimberBlocks, pack.StoneBlocks, pack.TerracottaBlocks, pack.Tools, pack.Mining,
@@ -65,12 +65,20 @@ internal sealed partial class ConstructionStore
             {
                 if (node.Kind == ResourceKind.Timber)
                     continue;
-                var delta = new Vector3(node.X, node.Y + node.AimHeight, node.Z) - point;
-                var along = Vector3.Dot(delta, forward);
-                if (along <= 0.2f || along >= distance || (delta - along * forward).Length() > node.HitRadius)
-                    continue;
-                if (BlocksSight(point, forward, along))
-                    continue;
+                float along;
+                if (RockField.Find(node.Index) is { } rock)
+                {
+                    if(RockSuppressed(rock))continue;
+                    along=rock.RayDistance(point.X,point.Y,point.Z,forward.X,forward.Y,forward.Z,distance);
+                }
+                else
+                {
+                    var delta = new Vector3(node.X, node.Y + node.AimHeight, node.Z) - point;
+                    along=Vector3.Dot(delta,forward);
+                    if(along<=.2f || (delta-along*forward).Length()>node.HitRadius)continue;
+                }
+                if(along>=distance || BlocksSight(point,forward,Math.Max(0,along-.08f)))continue;
+                if (modules.Values.Any(m=>ModularBuilding.RayDistance(m,new BuildPoint(point.X,point.Y,point.Z),new BuildPoint(forward.X,forward.Y,forward.Z),along-.04f)<along-.04f))continue;
                 target = node;
                 distance = along;
             }
@@ -146,6 +154,28 @@ internal sealed partial class ConstructionStore
             return CombatNotice.Gathered;
         }
     }
+
+    public ushort[] ReadExhaustedRocks(long now)
+    {
+        lock(gate)return RockField.Deposits.Where(r=>r.Index>=32 && (depletedUntil[r.Index]>now || RockSuppressed(r))).Select(r=>(ushort)r.Index).ToArray();
+    }
+    private bool RockActive(int id)=>depletedUntil[id]<=Environment.TickCount64 && RockField.Find(id) is {} rock && !RockSuppressed(rock);
+    private bool RockSuppressed(RockDeposit rock)
+    {
+        // A saved building pad or building keeps already-cleared deposits from respawning inside it.
+        if(grades.Any(g=>Math.Abs(rock.X-g.X*.75)<TerrainGrading.Extent+1.8 && Math.Abs(rock.Z-g.Z*.75)<TerrainGrading.Extent+1.8))return true;
+        var nearby=modules.Values.Where(m=>Math.Abs(m.X-rock.X)<6&&Math.Abs(m.Z-rock.Z)<6).ToArray();
+        var cells=blocks.Values.Where(b=>Math.Abs((b.X+.5)*.75-rock.X)<3&&Math.Abs((b.Z+.5)*.75-rock.Z)<3).ToArray();
+        if(nearby.Length==0&&cells.Length==0)return false;
+        var hull=RockHull(rock);
+        return nearby.Any(m=>ModularBuilding.Hulls(m).Any(h=>hull.Intersects(h.Transform(m)))) || cells.Any(b=>hull.Intersects(ModularBuilding.Box((b.X+.5f)*.75f,(b.Y+.5f)*.75f,(b.Z+.5f)*.75f,.75f,.75f,.75f)));
+    }
+    private static BuildingHull RockHull(RockDeposit rock)
+    {
+        var offset=BuildPoint.Rotate(new BuildPoint((rock.MinX+rock.MaxX)*.5f*rock.Scale,0,(rock.MinZ+rock.MaxZ)*.5f*rock.Scale),rock.Yaw);
+        return ModularBuilding.Box(rock.X+offset.X,rock.Y+(rock.MinY+rock.MaxY)*.5f*rock.Scale,rock.Z+offset.Z,(rock.MaxX-rock.MinX)*rock.Scale,(rock.MaxY-rock.MinY)*rock.Scale,(rock.MaxZ-rock.MinZ)*rock.Scale,0,rock.Yaw);
+    }
+    private bool RockBlocks(Vector3 source,Vector3 direction,float distance)=>RockField.Deposits.Any(r=>RockActive(r.Index)&&r.RayDistance(source.X,source.Y,source.Z,direction.X,direction.Y,direction.Z,distance)<distance);
 
     private static SurvivalPack AddMiningBonus(SurvivalPack pack, ResourceKind kind) => kind switch
     {
@@ -270,16 +300,16 @@ internal sealed partial class ConstructionStore
 
     private static byte BlockQuantity(SurvivalPack pack, int material) => material switch
     {
-        0 => pack.TimberBlocks, 1 => pack.StoneBlocks, ChestBlock.Material => pack.Chests,
-        CampfireBlock.Material => pack.Campfires, WorldBlock.GlassMaterial => pack.GlassBlocks, _ => pack.TerracottaBlocks
+        0 or >=20 and <=27 => pack.TimberBlocks, 1 => pack.StoneBlocks, ChestBlock.Material => pack.Chests,
+        CampfireBlock.Material => pack.Campfires, >=13 and <=17 => pack.GlassBlocks, _ => pack.TerracottaBlocks
     };
 
     private static SurvivalPack WithBlockQuantity(SurvivalPack pack, int material, byte quantity) => material switch
     {
-        0 => pack with { TimberBlocks = quantity }, 1 => pack with { StoneBlocks = quantity },
+        0 or >=20 and <=27 => pack with { TimberBlocks = quantity }, 1 => pack with { StoneBlocks = quantity },
         ChestBlock.Material => pack with { Chests = quantity },
         CampfireBlock.Material => pack with { Campfires = quantity },
-        WorldBlock.GlassMaterial => pack with { GlassBlocks = quantity },
+        >=13 and <=17 => pack with { GlassBlocks = quantity },
         _ => pack with { TerracottaBlocks = quantity }
     };
 

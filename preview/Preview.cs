@@ -33,6 +33,21 @@ internal sealed partial class Preview : Window
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is ["--export-unity-wildlife", var wildlifePath])
+        {
+            ExportUnityWildlife(wildlifePath);
+            return;
+        }
+        if (args is ["--export-unity-skull-lava", var lavaPath])
+        {
+            ExportUnitySkullLava(lavaPath);
+            return;
+        }
+        if (args is ["--export-unity-districts", var outputDirectory])
+        {
+            ExportUnityDistricts(outputDirectory);
+            return;
+        }
         if (args is ["--conflict"])
         {
             OpenConflict();

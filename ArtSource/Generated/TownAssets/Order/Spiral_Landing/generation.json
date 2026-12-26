@@ -1,0 +1,10 @@
+{
+  "seed": "317",
+  "guidance_scale": "7.5",
+  "num_inference_steps": "14",
+  "resolution": "512",
+  "mesh_simplify": "250",
+  "apply_texture": "true",
+  "texture_size": "2048",
+  "output_format": "glb"
+}

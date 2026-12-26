@@ -1,0 +1,268 @@
+[
+  {
+    "file": "Unity\\Mobs\\Chicken\\Meshy_AI_Polygon_Rooster_20261225_texture.fbx",
+    "vertices": 411150,
+    "triangles": 822296,
+    "armatures": [],
+    "actions": [],
+    "weighted_meshes": 0,
+    "zero_length_actions": []
+  },
+  {
+    "file": "Unity\\Mobs\\Goblin\\Meshy_AI_Grimbuckle_20261225_texture.fbx",
+    "vertices": 467176,
+    "triangles": 934364,
+    "armatures": [],
+    "actions": [],
+    "weighted_meshes": 0,
+    "zero_length_actions": []
+  },
+  {
+    "file": "Unity\\Mobs\\Rabbit\\Meshy_AI_Brave_Bunny_20261225_texture.fbx",
+    "vertices": 376349,
+    "triangles": 752694,
+    "armatures": [],
+    "actions": [],
+    "weighted_meshes": 0,
+    "zero_length_actions": []
+  },
+  {
+    "file": "Unity\\Mobs\\Wolf\\Meshy_AI_Low_Poly_Wolf_20261225_texture.fbx",
+    "vertices": 367811,
+    "triangles": 735618,
+    "armatures": [],
+    "actions": [],
+    "weighted_meshes": 0,
+    "zero_length_actions": []
+  },
+  {
+    "file": "Unity\\Mobs\\Zombie\\Meshy_AI_Low_Poly_Zombie_20261225_texture.fbx",
+    "vertices": 431023,
+    "triangles": 862046,
+    "armatures": [],
+    "actions": [],
+    "weighted_meshes": 0,
+    "zero_length_actions": []
+  },
+  {
+    "file": "ArtSource\\Animations\\Meshy\\Incoming\\Mobs-2026-12-26\\Goblin\\Meshy_AI_Grimbuckle_20261225_animated_unity_humanoid_All_animation\\Meshy_AI_Grimbuckle_20261225_animated_unity_humanoid_All_animation.fbx",
+    "vertices": 8250,
+    "triangles": 10000,
+    "armatures": [
+      {
+        "name": "SmartRigArmature",
+        "bones": 46
+      }
+    ],
+    "actions": [
+      {
+        "name": "SmartRigArmature|Dead|BaseLayer",
+        "frames": [
+          1.0,
+          90.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Hit_Reaction|BaseLayer",
+        "frames": [
+          1.0,
+          50.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Idle|BaseLayer",
+        "frames": [
+          1.0,
+          121.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Right_Jab_from_Guard|BaseLayer",
+        "frames": [
+          1.0,
+          61.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Running|BaseLayer",
+        "frames": [
+          1.0,
+          20.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Walking|BaseLayer",
+        "frames": [
+          1.0,
+          32.0
+        ]
+      }
+    ],
+    "weighted_meshes": 1,
+    "zero_length_actions": []
+  },
+  {
+    "file": "ArtSource\\Animations\\Meshy\\Incoming\\Mobs-2026-12-26\\Rabbit\\Meshy_AI_Brave_Bunny_20261225_animated_All_animation\\Meshy_AI_Brave_Bunny_20261225_animated_All_animation.fbx",
+    "vertices": 7362,
+    "triangles": 10000,
+    "armatures": [
+      {
+        "name": "purebind_armature",
+        "bones": 26
+      }
+    ],
+    "actions": [
+      {
+        "name": "purebind_armature|rabbit_ANIM_Rabbit_1Hop|BaseLayer",
+        "frames": [
+          1.0,
+          25.0
+        ]
+      },
+      {
+        "name": "purebind_armature|rabbit_ANIM_Rabbit_Death|BaseLayer",
+        "frames": [
+          1.0,
+          18.0
+        ]
+      },
+      {
+        "name": "purebind_armature|rabbit_ANIM_Rabbit_Gallop|BaseLayer",
+        "frames": [
+          1.0,
+          12.0
+        ]
+      },
+      {
+        "name": "purebind_armature|rabbit_ANIM_Rabbit_IdleSniffleAround|BaseLaye",
+        "frames": [
+          1.0,
+          73.0
+        ]
+      },
+      {
+        "name": "purebind_armature|rabbit_Idle|BaseLayer",
+        "frames": [
+          1.0,
+          17.0
+        ]
+      }
+    ],
+    "weighted_meshes": 1,
+    "zero_length_actions": []
+  },
+  {
+    "file": "ArtSource\\Animations\\Meshy\\Incoming\\Mobs-2026-12-26\\Wolf\\Meshy_AI_Low_Poly_Wolf_20261225_animated_All_animation\\Meshy_AI_Low_Poly_Wolf_20261225_animated_All_animation.fbx",
+    "vertices": 7676,
+    "triangles": 10000,
+    "armatures": [
+      {
+        "name": "purebind_armature",
+        "bones": 32
+      }
+    ],
+    "actions": [
+      {
+        "name": "purebind_armature|wolf_alert|BaseLayer",
+        "frames": [
+          1.0,
+          93.0
+        ]
+      },
+      {
+        "name": "purebind_armature|wolf_dead|BaseLayer",
+        "frames": [
+          1.0,
+          39.0
+        ]
+      },
+      {
+        "name": "purebind_armature|wolf_idle|BaseLayer",
+        "frames": [
+          1.0,
+          51.0
+        ]
+      },
+      {
+        "name": "purebind_armature|wolf_run_fight_forward|BaseLayer",
+        "frames": [
+          1.0,
+          14.0
+        ]
+      },
+      {
+        "name": "purebind_armature|wolf_walk_fight_forward|BaseLayer",
+        "frames": [
+          1.0,
+          37.0
+        ]
+      }
+    ],
+    "weighted_meshes": 1,
+    "zero_length_actions": []
+  },
+  {
+    "file": "ArtSource\\Animations\\Meshy\\Incoming\\Mobs-2026-12-26\\Zombie\\Meshy_AI_Low_Poly_Zombie_20261226_animated_unity_humanoid_All_animation\\Meshy_AI_Low_Poly_Zombie_20261226_animated_unity_humanoid_All_animation.fbx",
+    "vertices": 8032,
+    "triangles": 10000,
+    "armatures": [
+      {
+        "name": "SmartRigArmature",
+        "bones": 46
+      }
+    ],
+    "actions": [
+      {
+        "name": "SmartRigArmature|Attack|BaseLayer",
+        "frames": [
+          1.0,
+          85.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Dead|BaseLayer",
+        "frames": [
+          1.0,
+          90.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Hit_Reaction|BaseLayer",
+        "frames": [
+          1.0,
+          50.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Idle|BaseLayer",
+        "frames": [
+          1.0,
+          121.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Running|BaseLayer",
+        "frames": [
+          1.0,
+          20.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Walking|BaseLayer",
+        "frames": [
+          1.0,
+          32.0
+        ]
+      },
+      {
+        "name": "SmartRigArmature|Zombie_Scream|BaseLayer",
+        "frames": [
+          1.0,
+          85.0
+        ]
+      }
+    ],
+    "weighted_meshes": 1,
+    "zero_length_actions": []
+  }
+]

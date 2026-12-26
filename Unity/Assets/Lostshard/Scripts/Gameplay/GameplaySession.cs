@@ -19,6 +19,9 @@ namespace Lostshard.UnityGame
         public event Action<Exception> ConnectionFailed;
         public PresenceState State { get; private set; }
         public bool Connected { get; private set; }
+        public int Outfit => outfit;
+        public PlayerMotor Player => player;
+        public EquipmentLook HeldItem => held;
 
         private void Awake()
         {
@@ -32,6 +35,7 @@ namespace Lostshard.UnityGame
         {
             if (player == null)
                 throw new InvalidOperationException("Assign the Player Motor before joining a world.");
+            if (!Connected && gameplay.IsRegistered) gameplay.ClearRegistration();
             if (Connected || gameplay.IsRegistered)
                 throw new InvalidOperationException("Close this session before connecting a different character.");
             outfit = speciesOutfit;

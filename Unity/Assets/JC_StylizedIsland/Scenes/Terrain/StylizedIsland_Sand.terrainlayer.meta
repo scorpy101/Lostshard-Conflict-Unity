@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: a27b42cd83961464b9bb31799e070329
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 8574412962073106934
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 274389
+  packageName: Stylized Tropical Island with Ruins
+  packageVersion: 1.02
+  assetPath: Assets/JC_StylizedIsland/Scenes/Terrain/StylizedIsland_Sand.terrainlayer
+  uploadId: 659726

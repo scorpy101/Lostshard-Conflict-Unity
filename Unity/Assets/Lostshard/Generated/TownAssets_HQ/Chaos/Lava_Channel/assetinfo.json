@@ -1,0 +1,12 @@
+{
+  "town": "Chaos",
+  "name": "Lava_Channel",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 8.0
+}

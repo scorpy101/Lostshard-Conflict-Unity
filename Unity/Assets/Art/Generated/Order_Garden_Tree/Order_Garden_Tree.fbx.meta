@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: be3029b1e0b05395bb1fcbf044df0a9b
+ModelImporter:
+  serializedVersion: 22200
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: "Material.001"
+    second: {fileID: 2100000, guid: ae7d0d46bb5d51efad3c45af50b77950, type: 2}
+  materials:
+    materialImportMode: 2
+    materialLocation: 1
+  meshes:
+    globalScale: 1
+    useFileScale: 1
+    addColliders: 0
+  animationType: 0

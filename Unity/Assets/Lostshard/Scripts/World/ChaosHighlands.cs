@@ -16,8 +16,17 @@ namespace Lostshard.UnityGame
                 return 0;
             var strata = 0.97 + 0.10 * Math.Sin(x * 1.17 + z * 0.46) +
                 0.077 * Math.Sin(x * 2.28 - z * 0.82);
-            return profile * strata;
+            return profile * strata * OutsideFortress(x, z);
         }
+
+        private static double OutsideFortress(double x, double z)
+        {
+            var distance = Math.Max(Math.Max(9 - x, x - 53), Math.Max(-58 - z, z + 31));
+            return Smooth(Math.Clamp(distance / 5, 0, 1));
+        }
+
+        internal static double FortressGrade(double x, double z, double grade) =>
+            grade + (2.6 - grade) * (1 - OutsideFortress(x, z));
 
         public static double AshCover(double x, double z)
         {

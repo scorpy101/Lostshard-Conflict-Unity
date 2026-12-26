@@ -12,6 +12,7 @@ namespace Lostshard.UnityGame
     {
         public ClanSocialResult Result;
         public string ClanId;
+        public string CharacterName;
         public bool AcceptsRally;
         public ClanMate[] Mates;
         public ClanLine[] Messages;

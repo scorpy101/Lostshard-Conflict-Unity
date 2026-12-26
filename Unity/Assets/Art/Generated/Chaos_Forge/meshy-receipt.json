@@ -1,0 +1,44 @@
+{
+  "fingerprint": "60ab95aa15e38bef86d7003a547365ae08c471ba581472eea91a483d1cd9cdbf",
+  "task_id": "01a2ae99-1977-700e-a8f7-5c2641e0463e",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 5483,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "4k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 6000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "Forge.png",
+      "sha256": "609c454d46002245293133681e15566794b75bb9bc8e05594a4e446b39e36850"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "Chaos_Forge.fbx": "674bff746f748dec57cbedb69134aae594019c59122c41bf69908c357b6a5571",
+    "material_0.mat": "be07eeb1aa1749477ed0bd5cd86c413e1569acc63c2341f9cf9a7c6f0259207a",
+    "texture_0_base_color.png": "01210f3a094c4fc8be0a3c938a27733545866c0bf969a7e740960c437e4a1e94",
+    "texture_0_metallic.png": "e93503422c3eda4a5c25eea304c778e6457a240f3d23de6dc9f6a66b8843a57e",
+    "texture_0_normal.png": "d395931a57acf5dc546acd14d32aa89b4b1cadb328d6f8c85d56b12e0a870151",
+    "texture_0_roughness.png": "8bf2abc22c67b057a4cbb5733fa1bac425c1d45a8b94bc35edda889ec964bd2a",
+    "texture_0_unity_metallic_smoothness.png": "b9afcca7f23ec658dda488e445a9f6a1d56d82c21cb2f8708cbd55955f75bc31"
+  }
+}

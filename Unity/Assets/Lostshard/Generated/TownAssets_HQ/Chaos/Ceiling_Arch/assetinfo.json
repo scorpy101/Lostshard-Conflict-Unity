@@ -1,0 +1,12 @@
+{
+  "town": "Chaos",
+  "name": "Ceiling_Arch",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 7.0
+}

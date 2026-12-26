@@ -3,12 +3,15 @@ using Lostshard.Protocol;
 
 internal sealed partial class PresenceRoster
 {
-    private readonly Wildlife[] wildlife =
-    [
+    private readonly Wildlife[] wildlife = CreateWildlife(construction);
+    private static Wildlife[] CreateWildlife(ConstructionStore store)
+    {
+        List<Wildlife> population =
+        [
         new(0, CreatureKind.Briarback, HuntRules.MeadowBriarX, HuntRules.MeadowBriarZ),
-        new(1, CreatureKind.Briarback, -36.5f, 24.3f),
+        new(1, CreatureKind.Briarback, -85.5f, 24.3f),
         new(2, CreatureKind.Emberwisp, HuntRules.AshWispX, HuntRules.AshWispZ),
-        new(3, CreatureKind.Emberwisp, 57.0f, -37.0f),
+        new(3, CreatureKind.Emberwisp, 63.0f, -37.0f),
         new(4, CreatureKind.MeadowHare, -6.5f, 5.6f),
         new(5, CreatureKind.MeadowHare, -19.5f, -3.1f),
         new(6, CreatureKind.MeadowHare, 44.8f, -13.3f),
@@ -16,8 +19,11 @@ internal sealed partial class PresenceRoster
         new(8, CreatureKind.Fieldhen, 12.0f, 15.6f),
         new(9, CreatureKind.Cragwolf, -26.0f, -13.5f),
         new(10, CreatureKind.Cragwolf, 38.5f, -39.5f),
-        .. RegionalWildlife(construction.Wilderness)
-    ];
+            .. RegionalWildlife(store.Wilderness)
+        ];
+        population.AddRange(AdditionalWildlife(store, population));
+        return [.. population];
+    }
     private long lastWildlifeTick;
     private byte skyPhase = Daylight.Noon;
 
@@ -59,6 +65,48 @@ internal sealed partial class PresenceRoster
                     return;
                 }
             }
+        }
+    }
+
+    private static IEnumerable<Wildlife> AdditionalWildlife(ConstructionStore store, IReadOnlyList<Wildlife> existing)
+    {
+        // Preserve every old spawn/guardian ID; 240-255 belong to player companions.
+        var random = new Random(unchecked(17024 + store.Wilderness.Generation.Seed * 197));
+        var homes = existing.Select(mob => mob.Home).ToList();
+        byte id = 184;
+        foreach (var kind in new[] { CreatureKind.MeadowHare, CreatureKind.Fieldhen, CreatureKind.MeadowHare,
+                     CreatureKind.Fieldhen, CreatureKind.MeadowHare, CreatureKind.Fieldhen })
+            if (Place(kind, 19, 19, 12, out var animal)) yield return animal!;
+        foreach (var (x, z) in new[] { (2.5f, -18f), (-96f, 44f), (103f, 44f), (2.5f, 132f) })
+        foreach (var kind in Enum.GetValues<CreatureKind>())
+            if (Place(kind, x, z, 14, out var mob)) yield return mob!;
+        CreatureKind[] mix = [CreatureKind.MeadowHare, CreatureKind.Fieldhen, CreatureKind.MeadowHare,
+            CreatureKind.Briarback, CreatureKind.Fieldhen, CreatureKind.Cragwolf, CreatureKind.MeadowHare,
+            CreatureKind.Emberwisp, CreatureKind.Fieldhen, CreatureKind.Briarback];
+        var cells = (from z in Enumerable.Range(0, 13) from x in Enumerable.Range(0, 13)
+                     select (X: -126f + x * 21, Z: -126f + z * 21)).OrderBy(_ => random.Next()).ToArray();
+        foreach (var cell in cells)
+        {
+            if (id >= 240) yield break;
+            if (Place(mix[(id - 184) % mix.Length], cell.X, cell.Z, 8, out var mob)) yield return mob!;
+        }
+
+        bool Place(CreatureKind kind, float x, float z, int jitter, out Wildlife? mob)
+        {
+            mob = null;
+            for (int attempt = 0; attempt < 64; attempt++)
+            {
+                var px = x + random.Next(-jitter, jitter + 1) + .5f;
+                var pz = z + random.Next(-jitter, jitter + 1) + .5f;
+                if (Math.Abs(px) > 138 || Math.Abs(pz) > 138 || WorldTerrain.GroundAt(px, pz) < 0 ||
+                    (!HuntRules.IsPassive(kind) && TownLayout.Reserved(px, pz, 7)) ||
+                    store.Wilderness.Reserved(px, pz, 2) || !store.WildlifeHomeClear(px, pz) ||
+                    homes.Any(home => Vector2.DistanceSquared(new(home.X, home.Z), new(px, pz)) < 25)) continue;
+                mob = new Wildlife(id++, kind, px, pz); // Added mixed populations stay visible by day too.
+                homes.Add(mob.Home);
+                return true;
+            }
+            return false;
         }
     }
 
@@ -130,11 +178,11 @@ internal sealed partial class PresenceRoster
     }
 
     private CreaturePose[] VisibleWildlife(Fighter fighter) => wildlife
-        .Where(mob => mob.Mode != CreatureMode.Hidden && Vector3.DistanceSquared(mob.Location, Position(fighter.Pose)) <= 48 * 48)
+        .Where(mob => mob.Mode != CreatureMode.Hidden && Vector3.DistanceSquared(mob.Location, Position(fighter.Pose)) <= 64 * 64)
         .Select(mob => new CreaturePose(mob.Id, mob.Kind, mob.Mode, (byte)mob.Health,
             mob.Location.X, mob.Location.Y, mob.Location.Z, mob.Yaw))
         .Concat(players.Values.Where(owner => owner.Companion is not null && owner.Health > 0 &&
-                Vector3.DistanceSquared(owner.CompanionPosition, Position(fighter.Pose)) <= 48 * 48)
+                Vector3.DistanceSquared(owner.CompanionPosition, Position(fighter.Pose)) <= 64 * 64)
             .Select(owner => new CreaturePose(owner.CompanionId, owner.Companion!.Value,
                 owner.CompanionMoving ? CreatureMode.Following : CreatureMode.Companion,
                 HuntRules.MaxHealth(owner.Companion.Value), owner.CompanionPosition.X,
@@ -155,9 +203,7 @@ internal sealed partial class PresenceRoster
         {
             if (mob.Health <= 0)
                 continue;
-            var point = mob.Location + Vector3.UnitY * mob.AimHeight;
-            var hitWidth = CombatAim.WildlifeRadius(mob.Kind, tolerance);
-            var along = CombatAim.HitSphere(origin, forward, point, hitWidth);
+            var along = CombatAim.HitWildlife(origin, forward, mob.Location, mob.Kind, tolerance);
             if (along >= distance ||
                 construction.BlocksSight(origin, forward, along))
                 continue;
@@ -170,10 +216,13 @@ internal sealed partial class PresenceRoster
         selected.Health = Math.Max(0, selected.Health - damage);
         var push = selected.Location - origin;
         push.Y = 0;
+        if (push.LengthSquared() < .001f) push = new Vector3(forward.X, 0, forward.Z);
+        if (push.LengthSquared() < .001f) push = Vector3.UnitZ;
         if (push.LengthSquared() > 0.001f)
         {
-            selected.Recoil = Vector3.Normalize(push) * (HuntRules.IsPassive(selected.Kind) ? 3.8f : 2.7f);
-            selected.StaggerUntil = now + 210;
+            selected.Recoil = Vector3.Normalize(push) * 4.0f;
+            selected.StaggerUntil = now + 320;
+            MoveWildlife(selected,selected.Recoil*.10f);
         }
         if (selected.Health == 0)
         {
@@ -219,7 +268,7 @@ internal sealed partial class PresenceRoster
             var nearby = NearObserver(mob.Location, observers[..observerCount]);
             if (nearby && now < mob.StaggerUntil)
             {
-                MoveWildlife(mob, mob.Recoil * Math.Min(elapsed, 0.05f));
+                MoveWildlife(mob, mob.Recoil * Math.Min(elapsed, 0.10f));
                 mob.Recoil *= MathF.Exp(-6 * elapsed);
                 continue;
             }
@@ -237,7 +286,7 @@ internal sealed partial class PresenceRoster
     private static bool NearObserver(Vector3 position, ReadOnlySpan<Vector3> observers)
     {
         foreach (var observer in observers)
-            if (Vector3.DistanceSquared(position, observer) <= 54 * 54)
+            if (Vector3.DistanceSquared(position, observer) <= 70 * 70)
                 return true;
         return false;
     }
@@ -252,12 +301,11 @@ internal sealed partial class PresenceRoster
         {
             mob.Mode = CreatureMode.Strike;
             mob.TransitionAt = now + (mob.Kind == CreatureKind.Emberwisp ? 180 : 260);
-            if (mob.Kind == CreatureKind.Emberwisp)
-                ResolveWildStrike(mob, 8.4f, 0.83f, 19, now);
+
         }
         if (mob.Mode == CreatureMode.Strike)
         {
-            if (mob.Kind is CreatureKind.Briarback or CreatureKind.Cragwolf)
+            if (!HuntRules.IsPassive(mob.Kind))
             {
                 var wolf = mob.Kind == CreatureKind.Cragwolf;
                 MoveWildlife(mob, mob.Aim * ((wolf ? 6.0f : 5.4f) * dt));
@@ -278,16 +326,14 @@ internal sealed partial class PresenceRoster
         if (target is null)
         {
             var home = mob.Home;
-            if (mob.Kind == CreatureKind.Fieldhen)
-            {
-                var angle = now / 3800f + mob.Id;
-                home += new Vector3(MathF.Cos(angle) * 1.10f, 0, MathF.Sin(angle) * 0.85f);
-            }
+            var angle=now/4700f+mob.Id*2.37f;
+            var radius=mob.Kind==CreatureKind.Fieldhen?1.1f:mob.Kind==CreatureKind.MeadowHare?1.7f:2.2f;
+            home+=new Vector3(MathF.Cos(angle)*radius,0,MathF.Sin(angle*.79f)*radius*.8f);
             var back = home - mob.Location;
             back.Y = 0;
             mob.Mode = back.LengthSquared() > 0.20f ? CreatureMode.Moving : CreatureMode.Idle;
             if (mob.Mode == CreatureMode.Moving)
-                StepWildlife(mob, back, mob.Kind == CreatureKind.Fieldhen ? 0.72f : 1.4f, dt);
+                StepWildlife(mob, back, HuntRules.IsPassive(mob.Kind) ? .85f : .95f, dt);
             return;
         }
 
@@ -313,18 +359,17 @@ internal sealed partial class PresenceRoster
             return;
         }
 
-        var spell = mob.Kind == CreatureKind.Emberwisp;
-        if (distance < (spell ? 7.1f : 2.25f) && HasWildLine(mob, target))
+        var zombie = mob.Kind == CreatureKind.Emberwisp;
+        if (distance < 2.25f && HasWildLine(mob, target))
         {
             mob.Mode = CreatureMode.Windup;
-            mob.TransitionAt = now + (spell ? 1150 : mob.Kind == CreatureKind.Cragwolf ? 510 : 720);
-            mob.Aim = spell ? Vector3.Normalize(toPlayer + Vector3.UnitY * (0.95f - mob.AimHeight))
-                : Vector3.Normalize(horizontal);
+            mob.TransitionAt = now + (zombie ? 950 : mob.Kind == CreatureKind.Cragwolf ? 510 : 720);
+            mob.Aim = Vector3.Normalize(horizontal);
             mob.Yaw = MathF.Atan2(horizontal.X, horizontal.Z);
             return;
         }
         mob.Mode = CreatureMode.Moving;
-        StepWildlife(mob, horizontal, spell ? 1.05f : mob.Kind == CreatureKind.Cragwolf ? 2.35f : 1.7f, dt);
+        StepWildlife(mob, horizontal, zombie ? 1.05f : mob.Kind == CreatureKind.Cragwolf ? 2.35f : 1.7f, dt);
     }
 
     private Fighter? FindWildTarget(Wildlife mob, long now)
@@ -378,13 +423,13 @@ internal sealed partial class PresenceRoster
         }
         if (nearest is null)
             return false;
-        if (mob.Kind != CreatureKind.Emberwisp && construction.ReadArmor(nearest.PublicId) == ArmorState.Worn)
+        if (construction.ReadArmor(nearest.PublicId) == ArmorState.Worn)
             damage = SurvivalRules.MitigatePhysicalDamage(damage);
-        Hurt(nearest, now, damage, CombatNotice.CreatureAttack, dropBelongings: true);
+        Hurt(nearest, now, damage, CombatNotice.CreatureAttack, dropBelongings: true, mob.Location);
         return true;
     }
 
-    private void Hurt(Fighter fighter, long now, int damage, CombatNotice notice, bool dropBelongings)
+    private void Hurt(Fighter fighter, long now, int damage, CombatNotice notice, bool dropBelongings, Vector3? source = null)
     {
         if (fighter.Creative)
             return;
@@ -398,6 +443,19 @@ internal sealed partial class PresenceRoster
         fighter.Rally = null;
         if (fighter.Health <= 0)
             Defeat(fighter, now, CombatNotice.Down, dropBelongings);
+        else if (source is { } origin && fighter.Relocation is null)
+        {
+            var direction = Position(fighter.Pose) - origin;
+            if (direction.X * direction.X + direction.Z * direction.Z < .001f)
+                direction = new Vector3(-MathF.Sin(fighter.Pose.Yaw), 0, -MathF.Cos(fighter.Pose.Yaw));
+            if (construction.KnockbackLanding(fighter.Pose, direction, .65f) is { } pushed)
+            {
+                fighter.Relocation = pushed;
+                fighter.Pose = fighter.Pose with { X = pushed.X, Y = pushed.Y, Z = pushed.Z };
+                fighter.DamageKnockback = true;
+                fighter.KnockbackDelivered = false;
+            }
+        }
     }
 
     private void StepWildlife(Wildlife mob, Vector3 direction, float speed, float dt)
@@ -411,16 +469,21 @@ internal sealed partial class PresenceRoster
 
     private void MoveWildlife(Wildlife mob, Vector3 movement)
     {
-        var next = mob.Location + movement;
-        next.Y = (float)WorldTerrain.GroundAt(next.X, next.Z);
-        if (next.Y < -0.15f || Math.Abs(next.Y - mob.Location.Y) > 0.76f)
-            return;
-
-        var currentEye = mob.Location + Vector3.UnitY * 0.55f;
-        var line = next + Vector3.UnitY * 0.55f - currentEye;
-        var distance = line.Length();
-        if (distance > 0.001f && !construction.BlocksSight(currentEye, line / distance, distance + 0.33f))
-            mob.Location = next;
+        if(TryStep(movement))return;
+        // Slide and steer around trunks/rocks instead of repeatedly pushing into the same obstacle.
+        if(TryStep(new Vector3(movement.X,0,0))||TryStep(new Vector3(0,0,movement.Z)))return;
+        var side=new Vector3(-movement.Z,0,movement.X);
+        TryStep(movement*.35f+side*.9f);
+        bool TryStep(Vector3 delta)
+        {
+            if(delta.LengthSquared()<.000001f)return false;
+            var next=mob.Location+delta;next.Y=(float)WorldTerrain.GroundAt(next.X,next.Z);
+            if(next.Y<-.15f||Math.Abs(next.Y-mob.Location.Y)>.76f)return false;
+            if(!HuntRules.IsPassive(mob.Kind)&&(TownLayout.InBlue(next.X,next.Z)||TownLayout.InAsh(next.X,next.Z)))return false;
+            var currentEye=mob.Location+Vector3.UnitY*.55f;var line=next+Vector3.UnitY*.55f-currentEye;var distance=line.Length();
+            if(construction.BlocksSight(currentEye,line/distance,distance+.25f))return false;
+            mob.Location=next;return true;
+        }
     }
 
     private sealed class Wildlife(byte id, CreatureKind kind, float x, float z, bool atNight = false)

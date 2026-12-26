@@ -1,0 +1,7 @@
+{
+  "seed": 317,
+  "resolution": 512,
+  "num_inference_steps": 14,
+  "mesh_simplify": 250,
+  "texture_size": 2048
+}

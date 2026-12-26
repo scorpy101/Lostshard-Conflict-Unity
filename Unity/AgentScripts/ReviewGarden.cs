@@ -1,0 +1,10 @@
+using UnityEngine;
+using Lostshard.UnityGame;
+UnityEngine.Object.FindFirstObjectByType<GameplayUIController>().CloseChat();
+UnityEngine.Object.FindFirstObjectByType<PlaytestInterface>().Close();
+UnityEngine.Object.FindFirstObjectByType<PlayerMotor>().enabled=false;
+var camera=Camera.main;camera.GetComponent<PlayerCameraRig>().enabled=false;
+UnityEngine.Object.FindFirstObjectByType<FirstPersonHands>().gameObject.SetActive(false);
+foreach(var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))canvas.enabled=false;
+camera.transform.position=new Vector3(23,19,25);camera.transform.LookAt(new Vector3(2.5f,10.7f,44.3f));camera.fieldOfView=55;
+return "Terrace garden and waterfall review";

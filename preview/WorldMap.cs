@@ -174,6 +174,7 @@ internal sealed partial class Preview
             ? Visibility.Visible : Visibility.Collapsed;
         if (waypointHud.Visibility != Visibility.Visible || markedDestination is not { } point)
             return;
+        point = HuntRouteWaypoint(point);
         var dx = point.X - position.X;
         var dz = point.Z - position.Z;
         var distance = Math.Sqrt(dx * dx + dz * dz);

@@ -1,0 +1,283 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 580e2c317aa16474091dade91e436f29, type: 3}
+  m_Name: Modular building catalog
+  m_EditorClassIdentifier: Assembly-CSharp::Lostshard.UnityGame.ModularBuildingCatalog
+  entries:
+  - kind: 0
+    tier: 0
+    prefab: {fileID: 8215780516337520213, guid: 827509742eba9c949a4c6a57ce2e63dc, type: 3}
+    icon: {fileID: 21300000, guid: 0f9273c2717110e499ee0fa4febf68f5, type: 3}
+  - kind: 0
+    tier: 1
+    prefab: {fileID: 4054634806906633493, guid: a9af67e857495a84d862f71b9f999490, type: 3}
+    icon: {fileID: 21300000, guid: 5568fd6a13bb6424d95527e5dc89aaf8, type: 3}
+  - kind: 0
+    tier: 2
+    prefab: {fileID: 3846915168177712829, guid: e6fac4deb51f6c648b74d9801fbd1d40, type: 3}
+    icon: {fileID: 21300000, guid: fffca4ceb7f049744a72ef4e24765ee7, type: 3}
+  - kind: 1
+    tier: 0
+    prefab: {fileID: 4819780886026948297, guid: bf62efeea54af85408dc2ec4cf7e779f, type: 3}
+    icon: {fileID: 21300000, guid: 62238899183e916458dcc955ebe237b9, type: 3}
+  - kind: 1
+    tier: 1
+    prefab: {fileID: 7640088478744595698, guid: 59e4bcc6dcac14f41a99a38eb6d6ccde, type: 3}
+    icon: {fileID: 21300000, guid: dc8fa208e88beba4780dd193249d0886, type: 3}
+  - kind: 1
+    tier: 2
+    prefab: {fileID: 2588686109878335639, guid: 04bc140339712a5479f5d467404e5520, type: 3}
+    icon: {fileID: 21300000, guid: 5f4ab856ed93fc94fb2246b05248d7ff, type: 3}
+  - kind: 2
+    tier: 0
+    prefab: {fileID: 4207972842811229648, guid: 75a8047d773a2b74cbeefbd28651a518, type: 3}
+    icon: {fileID: 21300000, guid: cc6522b764234b54c92d3fbfbe4e6178, type: 3}
+  - kind: 2
+    tier: 1
+    prefab: {fileID: 8020755963972318758, guid: 15c2cf84c53bd5f43a36d9075d535de3, type: 3}
+    icon: {fileID: 21300000, guid: 5cb00470c04e88749a4ba120ac25bf0c, type: 3}
+  - kind: 2
+    tier: 2
+    prefab: {fileID: 876579466902353591, guid: 26e4f5d47c45d494aba5501ab9ac64c3, type: 3}
+    icon: {fileID: 21300000, guid: e5d08d432c240b4489ff1f7f7ca3d60e, type: 3}
+  - kind: 3
+    tier: 0
+    prefab: {fileID: 2650278092214691179, guid: db1e77f97a458da43b1316d6c3b80a9c, type: 3}
+    icon: {fileID: 21300000, guid: ebdbfc5d1206cce40b855b79d5fda136, type: 3}
+  - kind: 3
+    tier: 1
+    prefab: {fileID: 1059472429609955988, guid: dc1ae7c508d507e498361f72ed845628, type: 3}
+    icon: {fileID: 21300000, guid: 0d3feab5d55108e448261d740eaefdc1, type: 3}
+  - kind: 3
+    tier: 2
+    prefab: {fileID: 5825858025794078161, guid: 7541750692d572e44936e341bc8ac6a7, type: 3}
+    icon: {fileID: 21300000, guid: 97c3c178389cfed40a40930368d86adc, type: 3}
+  - kind: 4
+    tier: 0
+    prefab: {fileID: 1006513598247417217, guid: c972c768307986841a1b997de709e228, type: 3}
+    icon: {fileID: 21300000, guid: e58135a87f5bcf141b42ac95a06a9744, type: 3}
+  - kind: 4
+    tier: 1
+    prefab: {fileID: 9023623407024134461, guid: 164b127c47083494a9f27acc7618c0fb, type: 3}
+    icon: {fileID: 21300000, guid: 27554beec5f8239498881776a54d3ca8, type: 3}
+  - kind: 4
+    tier: 2
+    prefab: {fileID: 4345749802808814942, guid: 1b8aa59167ef48747b3bcead4a7cd72d, type: 3}
+    icon: {fileID: 21300000, guid: 362d302ca8941d14eb402f4ce9f617f2, type: 3}
+  - kind: 5
+    tier: 0
+    prefab: {fileID: 5351842634549365937, guid: c96fe77ba84d4f94e85227a3735f6468, type: 3}
+    icon: {fileID: 21300000, guid: b851d09821e160d40b735b6631d4dd00, type: 3}
+  - kind: 5
+    tier: 1
+    prefab: {fileID: 2637271154168535827, guid: 64b67de6faae07948816a4047e820a30, type: 3}
+    icon: {fileID: 21300000, guid: 12d8aaacc1e3e4f4b94525e0f119e502, type: 3}
+  - kind: 5
+    tier: 2
+    prefab: {fileID: 6863871232257819169, guid: e0c5b45f94a90bb44995b0e8541484bf, type: 3}
+    icon: {fileID: 21300000, guid: 1a81be3e8d3a9fe438afcdeb5b812a0c, type: 3}
+  - kind: 6
+    tier: 0
+    prefab: {fileID: 2881160764943097211, guid: f8717bb742c5f4e46be73d986fdfcb6c, type: 3}
+    icon: {fileID: 21300000, guid: e10919e170bb95d43bf2534e6b8e261a, type: 3}
+  - kind: 6
+    tier: 1
+    prefab: {fileID: 1188893725148643055, guid: 37b4b0041edc466449800a0612ad25a4, type: 3}
+    icon: {fileID: 21300000, guid: 9d760b46c45059c4f90685668f2defbf, type: 3}
+  - kind: 6
+    tier: 2
+    prefab: {fileID: 2761323413094990413, guid: bc86ebeebed57fb4eb92b52221ccac13, type: 3}
+    icon: {fileID: 21300000, guid: f37f23f05ce762d4d81bf88772b8d333, type: 3}
+  - kind: 7
+    tier: 0
+    prefab: {fileID: 3998771834634199651, guid: 4ce0527a473362c4c9b2218b452dfb40, type: 3}
+    icon: {fileID: 21300000, guid: 9155e12a7d8e7a24bba1ff3930e92170, type: 3}
+  - kind: 7
+    tier: 1
+    prefab: {fileID: 837835211716252599, guid: 218006e1cc627b740a246dd723646a60, type: 3}
+    icon: {fileID: 21300000, guid: 8b1696ce69af052458af52ee460e32f9, type: 3}
+  - kind: 7
+    tier: 2
+    prefab: {fileID: 4565572174566410984, guid: 6417d3e36fd825941a4b29fbee4ed0ff, type: 3}
+    icon: {fileID: 21300000, guid: 09b12aef87cb84347826be49b96e1b6b, type: 3}
+  - kind: 8
+    tier: 0
+    prefab: {fileID: 5390896461589747509, guid: b63aa307397316b4eb95bce1c3f77e5c, type: 3}
+    icon: {fileID: 21300000, guid: 35834a8dc82441d42bb0b0b8c794dfd3, type: 3}
+  - kind: 8
+    tier: 1
+    prefab: {fileID: 2625831510239760878, guid: fb7eb89966175374d864cd8566c58cd7, type: 3}
+    icon: {fileID: 21300000, guid: 842fae42e947643409e80246792e4c9b, type: 3}
+  - kind: 8
+    tier: 2
+    prefab: {fileID: 1596997843445433970, guid: 1dba11a1d02bcb241b4c0df0093feec3, type: 3}
+    icon: {fileID: 21300000, guid: 32702acbb32c2854eb6fd87891909f8c, type: 3}
+  - kind: 9
+    tier: 0
+    prefab: {fileID: 813446929610393403, guid: 7d0147c3af3358f4ca902ec341a46881, type: 3}
+    icon: {fileID: 21300000, guid: 81d1e7dbdf060d2489a99f025a814bcf, type: 3}
+  - kind: 9
+    tier: 1
+    prefab: {fileID: 5314309710732125589, guid: 6d0767fb059f300438a60400d152ec24, type: 3}
+    icon: {fileID: 21300000, guid: 22abf275be0df564390837cd9c8824f6, type: 3}
+  - kind: 9
+    tier: 2
+    prefab: {fileID: 3266745178270791279, guid: 83c20e5fbe1d56f46ab310daad6eb993, type: 3}
+    icon: {fileID: 21300000, guid: 41863601adfc2e34b8ed4e38c2025034, type: 3}
+  - kind: 10
+    tier: 0
+    prefab: {fileID: 5976994322364395882, guid: 2b8404fcc9920a2468e7be351b745df5, type: 3}
+    icon: {fileID: 21300000, guid: 6558ca956c68a9543b0ef70a285dccaa, type: 3}
+  - kind: 10
+    tier: 1
+    prefab: {fileID: 1474484901524716703, guid: 1b3f805352a5883439f12bea06e82f1d, type: 3}
+    icon: {fileID: 21300000, guid: 7c5d882dbdd96234190d9ec44e5e22a5, type: 3}
+  - kind: 10
+    tier: 2
+    prefab: {fileID: 738660765650268827, guid: 7bcf5f9bb3a422b4a860d2299167b0f3, type: 3}
+    icon: {fileID: 21300000, guid: 01b683782c00f0b4cb7cea1ef10a74df, type: 3}
+  - kind: 11
+    tier: 0
+    prefab: {fileID: 8487869972898566343, guid: d6b22fb2c09b8644bbabf3d666535cd5, type: 3}
+    icon: {fileID: 21300000, guid: 574ebf11502bed8459635d6b7c4aff8b, type: 3}
+  - kind: 11
+    tier: 1
+    prefab: {fileID: 4933690636819126298, guid: a4f6e768c1eb794448b5789f5d74ab67, type: 3}
+    icon: {fileID: 21300000, guid: 848c9cb958475ad4cbd4229984975757, type: 3}
+  - kind: 11
+    tier: 2
+    prefab: {fileID: 7516675156030142822, guid: b0cf702ec752b444d94080c35636b2d3, type: 3}
+    icon: {fileID: 21300000, guid: f463cf87177cbad4f86ca4cb0b61b5ef, type: 3}
+  - kind: 12
+    tier: 0
+    prefab: {fileID: 2220987049116375113, guid: b522aaa7ad646414692855c644bb6757, type: 3}
+    icon: {fileID: 21300000, guid: bdabaa1512ccb024fb0707a24f0fe860, type: 3}
+  - kind: 12
+    tier: 1
+    prefab: {fileID: 5613046567361175411, guid: 7d7fb62210b99de4ba5eef0dfb614575, type: 3}
+    icon: {fileID: 21300000, guid: 54a9613c5d9000948bfd1f08a629c7a5, type: 3}
+  - kind: 12
+    tier: 2
+    prefab: {fileID: 7898564286862328356, guid: 3e052c2745886334a8e9b9684e5c38ce, type: 3}
+    icon: {fileID: 21300000, guid: f3c96c84a76ce9247b5647894751d8a4, type: 3}
+  - kind: 13
+    tier: 0
+    prefab: {fileID: 5657631103593567242, guid: b54c1eb72daeecf498ca88c0c036de1c, type: 3}
+    icon: {fileID: 21300000, guid: 4c3793c836e39884198aa546c90086f0, type: 3}
+  - kind: 13
+    tier: 1
+    prefab: {fileID: 5989124627928729407, guid: 108124e01aa7d044d853616647d70464, type: 3}
+    icon: {fileID: 21300000, guid: ff1cf4de2b0fbff4ba35d95e94fc10e4, type: 3}
+  - kind: 13
+    tier: 2
+    prefab: {fileID: 4810821059095661707, guid: cd1302482be04214c8f0c54e64872846, type: 3}
+    icon: {fileID: 21300000, guid: 6a809932e4cdb614c863a9454f032a55, type: 3}
+  - kind: 14
+    tier: 0
+    prefab: {fileID: 7505866322131425195, guid: 3bdf6d2057bca45498c623d8a31d1b45, type: 3}
+    icon: {fileID: 21300000, guid: ea6c55bb6323e86429c58d50718bc4c4, type: 3}
+  - kind: 14
+    tier: 1
+    prefab: {fileID: 7533673553654206396, guid: 758e825aedde6194090c5f09e02575da, type: 3}
+    icon: {fileID: 21300000, guid: d3253677d639044478ec35be9aec659d, type: 3}
+  - kind: 14
+    tier: 2
+    prefab: {fileID: 8150645567324191427, guid: 79ed5d9c958c6354492b0bc271d68599, type: 3}
+    icon: {fileID: 21300000, guid: 00cdaaa1c731a21488bd21e04eb45526, type: 3}
+  - kind: 15
+    tier: 0
+    prefab: {fileID: 6253404525422419908, guid: f3af0caf9dd5a7c41a1f24389eee20a5, type: 3}
+    icon: {fileID: 21300000, guid: db247449aa3c4df40bd728dfc28106a0, type: 3}
+  - kind: 15
+    tier: 1
+    prefab: {fileID: 4899714910019289145, guid: 27eee3576907d714490d43be8d6c253f, type: 3}
+    icon: {fileID: 21300000, guid: 5e706f19323683a4d8263b8b0341106c, type: 3}
+  - kind: 15
+    tier: 2
+    prefab: {fileID: 1795463018263870429, guid: 760e8d719a14ebd418db45315e66bd1c, type: 3}
+    icon: {fileID: 21300000, guid: 7a267895ab07b134db32d0268624ec25, type: 3}
+  - kind: 16
+    tier: 0
+    prefab: {fileID: 2620782410949111927, guid: c2eeb570042bea04d8e7f36801bbf7e4, type: 3}
+    icon: {fileID: 21300000, guid: 0d23222cac3cb9c47915f70982e7201e, type: 3}
+  - kind: 16
+    tier: 1
+    prefab: {fileID: 4045675709662201681, guid: 52f559299f653bc48bbf09a19779fcf3, type: 3}
+    icon: {fileID: 21300000, guid: 0af0cc981bb491c4d9f202a8e697df6b, type: 3}
+  - kind: 16
+    tier: 2
+    prefab: {fileID: 7016706335158648409, guid: fc388d45e2e6c1940bb282bc8327eb1c, type: 3}
+    icon: {fileID: 21300000, guid: d6c7cd37c243ad74c997789e76cd646a, type: 3}
+  - kind: 17
+    tier: 0
+    prefab: {fileID: 8565282218053372079, guid: 4178d2bc9798b384d8fe55ab46fa84bd, type: 3}
+    icon: {fileID: 21300000, guid: 289d125b4bf629249a84dd7bc7872f75, type: 3}
+  - kind: 17
+    tier: 1
+    prefab: {fileID: 6685684952931764635, guid: 5beeb9c9fffae5d46947ef9cf9b1d801, type: 3}
+    icon: {fileID: 21300000, guid: 4c831262949670e45af1c2e6007725a7, type: 3}
+  - kind: 17
+    tier: 2
+    prefab: {fileID: 9170434852459206881, guid: 8939ae945f8c2224eb253761d43a43ec, type: 3}
+    icon: {fileID: 21300000, guid: 41aea429a89d2b24b80606889cccb79f, type: 3}
+  - kind: 18
+    tier: 0
+    prefab: {fileID: 8294552522949047506, guid: dd3f6885ee401ea4b990431231fa1c61, type: 3}
+    icon: {fileID: 21300000, guid: 6721579c5741e2444a19b5e34943f8a1, type: 3}
+  - kind: 18
+    tier: 1
+    prefab: {fileID: 8790496764143725017, guid: b79a3fe38091c6847b0ce11ce81bf7e4, type: 3}
+    icon: {fileID: 21300000, guid: 4525c27b9993d4f41b06587e7f652f47, type: 3}
+  - kind: 18
+    tier: 2
+    prefab: {fileID: 9199680753754981539, guid: 9ac2e6555da53d940b5bea880871b263, type: 3}
+    icon: {fileID: 21300000, guid: c32189ed7cdf67c4aac095462062661e, type: 3}
+  - kind: 19
+    tier: 0
+    prefab: {fileID: 1432046037627460039, guid: c1134519d7483fd4f917126de514459d, type: 3}
+    icon: {fileID: 21300000, guid: dae330b4cf124ab4284956d6f938e411, type: 3}
+  - kind: 19
+    tier: 1
+    prefab: {fileID: 342806941336245693, guid: ccb656050cbadeb4b89812ab4718c123, type: 3}
+    icon: {fileID: 21300000, guid: 6fa7d451ce439e34eb856e849e21766e, type: 3}
+  - kind: 19
+    tier: 2
+    prefab: {fileID: 3902676509301538373, guid: 3c0c40332b6017c46a2652f524866bec, type: 3}
+    icon: {fileID: 21300000, guid: 7e7341a3901cf2e41855532b375e4eed, type: 3}
+  - kind: 20
+    tier: 0
+    prefab: {fileID: 4048217059628433576, guid: 7e44b9e8d66791f4187df63add0acfff, type: 3}
+    icon: {fileID: 21300000, guid: fa794048e2233d04fab30d41cb26976c, type: 3}
+  - kind: 20
+    tier: 1
+    prefab: {fileID: 8976645629073310204, guid: 8334e91d35a18164288c234921a6a3a8, type: 3}
+    icon: {fileID: 21300000, guid: 98a50484f4ce91a49aa28f4199292fd8, type: 3}
+  - kind: 20
+    tier: 2
+    prefab: {fileID: 8296453447198699304, guid: 4098fb53d40dfb547aeee5472b43b04c, type: 3}
+    icon: {fileID: 21300000, guid: c6bd93d47a0775441a13b74a4144fc1a, type: 3}
+  - kind: 21
+    tier: 0
+    prefab: {fileID: 6345178074789849759, guid: 98d5e13f0d2425c428da07796b1260bc, type: 3}
+    icon: {fileID: 21300000, guid: c4554a493ebdb6d4fb9b011f462e0692, type: 3}
+  - kind: 21
+    tier: 1
+    prefab: {fileID: 8427580349069738679, guid: b951bda55de5df94188054a78f4f6c5e, type: 3}
+    icon: {fileID: 21300000, guid: 91a454a539f07724ab732cbc9c0f332f, type: 3}
+  - kind: 21
+    tier: 2
+    prefab: {fileID: 6869879543965396158, guid: a98cd5c0ad45c934a845a32cb0600c61, type: 3}
+    icon: {fileID: 21300000, guid: cf642eccfd9846447b0513a00ce2b650, type: 3}
+  validPreview: {fileID: 2100000, guid: 383692ef80811754bb4f4630aed54397, type: 2}
+  invalidPreview: {fileID: 2100000, guid: abbee01d57ae85643986049091898b0a, type: 2}
+  buildingPlan: {fileID: 6491349605110762595, guid: e233a43aeb36bcc4ebf84b6d0fbbc5cf, type: 3}
+  planIcon: {fileID: 21300000, guid: 42c4de4b76720364c88c07132216b38f, type: 3}

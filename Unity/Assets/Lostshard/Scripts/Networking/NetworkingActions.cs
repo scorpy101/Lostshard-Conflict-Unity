@@ -36,7 +36,7 @@ namespace Lostshard.UnityGame
     public enum EquipmentLook : byte
     {
     Empty, WoodenSword, StoneSword, WoodenAxe, StoneAxe, WoodenPick, StonePick, CopperPick,
-    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod, GlassBlock
+    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod, GlassBlock, BuildingPlan
     }
 
     public enum Alignment : byte { Lawful, Criminal, Outlaw }

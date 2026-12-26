@@ -1,0 +1,12 @@
+{
+  "town": "Chaos",
+  "name": "Atonement_Shrine",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 4.0
+}

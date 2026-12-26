@@ -1,0 +1,12 @@
+{
+  "town": "Order",
+  "name": "WelcomeHall",
+  "materials": [
+    {
+      "name": "Material_0",
+      "baseColor": "BaseColor_0.png",
+      "normal": ""
+    }
+  ],
+  "targetMeters": 14.0
+}

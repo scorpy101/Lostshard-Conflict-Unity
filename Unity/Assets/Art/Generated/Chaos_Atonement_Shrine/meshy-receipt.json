@@ -1,0 +1,44 @@
+{
+  "fingerprint": "1b19f1734b3b56c8fc169e585592775b061821b8d76d1d0e32c0a36b2a425258",
+  "task_id": "01a2ae99-1823-77e8-9b79-ab1dccea3dd8",
+  "estimated_credits": 15,
+  "consumed_credits": 15,
+  "face_count": 5449,
+  "request": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "texture_resolution": "4k",
+    "texture_prompt": "Stylized fantasy game asset for Lostshard: Conflict. Match the reference image's colors, faction motifs and material identity. Hand-painted appearance, clean readable color regions, crisp painted stonework, roof tiles and ornamental details, restrained surface noise, mostly matte surfaces with appropriate metal accents. Preserve the reference's blue-and-gold or dark-stone-and-red identity. No photorealistic noise.",
+    "enable_pbr": true,
+    "target_polycount": 6000,
+    "topology": "triangle",
+    "target_formats": [
+      "fbx"
+    ],
+    "should_remesh": false
+  },
+  "images": [
+    {
+      "name": "Atonement_Shrine.png",
+      "sha256": "521c06a06e1286f3a809e7680014b4f7d4f48618462918cf689b8c8f2f6b0cb9"
+    }
+  ],
+  "texture_sets": [
+    {
+      "base_color": "texture_0_base_color.png",
+      "metallic": "texture_0_metallic.png",
+      "roughness": "texture_0_roughness.png",
+      "normal": "texture_0_normal.png"
+    }
+  ],
+  "files": {
+    "Chaos_Atonement_Shrine.fbx": "66448afecfd84145daebc721eb66e4f48adb9cdcd4d67a1a9a56ea34769e07ac",
+    "material_0.mat": "e8cf8d59616847dc363879fbaf22342aabbfd205d9d69144dce79723067ef23e",
+    "texture_0_base_color.png": "7456f05a118f9b33636b880755fc6f9b2dfb0133504a13ed7f67a1c99a6b895b",
+    "texture_0_metallic.png": "bca1e5f1dacca190ae1203652f4549a6d4a97d048ec3d0f0104061466ff97410",
+    "texture_0_normal.png": "df030520bef6b493174c0049f5c47f07c0fbcdc46c46c8235568dea4d89bcb3d",
+    "texture_0_roughness.png": "938c23c35904143cf364b5018e51573b8bcdf09eeb02d93884aeb0a02684cecd",
+    "texture_0_unity_metallic_smoothness.png": "31225bebe2ea4857dc2fc02946360c3fa7b36a1a9e5b908e576cbd8f8054bd57"
+  }
+}

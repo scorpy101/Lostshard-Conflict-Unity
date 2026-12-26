@@ -28,7 +28,7 @@ public static class ForestRules
     public const int ChunkSize = 24;
     public const int TreeCapacity = 12 * 12 * 11 + 64;
     public const float ChopReach = 4.5f;
-    public const float HandReach = 2.55f;
+    public const float HandReach = 3.15f;
     public const float LootReach = 2.6f;
     public const int ChopStrength = 6;
     public const int RecoveryMs = 90_000;
@@ -207,7 +207,7 @@ public static class ForestRules
             generated.Add(new ForestTree((ushort)(TreeCapacity - 32 + index), x, z, size));
         }
         // Saves identify a felled tree by its generated ID. Filter newly developed land after generating those IDs.
-        return generated.Where(tree => !OrderOuterWard.ReplacesTree(tree.X, tree.Z) &&
+        return generated.Where(tree => !OrderGeometry.Contains(tree.X, tree.Z, 1) && !OrderOuterWard.ReplacesTree(tree.X, tree.Z) &&
             !ChaosStairs.Contains(tree.X, tree.Z, 0.85) &&
             !TownBanks.Order.Covers(tree.X, tree.Z, 2.15) &&
             !TownBanks.Order.EntranceApproach(tree.X, tree.Z, 1.65) &&

@@ -22,6 +22,13 @@ internal sealed partial class PresenceRoster
 
             if (fighter.RegisteredName is null && ClanRules.ValidName(query.Alias))
                 fighter.Alias = query.Alias;
+            if (query.Action == ClanSocialAction.ReadNames)
+            {
+                var nearby = players.Values.Where(other => other != fighter && now - other.Received <= 2500 &&
+                    Vector3.DistanceSquared(Position(other.Pose),Position(fighter.Pose)) < 80 * 80)
+                    .Select(other => new ClanMate(other.PublicId,other.RegisteredName ?? other.Alias,false)).ToArray();
+                return new ClanSocialSnapshot(ClanSocialResult.Ready,default,false,nearby,[]){CharacterName=fighter.RegisteredName};
+            }
             if (query.Action is ClanSocialAction.ReadPublic or ClanSocialAction.SpeakPublic)
             {
                 var publicResult = query.Action == ClanSocialAction.SpeakPublic

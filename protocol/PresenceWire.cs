@@ -5,7 +5,7 @@ namespace Lostshard.Protocol;
 public enum EquipmentLook : byte
 {
     Empty, WoodenSword, StoneSword, WoodenAxe, StoneAxe, WoodenPick, StonePick, CopperPick,
-    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod, GlassBlock
+    Stick, Planks, StoneBlock, Terracotta, Berries, Door, Chest, Campfire, Bow, FishingRod, GlassBlock, BuildingPlan
 }
 
 public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, float Yaw, byte Flags,
@@ -36,7 +36,7 @@ public readonly record struct PlayerPose(Guid Id, float X, float Y, float Z, flo
         float.IsFinite(Z) && Math.Abs(Z) <= 144 &&
         float.IsFinite(Yaw) && Math.Abs(Yaw) <= 4 &&
         float.IsFinite(Pitch) && Math.Abs(Pitch) <= 1.4f &&
-        Gear is EquipmentLook.Empty or EquipmentLook.Bow or EquipmentLook.FishingRod or EquipmentLook.GlassBlock &&
+        Gear is EquipmentLook.Empty or EquipmentLook.Bow or EquipmentLook.FishingRod or EquipmentLook.GlassBlock or EquipmentLook.BuildingPlan &&
         Outfit is >= 0 and < 25_312_500 && Dyes is >= 0 and < (1 << 21);
 }
 
@@ -72,7 +72,8 @@ public enum CombatNotice : byte { None, Ready, Left, SwordHit, Cast, SpellHit, H
     MoonJumpCast, MoonJumpNeedsMagery, MoonJumpNeedsReagents, MoonJumpCooldown }
 public readonly record struct CombatStatus(byte Health, byte Mana, byte Stamina, byte Embers,
     bool Sparring, CombatNotice Notice, byte Swordsmanship, byte Magery, Alignment Alignment, byte Murders, RespawnSite Respawn, TravelStatus Travel, MarketStatus Market, SurvivalStatus Survival, BankStatus Bank, HuntStatus Hunt, ClanStatus Clan, HillStatus Hill, byte Brawling = 0, bool IsOperator = false, bool Creative = false, string OperatorReply = "", bool HasLight = false, bool HasScreech = false, TradeSkills TradeSkills = default,
-    OutdoorStatus Outdoors = default, string SkillReply = "", bool HasMoonJump = false);
+    OutdoorStatus Outdoors = default, string SkillReply = "", bool HasMoonJump = false,
+    byte ImpactSequence = 0, bool DamageKnockback = false);
 public readonly record struct TravelPoint(float X, float Y, float Z)
 {
     public bool IsValid => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) &&
@@ -96,7 +97,7 @@ public readonly record struct BankStatus(bool AtBank, int CarriedGold, int Nearb
     bool NearbySupplies = false, LootKind NearbyLoot = LootKind.None);
 public readonly record struct LootPileState(Guid Id, TravelPoint Position, int Gold, LootKind Kinds);
 public sealed record PresenceUpdate(PlayerPose[] Players, CombatStatus Combat, CreaturePose[] Creatures, TreeState[] Trees,
-    LootPileState[] LootPiles, byte SkyPhase = Daylight.Noon);
+    LootPileState[] LootPiles, byte SkyPhase = Daylight.Noon, ushort[]? ExhaustedRocks = null);
 
 public static class PresenceWire
 {
@@ -110,7 +111,8 @@ public static class PresenceWire
     private const int GlassOffset = GateOffset + 14;
     private const int RelicsOffset = GlassOffset + 1;
     private const int LootCountOffset = RelicsOffset + 1;
-    private const int HeaderBytes = LootCountOffset + 1;
+    private const int RockCountOffset = LootCountOffset + 1;
+    private const int HeaderBytes = RockCountOffset + 2;
     private const int CommandBytes = 128;
     private const int TreeBytes = 3;
     private const int CreatureBytes = 20;
@@ -173,9 +175,11 @@ public static class PresenceWire
         var lootCount = header[LootCountOffset];
         if (lootCount > MaxLootPiles)
             throw new IOException("Invalid loot pile count.");
+        var rockCount=BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(RockCountOffset));
+        if(rockCount>RockField.Capacity)throw new IOException("Invalid rock state count.");
         var replySize = header[199] >> 7;
         var payload = new byte[header[0] * PoseBytes + creatureCount * CreatureBytes + treeCount * TreeBytes +
-            lootCount * LootPileBytes + (replySize != 0 ? CommandBytes + 1 : 0)];
+            lootCount * LootPileBytes + rockCount*2 + (replySize != 0 ? CommandBytes + 1 : 0)];
         await stream.ReadExactlyAsync(payload, token);
         var players = new PlayerPose[header[0]];
         for (var i = 0; i < players.Length; i++)
@@ -222,7 +226,8 @@ public static class PresenceWire
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(226)),
                     BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(230))),
                 header[221] == 0 ? null : (CreatureKind)(header[221] - 1)),
-            HasMoonJump: (header[202] & 128) != 0);
+            HasMoonJump: (header[202] & 128) != 0,
+            ImpactSequence: (byte)((header[179] >> 2) & 31), DamageKnockback: (header[179] & 128) != 0);
         var creatures = new CreaturePose[creatureCount];
         var creatureStart = players.Length * PoseBytes;
         for (var i = 0; i < creatures.Length; i++)
@@ -238,15 +243,18 @@ public static class PresenceWire
         var lootPiles = new LootPileState[lootCount];
         for (var i = 0; i < lootPiles.Length; i++)
             lootPiles[i] = ReadLootPile(payload.AsSpan(lootStart + i * LootPileBytes, LootPileBytes));
+        var rockStart=lootStart+lootPiles.Length*LootPileBytes;
+        var rocks=new ushort[rockCount];
+        for(int i=0;i<rocks.Length;i++)rocks[i]=BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(rockStart+i*2));
         if (replySize != 0)
         {
-            var opStart = lootStart + lootPiles.Length * LootPileBytes;
+            var opStart = rockStart+rocks.Length*2;
             var reply = ClanRules.ReadName(payload.AsSpan(opStart + 1));
             status = (payload[opStart] & 4) != 0
                 ? status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0, SkillReply = reply }
                 : status with { IsOperator = (payload[opStart] & 1) != 0, Creative = (payload[opStart] & 2) != 0, OperatorReply = reply };
         }
-        return new PresenceUpdate(players, status, creatures, trees, lootPiles, header[210]);
+        return new PresenceUpdate(players, status, creatures, trees, lootPiles, header[210],rocks);
     }
 
     public static async Task<bool> ServeAsync(Stream stream, Func<PlayerPose, CombatIntent, string, PresenceUpdate?> resolve,
@@ -272,10 +280,14 @@ public static class PresenceWire
         var creatureStart = HeaderBytes + players.Length * PoseBytes;
         var treeStart = creatureStart + creatures.Length * CreatureBytes;
         var lootStart = treeStart + update.Trees.Length * TreeBytes;
-        var opStart = lootStart + update.LootPiles.Length * LootPileBytes;
+        var rocks=update.ExhaustedRocks??[];
+        var rockStart=lootStart+update.LootPiles.Length*LootPileBytes;
+        var opStart = rockStart+rocks.Length*2;
         var skillReply = status.OperatorReply.Length == 0 && status.SkillReply.Length != 0;
         var hasOperatorState = status.IsOperator || status.Creative || status.OperatorReply.Length != 0 || skillReply;
         var response = new byte[opStart + (hasOperatorState ? CommandBytes + 1 : 0)];
+        BinaryPrimitives.WriteUInt16LittleEndian(response.AsSpan(RockCountOffset),(ushort)rocks.Length);
+        for(int i=0;i<rocks.Length;i++)BinaryPrimitives.WriteUInt16LittleEndian(response.AsSpan(rockStart+i*2),rocks[i]);
         response[LootCountOffset] = (byte)update.LootPiles.Length;
         response[0] = (byte)players.Length;
         response[1] = status.Health;
@@ -372,7 +384,9 @@ public static class PresenceWire
         ClanRules.WriteName(response.AsSpan(158, 16), status.Hill.Winner);
         response[174] = status.Hill.Streak;
         BinaryPrimitives.WriteInt32LittleEndian(response.AsSpan(175), status.Hill.ClaimSeconds);
-        response[179] = (byte)((status.Hill.OnHill ? 1 : 0) | (status.Hill.IsClaimant ? 2 : 0));
+        // Retain the existing hill flags; unused bits carry the owner's hit event and push type.
+        response[179] = (byte)((status.Hill.OnHill ? 1 : 0) | (status.Hill.IsClaimant ? 2 : 0) |
+            ((status.ImpactSequence & 31) << 2) | (status.DamageKnockback ? 128 : 0));
         for (var i = 0; i < creatures.Length; i++)
             WriteCreature(response.AsSpan(creatureStart + i * CreatureBytes, CreatureBytes), creatures[i]);
         BinaryPrimitives.WriteUInt16LittleEndian(response.AsSpan(196), (ushort)update.Trees.Length);

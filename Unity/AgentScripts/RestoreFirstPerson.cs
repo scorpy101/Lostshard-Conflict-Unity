@@ -1,0 +1,11 @@
+using System.Reflection;
+using UnityEngine;
+using Lostshard.UnityGame;
+var player=UnityEngine.Object.FindFirstObjectByType<PlayerMotor>();player.transform.rotation=Quaternion.identity;player.enabled=true;
+var camera=Camera.main;var rig=camera.GetComponent<PlayerCameraRig>();rig.enabled=true;
+typeof(PlayerCameraRig).GetField("pitch",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(rig,0f);
+camera.fieldOfView=60;
+var hand=rig.transform.Find("First person presentation");if(hand!=null)hand.gameObject.SetActive(true);
+foreach(var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))canvas.enabled=true;
+UnityEngine.Object.FindFirstObjectByType<PlaytestInterface>().Close();
+return "First person restored";

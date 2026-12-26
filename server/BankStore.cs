@@ -76,7 +76,7 @@ internal sealed partial class ConstructionStore
                     Armor = pack.Armor == ArmorState.Worn ? ArmorState.Packed : pack.Armor
                 },
                 profile.RuneDust, profile.Feathers, profile.Petals, profile.MendScrolls, profile.Embers, profile.LightScrolls,
-                profile.ScreechScrolls, profile.GateScrolls);
+                profile.ScreechScrolls, profile.GateScrolls,profile.HasBuildingPlan);
             if (supplies.Empty && profile.CarriedGold == 0)
                 return;
 
@@ -84,7 +84,7 @@ internal sealed partial class ConstructionStore
             purses.Add(purse.Id, purse);
             if (!ReplaceProfile(profile with
                 {
-                    CarriedGold = 0, Survival = new SurvivalPack(Mining: pack.Mining, Woodcutting: pack.Woodcutting),
+                    HasBuildingPlan=false, CarriedGold = 0, Survival = new SurvivalPack(Mining: pack.Mining, Woodcutting: pack.Woodcutting),
                     RuneDust = 0, Feathers = 0, Petals = 0, MendScrolls = 0, Embers = 0, LightScrolls = 0,
                     ScreechScrolls = 0, GateScrolls = 0
                 }))
@@ -113,7 +113,7 @@ internal sealed partial class ConstructionStore
                 packed != -removed)
                 return CombatNotice.NothingToDrop;
             var supplies = new LootSupplies(dropped.Survival ?? EmptyPack, dropped.RuneDust, dropped.Feathers,
-                dropped.Petals, dropped.MendScrolls, dropped.Embers, dropped.LightScrolls, dropped.ScreechScrolls, dropped.GateScrolls);
+                dropped.Petals, dropped.MendScrolls, dropped.Embers, dropped.LightScrolls, dropped.ScreechScrolls, dropped.GateScrolls,dropped.HasBuildingPlan);
             var purse = new DroppedPurse(Guid.NewGuid(), position, 0, supplies, now + VoluntaryBagLifetime);
             purses.Add(purse.Id, purse);
             if (ReplaceProfile(remaining))
@@ -133,6 +133,7 @@ internal sealed partial class ConstructionStore
 
         var revised = profile with { CarriedGold = profile.CarriedGold + purse.Gold };
         var remainder = EmptyPack;
+        bool planRemainder=false;
         if (purse.Supplies is { } goods)
         {
             var pack = profile.Survival ?? EmptyPack;
@@ -145,7 +146,8 @@ internal sealed partial class ConstructionStore
             remainder = new SurvivalPack(Tools: pack.Tools & goods.Pack.Tools,
                 Armor: pack.Armor != ArmorState.None && goods.Pack.Armor != ArmorState.None
                     ? ArmorState.Packed : ArmorState.None);
-            if (purse.Gold == 0 && goods == new LootSupplies(remainder))
+            planRemainder=goods.HasBuildingPlan&&revised.HasBuildingPlan;
+            if (purse.Gold == 0 && goods == new LootSupplies(remainder,HasBuildingPlan:planRemainder))
                 return CombatNotice.LootAlreadyOwned;
             revised = revised with
             {
@@ -155,14 +157,15 @@ internal sealed partial class ConstructionStore
                 Embers = (byte)(revised.Embers + goods.Embers),
                 LightScrolls = (byte)(revised.LightScrolls + goods.LightScrolls),
                 ScreechScrolls = (byte)(revised.ScreechScrolls + goods.ScreechScrolls),
+                HasBuildingPlan=revised.HasBuildingPlan||goods.HasBuildingPlan,
                 GateScrolls = (byte)(revised.GateScrolls + goods.GateScrolls)
             };
         }
 
-        if (remainder == EmptyPack)
+        if (remainder == EmptyPack&&!planRemainder)
             purses.Remove(purse.Id);
         else
-            purses[purse.Id] = purse with { Gold = 0, Supplies = new LootSupplies(remainder) };
+            purses[purse.Id] = purse with { Gold = 0, Supplies = new LootSupplies(remainder,HasBuildingPlan:planRemainder) };
         if (ReplaceProfile(revised))
             return CombatNotice.PurseRecovered;
         purses[purse.Id] = purse;
@@ -233,14 +236,14 @@ internal sealed partial class ConstructionStore
         DateTimeOffset? ExpiresAt = null);
     private sealed record LootSupplies(SurvivalPack Pack, byte RuneDust = 0, byte Feathers = 0,
         byte Petals = 0, byte MendScrolls = 0, byte Embers = 0, byte LightScrolls = 0, byte ScreechScrolls = 0,
-        byte GateScrolls = 0)
+        byte GateScrolls = 0, bool HasBuildingPlan=false)
     {
         [System.Text.Json.Serialization.JsonIgnore]
         public LootKind Kinds
         {
             get
             {
-                var kinds = LootKind.None;
+                var kinds = HasBuildingPlan?LootKind.Equipment:LootKind.None;
                 if (Pack is { Branches: > 0 } or { Stone: > 0 } or { Timber: > 0 } or { Copper: > 0 } or
                     { Iron: > 0 } or { Clay: > 0 } or { TimberBlocks: > 0 } or { StoneBlocks: > 0 } or
                     { TerracottaBlocks: > 0 } or { Doors: > 0 } or { Coal: > 0 } or { Chests: > 0 } or
@@ -260,6 +263,6 @@ internal sealed partial class ConstructionStore
         }
 
         public bool Empty => Pack == new SurvivalPack() && RuneDust == 0 && Feathers == 0 && Petals == 0 &&
-            MendScrolls == 0 && Embers == 0 && LightScrolls == 0 && ScreechScrolls == 0 && GateScrolls == 0;
+            MendScrolls == 0 && Embers == 0 && LightScrolls == 0 && ScreechScrolls == 0 && GateScrolls == 0 && !HasBuildingPlan;
     }
 }

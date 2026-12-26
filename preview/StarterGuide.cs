@@ -42,7 +42,9 @@ internal sealed partial class Preview
         if (position.Y >= OrderWelcomeHall.UpperFloor - 0.35 && OrderWelcomeHall.Approach(position.X, position.Y, position.Z))
             return "M  Map  |  Take the front stairs down to Order";
         if (huntStatus.Contract == HuntContractStage.ReadyToTurnIn)
-            return "Visit Chuck in Order to turn in your hunt and buy building supplies";
+            return markedDestination is { } turnIn && HuntRouteWaypoint(turnIn) == HuntReturnWaypoint
+                ? "Return through North Gate, then follow the marker to Chuck"
+                : "Visit Chuck in Order to turn in your hunt and buy building supplies";
         var pack = survivalStatus;
         if (huntStatus.Contract == HuntContractStage.Hunting)
         {
@@ -51,7 +53,9 @@ internal sealed partial class Preview
             if (WorldSites.Within((float)position.X, (float)position.Z, HuntRules.MeadowBriarX, HuntRules.MeadowBriarZ, 8))
                 return "Step aside when the Briarback winds up, then strike while it recovers";
             if (markedDestination == BriarbackWaypoint)
-                return "Follow the hunting grounds marker. Equip a weapon if you have one";
+                return HuntRouteWaypoint(BriarbackWaypoint) == HuntExitWaypoint
+                    ? "Follow the hunting grounds marker through North Gate. Equip a weapon if you have one"
+                    : "Follow the hunting grounds marker. Equip a weapon if you have one";
             return "Ask Chuck to mark the hunting grounds on your map";
         }
         if (pack.TimberBlocks + pack.StoneBlocks + pack.TerracottaBlocks >= 8)
